@@ -119,8 +119,11 @@ for policy in ("cd_joint", "gp_os", "kg"):
 | [`dagcert/certificates.py`](https://github.com/AI-MathPhys/dag-cert/blob/main/dagcert/certificates.py) | Exact rectangular regret, conic ellipsoidal dual, dual witness covers, bounded residuals | `exact_rectangular_regret`, `JointEllipsoidCertifier`, `check_ellipsoid_stopping`, `DualWitnessCovers`, `CanonicalIntervals`, `NestedIntervals`, `RobustAwareJointCertifier` |
 | [`dagcert/posteriors.py`](https://github.com/AI-MathPhys/dag-cert/blob/main/dagcert/posteriors.py) | Conjugate Gaussian posterior, contrast rank $r$, $\sqrt{\chi^2_{r,1-\delta}}$, valid anytime posterior-risk MC | `SharedGaussianPosterior`, `contrast_rank_of_kernel`, `chi2_credible_beta`, `contrast_ellipsoid_coverage`, `eval_direct_posterior_risk_valid` |
 | [`dagcert/acquisition.py`](https://github.com/AI-MathPhys/dag-cert/blob/main/dagcert/acquisition.py) | Decision-aware BED & BO baselines under matched posteriors | `certify_root_action`, `MatchedModelBEDSession`, `CDJointPolicy`, `CorrelatedKGPolicy`, `GPOSPolicy`, `BayesianVOIPolicy`, `GPUCBPolicy`, `GPTSPolicy`, `NoisyGPEIPolicy` |
-| [`dagcert/margin_aware.py`](https://github.com/AI-MathPhys/dag-cert/blob/main/dagcert/margin_aware.py) | Margin-Aware CD-Joint (`MA-CD-Joint` / `MA-CD-Joint-Safe`), Gauss–Hermite rank-1 lookahead & mechanistic diagnostics (App. M) | `select_margin_aware_query`, `compute_standardized_margin`, `compute_mechanistic_snapshot` |
-| [`dagcert/growing.py`](https://github.com/AI-MathPhys/dag-cert/blob/main/dagcert/growing.py) | Growing Implicit Search DAGs: canonical prefix-DAGs, sound box/group-sparse envelopes, split-envelope conic dual & *Growing CD-Joint* (App. N) | `ImplicitSearchDAG`, `BoxFeatureEnvelope`, `GroupSparseCappedSimplexEnvelope`, `GrowingEllipsoidCertifier`, `run_growing_campaign` |
+| [`dagcert/margin_aware.py`](https://github.com/AI-MathPhys/dag-cert/blob/main/dagcert/margin_aware.py) | Margin-Aware & Linearized Margin-Aware CD-Joint (`MA-CD-Joint`, `LMA-CD-Joint`; App. M) | `select_margin_aware_query`, `select_linearized_margin_aware_query`, `compute_exact_standardized_margin` |
+| [`dagcert/adaptive_ma.py`](https://github.com/AI-MathPhys/dag-cert/blob/main/dagcert/adaptive_ma.py) | Smooth Log-Sum-Exp margin & accumulated-progress $\gamma$-credit gate (`Adaptive LMA-CD`, `Adaptive Smooth MA`; App. M) | `AdaptiveProgressState`, `select_adaptive_ma_query`, `smooth_logsumexp_margin`, `smooth_ma_quadrature_expected` |
+| [`dagcert/mixture_sparsity.py`](https://github.com/AI-MathPhys/dag-cert/blob/main/dagcert/mixture_sparsity.py) | $k$-sparse conic witness mixtures, `Adaptive-k` CD-Joint & Maurey bound audit (App. M) | `solve_k_sparse_challenger`, `compute_maurey_witness_variance`, `select_k_sparse_cd_joint_arm` |
+| [`dagcert/growing.py`](https://github.com/AI-MathPhys/dag-cert/blob/main/dagcert/growing.py) | Growing Implicit Search DAGs: canonical prefix-DAGs, sound box/group-sparse envelopes, split-envelope conic dual & *Growing CD-Joint* (App. N) | `ImplicitDAG`, `GrowingPrefixDAG`, `SubtreeEnvelope`, `GrowingEllipsoidCertifier`, `run_growing_campaign` |
+| [`dagcert/joint_cost_growing.py`](https://github.com/AI-MathPhys/dag-cert/blob/main/dagcert/joint_cost_growing.py) | Zero-peek unified `Joint-Cost CD-Joint` (no fixed $\eta$) & hybrid Empirical-Bernstein / martingale safeguarded growing certifier (App. N) | `JointCostGrowingResult`, `run_joint_cost_growing_campaign`, `run_hybrid_growing_campaign` |
 | [`dagcert/tracking.py`](https://github.com/AI-MathPhys/dag-cert/blob/main/dagcert/tracking.py) | Optimal information tracking ($T_*^\varepsilon$), unknown-variance sparse V34 tracker | `RegularizedInfoTrackerSession`, `run_v34_tracker`, `CppV34BnBRunner`, `compute_characteristic_rate`, `solve_action_design_certified` |
 | [`dagcert/search.py`](https://github.com/AI-MathPhys/dag-cert/blob/main/dagcert/search.py) | Passive trajectory-coupled UCT/PUCT certification monitors | `TrajectoryCoupledUCT`, `RootPUCT`, `RecursivePUCT`, `CertifiedSearchSession`, `CppKernelRunner` |
 | [`dagcert/benchmarks/`](https://github.com/AI-MathPhys/dag-cert/tree/main/dagcert/benchmarks/) | Bundled synthetic, GB1/TmTrpB protein, WorFBench workflow & SameGame DAG loaders | `OverlapCorrelationDAGProblem`, `OffWitnessProxyDAGProblem`, `GB1MutationCampaignProblem`, `TrpBMutationCampaignProblem`, `WorFBenchWorkflowProblem`, `load_standard_samegame_boards` |
@@ -153,8 +156,8 @@ Every main-paper and appendix result is backed by executable code in `experiment
 | §3.3, Table 5 (live), Table 37, Fig. 9 | 36 fresh uncached Qwen3-0.6B campaigns across 4 domains: formal DF stops **$0/36$** by 60 evals; model-based EB+LOO certifies **$36/36$** in median **$24$** evals (**$14{,}291$** tokens, held-out $F_1 = 0.4717$) | `agentic_workflows` (`v11_2`) |
 | App. J.3, Table 43, Fig. 13a | Unknown-variance sparse-refresh + action-local IUT tracker (V34): **$50.4\times$** speedup at $K=64$, rank 2 ($34.0\text{ s} \to 0.675\text{ s}$) | `simulated` (`v9_1`) |
 | App. L.5–L.6, Tables 68–69, Fig. 14 | Native C++17 outward-certified B&B achieves **$31$–$82\times$** end-to-end speedup; zero-shared-code independent numerical-oracle audit passes **$5/5$** checks | `simulated` (`v10_1`, `v11_3`) |
-| App. M, `supp_margin_aware_cd_joint.pdf` | Margin-Aware CD-Joint (`33,330` runs, `0` false certs): proves exact concave-$\min_z$ Jensen drag stalling unconstrained `MA-CD-Joint` and $\le 2\times$ finite-sample bound for `MA-CD-Joint-Safe`, which cuts WorFBench evals **$12.7\%$** ($0.873\times$), ties CD-Joint on $d=8$ AY ($98.1\%$), beats GP-OS/GP-Root-Info on TmTrpB ($0.942\times$/$0.971\times$), and exposes single-witness collapse on epistatic proteins ($3.42\times$ on TmTrpB) | `simulated` (`v17_phasea`, `v17_phaseb`) |
-| App. N, `supp_growing_dag_benchmarks.pdf` | Growing Implicit Search DAGs (`3,140` runs, `0` false certs): proves shared-subtree cancellation, conic split-envelope duality, and $O(D)$ vs. $\Omega(2^D)$ separation (**$72$ vs. $4{,}144$ nodes, $57.6\times$** at $D=12$); certifies **$100\%$** on $10$-site proteins up to **$|Z^*| = 2.41 \times 10^9$** in **$311.8$** assays ($0.00054\%$ of variants) vs. Growing Best-Leaf **$52\%$ / $1{,}498$** (**$4.80\times$**) | `simulated` (`v16_scale`, `v16_fs`), `protein_engineering` (`v16_prot`), `agentic_workflows` (`v16_mve`) |
+| App. M, `supp_margin_aware_cd_joint.pdf`, `supp_adaptive_and_mixtures.pdf` | Margin-Aware, Linearized (`v17`/`v17b`), Adaptive Progress-Gated (`v18`, $24{,}210$ runs) & Conic Mixture-Sparsity (`v21`, $4{,}320$ runs; `0` false certs): frozen $\gamma^*=0.75$ credit-gated **`Adaptive LMA-CD`** ($\le 1.33\times$ worst-case bound) achieves a **4-for-4 clean sweep over CD-Joint** (**$0.708\times$** WorFBench at 100% cert, **$0.857\times$** Synth Cond. D, **$0.958\times$** Synth $d=8$ AY, **$0.914\times$** TmTrpB with hier. CI $[0.883,0.935]$); Maurey audit confirms $0/1{,}108$ violations and `Adaptive-k` tracks unrestricted within $1.01\times$ | `simulated` (`v17_*`, `v17b_*`, `v18_adapt`, `v21_mix`) |
+| App. N, `supp_growing_dag_benchmarks.pdf`, `supp_growing_real_and_stress.pdf`, `supp_joint_cost_and_robustness.pdf`, `supp_real_implicit_search.pdf` | Growing Implicit Search DAGs (`v16`–`v22`, $>31{,}000$ runs): $O(D)$ vs. $\Omega(2^D)$ separation (**$57.6\times$**), 10-site proteins to **$|Z^*|=2.41\times 10^9$** (**$4.80\times$** vs. Best-Leaf), zero-peek **`Joint-Cost CD-Joint`** eliminating fixed $\eta$ across $c_{\mathrm{exp}}/c_{\mathrm{meas}}\in[0.01,100]$ (**$3.32$–$4.19\times$** vs. fixed $\eta=1$, beating pilot-tuned $\eta^*$ at both extremes), **150 model-free ($d=0$) SameGame endgames** (`0/750` false certs, **$1.86$–$3.07\times$** vs. Best-First B&B), full 20-AA **GB1 ($149\mathrm{k}$) / TmTrpB ($159\mathrm{k}$)** lazy audit (`0/660` guarded FC), and hybrid martingale + Empirical Bernstein robustness (`0/300` smooth FC, 42% hidden-spike detection) | `simulated` (`v16_scale`, `v16_fs`, `v19_jcost`, `v22_rob`), `protein_engineering` (`v16_prot`, `v16_real_prot`, `v20_real`), `agentic_workflows` (`v16_mve`) |
 
 ---
 
@@ -173,20 +176,20 @@ All experiments rely directly on the installed `dagcert` package and are organiz
 # 1. Check bundled datasets, optional Hugging Face cache, and C++17 compiler
 python scripts/fetch_data.py --check
 
-# 2. Cryptographically verify SHA-256 manifests for ALL archived suites (v1--v17, zero gaps)
+# 2. Cryptographically verify SHA-256 manifests for ALL archived suites (v1--v22, zero gaps)
 python experiment/run_all.py verify
 
-# 3. Run all 102 unit, parity, library-API, and independent-oracle tests
+# 3. Run all unit, parity, library-API, and independent-oracle tests
 python experiment/run_all.py test
 
-# 4. Regenerate all 17 manuscript data figures (`figures/fig*.pdf`, `figures/supp_*.pdf`)
+# 4. Regenerate all 20 manuscript data figures (`figures/fig*.pdf`, `figures/supp_*.pdf`)
 python experiment/run_all.py figures
 ```
 
 ### Running Individual Domains or Suites
 
 ```bash
-# List all 50 suites grouped by domain
+# List all 58 suites grouped by domain
 python experiment/run_all.py list
 
 # Fast non-destructive smoke tests (writes only to OS tempdir, never modifies results/)

@@ -1,0 +1,44 @@
+{
+  "experiment": "v19_joint_cost_growing",
+  "git_commit": "c9b11c0674b467cdda32a23ef57d558551675095",
+  "smoke": false,
+  "domains": [
+    "workflow_8stage_b4",
+    "commuting_d5"
+  ],
+  "cost_ratios": [
+    0.01,
+    0.1,
+    1.0,
+    10.0,
+    100.0
+  ],
+  "n_pilot": 100,
+  "n_main": {
+    "workflow_8stage_b4": 500,
+    "commuting_d5": 200
+  },
+  "pilot_etas": [
+    0.05,
+    0.1,
+    0.25,
+    0.5,
+    1.0,
+    2.0,
+    4.0
+  ],
+  "tuned_eta_by_domain_cexp": {
+    "workflow_8stage_b4__c0.01": 0.05,
+    "workflow_8stage_b4__c0.1": 0.05,
+    "workflow_8stage_b4__c1.0": 0.25,
+    "workflow_8stage_b4__c10.0": 0.5,
+    "workflow_8stage_b4__c100.0": 2.0,
+    "commuting_d5__c0.01": 0.05,
+    "commuting_d5__c0.1": 0.25,
+    "commuting_d5__c1.0": 0.5,
+    "commuting_d5__c10.0": 4.0,
+    "commuting_d5__c100.0": 4.0
+  },
+  "max_evaluations": 1500,
+  "max_expansions": 450
+}

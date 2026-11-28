@@ -1,0 +1,68 @@
+{
+  "experiment": "v16_growing_real_proteins_and_stress",
+  "git_commit": "c9b11c0674b467cdda32a23ef57d558551675095",
+  "smoke": false,
+  "part_5A_xi_stress": {
+    "landscapes": [
+      "gb1_calibrated",
+      "trpb_calibrated"
+    ],
+    "k_mut": 6,
+    "total_leaves": 2303725,
+    "xi_grid": [
+      0.0,
+      0.002,
+      0.004,
+      0.008,
+      0.015,
+      0.025
+    ],
+    "n_seeds": 20,
+    "max_evals": 2000,
+    "max_expansions": 1000
+  },
+  "part_5B_real_unsubsampled": {
+    "gb1_templates": [
+      "VDGV",
+      "FDGV",
+      "LDGV",
+      "WDGV",
+      "YDGV",
+      "IDGV",
+      "ADGV",
+      "VDGA",
+      "VWGV",
+      "LWGV"
+    ],
+    "trpb_templates": [
+      "VFVS",
+      "AFVS",
+      "GFVS",
+      "IFVS",
+      "KFVS",
+      "LFVS",
+      "VAVS",
+      "VGVS",
+      "VIVS",
+      "VKVS"
+    ],
+    "max_edits": [
+      2,
+      3,
+      4
+    ],
+    "working_xis": [
+      0.0,
+      0.05
+    ],
+    "seeds_per_template": [
+      101,
+      102,
+      103
+    ],
+    "feature_dim": 13,
+    "epsilon": 0.03,
+    "max_evals": 1200,
+    "max_expansions": 350
+  }
+}

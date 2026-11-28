@@ -1,0 +1,17 @@
+{
+  "experiment": "v22_growing_robustness",
+  "git_commit": "c9b11c0674b467cdda32a23ef57d558551675095",
+  "smoke": false,
+  "xi_over_eps_grid": [
+    0.0,
+    0.1,
+    0.25,
+    0.5,
+    1.0,
+    2.0
+  ],
+  "includes_adversarial_hidden_spike": true,
+  "n_seeds": 50,
+  "max_evaluations": 1200,
+  "max_expansions": 250
+}

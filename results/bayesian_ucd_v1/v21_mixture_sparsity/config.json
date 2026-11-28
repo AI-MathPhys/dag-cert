@@ -1,0 +1,8 @@
+{
+  "experiment": "v21_mixture_sparsity",
+  "git_commit": "c9b11c0674b467cdda32a23ef57d558551675095",
+  "smoke": false,
+  "n_configs": 18,
+  "n_seeds_per_config": 40,
+  "cap": 4000
+}

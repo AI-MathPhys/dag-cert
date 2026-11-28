@@ -1,0 +1,26 @@
+{
+  "experiment": "v16_growing_real_proteins_and_stress",
+  "smoke": false,
+  "elapsed_s": 0.0,
+  "python": "3.12.14",
+  "platform": "Linux-7.1.6-1rodete1-amd64-x86_64-with-glibc2.43",
+  "files": {
+    "config.json": {
+      "sha256": "3f6b55b3b550211e85a5fa4e1ee15ec97606894d447e43c472daf438ea2acb7d",
+      "bytes": 1094
+    },
+    "v16_growing_real_proteins_and_stress_records.csv": {
+      "sha256": "71d31ebaf53b4b4334e6b937ff927db19247928695cc2f564f89887c200966a4",
+      "bytes": 165719
+    },
+    "v16_growing_real_proteins_and_stress_records.parquet": {
+      "sha256": "c60065950c58488f56829030333581714e0836f26d8a846f39d86c4a68ab0831",
+      "bytes": 41924
+    },
+    "v16_growing_real_proteins_and_stress_summary.csv": {
+      "sha256": "0ecf243394dfba9acae8123e644e470fc63f401875af0677f05e2d8d511a28fe",
+      "bytes": 10834
+    }
+  },
+  "n_runs": 1320
+}

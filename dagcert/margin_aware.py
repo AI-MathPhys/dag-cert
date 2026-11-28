@@ -110,10 +110,88 @@ class _CppV17MARunner:
                 c_dbl_p,
             ]
             lib.ma_cd_joint_quadrature.restype = None
+            lib.lma_cd_joint_quadrature.argtypes = [
+                ctypes.c_int32,
+                ctypes.c_int32,
+                ctypes.c_int32,
+                ctypes.c_int32,
+                ctypes.c_double,
+                c_dbl_p,
+                c_dbl_p,
+                c_dbl_p,
+                c_dbl_p,
+                c_dbl_p,
+                c_dbl_p,
+                c_dbl_p,
+                c_dbl_p,
+            ]
+            lib.lma_cd_joint_quadrature.restype = None
             cls._lib = lib
         except Exception:
             cls._lib = None
         return cls._lib
+
+
+def _lma_quadrature_expected_h(
+    w_chall: np.ndarray,
+    d_zw: np.ndarray,
+    s2_zw: np.ndarray,
+    v_c: np.ndarray,
+    v_w: np.ndarray,
+    beta: float,
+    *,
+    use_cpp: bool = True,
+) -> np.ndarray:
+    """Compute ``sum_z w_chall[z] * E_xi[max_w H_{t+1}^{(x,xi)}(z, w)]`` over all Q queries."""
+    n_c, n_w = d_zw.shape
+    n_q = v_c.shape[1]
+    if use_cpp:
+        lib = _CppV17MARunner.get_lib()
+        if lib is not None:
+            wc_c = np.ascontiguousarray(w_chall, dtype=np.float64)
+            d_c = np.ascontiguousarray(d_zw, dtype=np.float64)
+            s2_c = np.ascontiguousarray(s2_zw, dtype=np.float64)
+            vc_c = np.ascontiguousarray(v_c, dtype=np.float64)
+            vw_c = np.ascontiguousarray(v_w, dtype=np.float64)
+            out = np.empty(n_q, dtype=np.float64)
+            c_dbl_p = ctypes.POINTER(ctypes.c_double)
+            lib.lma_cd_joint_quadrature(
+                int(n_c),
+                int(n_w),
+                int(n_q),
+                int(len(GAUSS_HERMITE_9_NODES)),
+                float(beta),
+                wc_c.ctypes.data_as(c_dbl_p),
+                d_c.ctypes.data_as(c_dbl_p),
+                s2_c.ctypes.data_as(c_dbl_p),
+                vc_c.ctypes.data_as(c_dbl_p),
+                vw_c.ctypes.data_as(c_dbl_p),
+                GAUSS_HERMITE_9_NODES.ctypes.data_as(c_dbl_p),
+                GAUSS_HERMITE_9_WEIGHTS.ctypes.data_as(c_dbl_p),
+                out.ctypes.data_as(c_dbl_p),
+            )
+            return out
+
+    # Pure-NumPy reference path (exact parity)
+    q_zwx = v_c[:, None, :] - v_w[None, :, :]  # (n_c, W, Q)
+    s2_post = s2_zw[:, :, None] - (q_zwx * q_zwx)
+    zero_post = s2_post <= 1e-18
+    inv_s_post = 1.0 / np.sqrt(np.where(zero_post, 1.0, s2_post))
+    exp_h_z = np.zeros((n_c, n_q), dtype=np.float64)
+    has_zero = bool(np.any(zero_post))
+    d_bcast = d_zw[:, :, None]
+    for xi_k, wt_k in zip(GAUSS_HERMITE_9_NODES, GAUSS_HERMITE_9_WEIGHTS):
+        num_k = d_bcast - float(xi_k) * q_zwx
+        if has_zero:
+            h_k = np.where(
+                zero_post,
+                np.where(num_k >= -1e-12, beta, -1e6 * beta),
+                num_k * inv_s_post,
+            )
+        else:
+            h_k = num_k * inv_s_post
+        exp_h_z += float(wt_k) * np.max(h_k, axis=1)
+    return w_chall @ exp_h_z
 
 
 def _ma_quadrature_expected_psi(
@@ -744,6 +822,292 @@ def select_margin_aware_query(
     )
 
 
+def select_linearized_margin_aware_query(
+    *,
+    supports: SupportStructure,
+    leaf_to_actions: list[list[int]],
+    posterior: SharedGaussianPosterior,
+    certifier: JointEllipsoidCertifier,
+    beta: float,
+    epsilon: float,
+    mode: str = "lma_cd_joint",
+    top_mean: int = 4,
+    top_ucb: int = 4,
+    shortlist_threshold: int = 100,
+    top_cd: int = 8,
+    top_inside_kg: int = 8,
+    cd_stop_if_above_eps: bool = False,
+    cached_root_cert: tuple[int, ActionCertificate] | None = None,
+    root_selection_mode: str = "mean_tiebreak",
+    use_cpp: bool = True,
+) -> MarginAwareSelection:
+    """Execute one step of Linearized Margin-Aware CD-Joint (``lma_cd_joint``) or its
+    single-active-challenger ablation (``ac_ma_cd_joint``).
+
+    Eliminates BOTH concave Jensen-drag failure modes of unconstrained ``MA-CD-Joint``
+    (Proposition M.2) without requiring fixed periodic alternation:
+      1. Replaces the concave outer ``min_z`` with the exact first-order gradient
+         linearization of the smooth cubic certification-deficit potential
+         ``Phi_t(a) = (1/3) sum_{z notin S(a)} (beta_t - H_t(z))_+^3``, yielding fixed
+         squared-deficit weights ``lambda_t(z) proportional to (beta_t - H_t(z))_+^2``
+         (or the single active worst challenger ``z_t`` when ``mode='ac_ma_cd_joint'``).
+      2. Removes the concave saturation cap ``min(1, h / beta_t)``, leaving each inner
+         term ``xi -> max_{w in W_t} H_{t+1}^{(x,xi)}(z, w)`` convex in ``xi``.
+      3. Preserves the exact ``eps/2`` safeguard and exact conic stopping certificate.
+    """
+    if mode not in ("lma_cd_joint", "ac_ma_cd_joint"):
+        raise ValueError(f"Unsupported linearized MA mode: {mode!r}")
+
+    means = posterior.mean
+    sig = posterior.sigma_mat
+    diag_sig = np.maximum(1e-18, np.diag(sig))
+    stds = np.sqrt(diag_sig)
+    costs = supports.costs
+    m = supports.m
+    obs_var = posterior.obs_var
+
+    u_ell = means + beta * stds
+    y_opt = int(np.argmax(u_ell))
+    containers = leaf_to_actions[y_opt]
+
+    if cached_root_cert is not None and cached_root_cert[0] in containers:
+        b_t, c_b = cached_root_cert
+    else:
+        if root_selection_mode == "ucb_lcb_sep":
+            l_ell = means - beta * stds
+            best_sep = -math.inf
+            b_t = containers[0]
+            for a in containers:
+                comp_a = supports.complements[a]
+                l_out = float(np.max(l_ell[comp_a])) if len(comp_a) else -math.inf
+                sep = float(u_ell[y_opt]) - l_out
+                if sep > best_sep:
+                    best_sep = sep
+                    b_t = a
+        else:
+            b_t = max(containers, key=lambda b: (float(np.max(means[supports.supports[b]])), -b))
+
+        prev_eps = certifier.epsilon
+        certifier.epsilon = float(epsilon)
+        try:
+            c_b = certifier.certify_action_gp(
+                action=int(b_t),
+                means=means,
+                sigma_mat=sig,
+                beta=beta,
+                stop_if_above_eps=cd_stop_if_above_eps,
+            )
+        finally:
+            certifier.epsilon = prev_eps
+
+    sup = supports.supports[b_t]
+    comp = supports.complements[b_t]
+    z_t = int(c_b.challenger_idx)
+
+    if z_t < 0 or len(comp) == 0:
+        return MarginAwareSelection(
+            arm=y_opt,
+            candidate_root=int(b_t),
+            challenger_idx=-1,
+            cd_arm=y_opt,
+            safeguard_triggered=False,
+            mandatory_cd_step=False,
+            used_ma_query=False,
+            ma_gain=0.0,
+            inside_support=bool(np.any(sup == y_opt)),
+            mixture_support=1,
+            active_contrast_var=0.0,
+            retained_witness_margin=math.inf,
+            active_contrast_margin=math.inf,
+            std_cert_margin=math.inf,
+        )
+
+    g_dual = c_b.contrast
+    mean_contrast = float(g_dual @ means)
+    mix_supp = int(np.sum(c_b.inside_weights > 1e-6))
+    sg_triggered = bool(mean_contrast > 0.5 * epsilon)
+
+    if not sg_triggered:
+        g_cd = g_dual
+    else:
+        g_cd = np.zeros(m, dtype=np.float64)
+        g_cd[z_t] = 1.0
+        g_cd[y_opt] = -1.0
+
+    sg_cd = sig @ g_cd
+    active_var = max(0.0, float(g_cd @ sg_cd))
+    dv = (sg_cd * sg_cd) / (obs_var + diag_sig)
+    cd_scores = dv / costs
+    x_cd = int(np.argmax(cd_scores))
+
+    ret_margin = float(np.max(means[sup]) - np.max(means[comp]))
+    act_margin = float(epsilon - float(g_cd @ means))
+    dual_var = float(g_dual @ (sig @ g_dual))
+    cur_h_dual = (
+        (epsilon - mean_contrast) / math.sqrt(max(1e-18, dual_var))
+        if dual_var > 1e-18
+        else (beta if epsilon >= mean_contrast else -1e6 * beta)
+    )
+
+    # 1. Exact eps/2 safeguard override
+    if sg_triggered:
+        return MarginAwareSelection(
+            arm=x_cd,
+            candidate_root=int(b_t),
+            challenger_idx=z_t,
+            cd_arm=x_cd,
+            safeguard_triggered=True,
+            mandatory_cd_step=False,
+            used_ma_query=False,
+            ma_gain=0.0,
+            inside_support=bool(np.any(sup == x_cd)),
+            mixture_support=mix_supp,
+            active_contrast_var=active_var,
+            retained_witness_margin=ret_margin,
+            active_contrast_margin=act_margin,
+            std_cert_margin=float(cur_h_dual),
+        )
+
+    # 2. Witness pool & candidate shortlist (identical zero-tuning settings as MA-CD-Joint)
+    idx_list, wgt_list = build_witness_pool(
+        sup=sup,
+        means=means,
+        u_ell=u_ell,
+        conic_indices=c_b.inside_indices,
+        conic_weights=c_b.inside_weights,
+        top_mean=top_mean,
+        top_ucb=top_ucb,
+    )
+    queries = build_query_shortlist(
+        m=m,
+        sup=sup,
+        cd_scores=cd_scores,
+        means=means,
+        sigma_mat=sig,
+        obs_var=obs_var,
+        costs=costs,
+        supports=supports,
+        leaf_to_actions=leaf_to_actions,
+        stds=stds,
+        u_ell=u_ell,
+        beta=beta,
+        shortlist_threshold=shortlist_threshold,
+        top_cd=top_cd,
+        top_inside_kg=top_inside_kg,
+        use_cpp=use_cpp,
+    )
+
+    challs = np.array([z_t], dtype=np.int64) if mode == "ac_ma_cd_joint" else comp
+    cur_h_root, d_zw, s2_zw, sig_w_all, _ = _eval_pool_standardized_margin(
+        comp=challs,
+        idx_list=idx_list,
+        wgt_list=wgt_list,
+        means=means,
+        sigma_mat=sig,
+        diag_sig=diag_sig,
+        epsilon=epsilon,
+        beta=beta,
+    )
+    zero_m = s2_zw <= 1e-18
+    h_cur_zw = np.where(
+        zero_m,
+        np.where(d_zw >= -1e-12, beta, -1e6 * beta),
+        d_zw / np.sqrt(np.where(zero_m, 1.0, s2_zw)),
+    )
+    h_cur_z = np.max(h_cur_zw, axis=1)
+
+    if mode == "ac_ma_cd_joint":
+        w_star = int(np.argmax(h_cur_zw[0]))
+        if d_zw[0, w_star] < 0.5 * epsilon:
+            return MarginAwareSelection(
+                arm=x_cd,
+                candidate_root=int(b_t),
+                challenger_idx=z_t,
+                cd_arm=x_cd,
+                safeguard_triggered=True,
+                mandatory_cd_step=False,
+                used_ma_query=False,
+                ma_gain=0.0,
+                inside_support=bool(np.any(sup == x_cd)),
+                mixture_support=mix_supp,
+                active_contrast_var=active_var,
+                retained_witness_margin=ret_margin,
+                active_contrast_margin=act_margin,
+                std_cert_margin=float(cur_h_root),
+            )
+        w_chall = np.ones(1, dtype=np.float64)
+    else:
+        unc = h_cur_z < beta
+        if not np.any(unc):
+            return MarginAwareSelection(
+                arm=x_cd,
+                candidate_root=int(b_t),
+                challenger_idx=z_t,
+                cd_arm=x_cd,
+                safeguard_triggered=False,
+                mandatory_cd_step=False,
+                used_ma_query=False,
+                ma_gain=0.0,
+                inside_support=bool(np.any(sup == x_cd)),
+                mixture_support=mix_supp,
+                active_contrast_var=active_var,
+                retained_witness_margin=ret_margin,
+                active_contrast_margin=act_margin,
+                std_cert_margin=float(cur_h_root),
+            )
+        w_raw = np.where(unc, np.maximum(0.0, beta - h_cur_z) ** 2, 0.0)
+        w_sum = float(np.sum(w_raw))
+        if w_sum <= 0.0:
+            w_chall = np.ones(len(challs), dtype=np.float64) / float(len(challs))
+        else:
+            w_chall = w_raw / w_sum
+        keep = w_chall > 1e-3
+        if not np.any(keep):
+            keep = unc
+        challs = challs[keep]
+        d_zw = d_zw[keep]
+        s2_zw = s2_zw[keep]
+        h_cur_z = h_cur_z[keep]
+        w_chall = w_chall[keep]
+        w_chall = w_chall / float(np.sum(w_chall))
+
+    inv_denom_x = 1.0 / np.sqrt(obs_var + diag_sig[queries])
+    v_c = sig[np.ix_(challs, queries)] * inv_denom_x[None, :]
+    v_w = sig_w_all[:, queries] * inv_denom_x[None, :]
+
+    expected_h = _lma_quadrature_expected_h(
+        w_chall=w_chall, d_zw=d_zw, s2_zw=s2_zw, v_c=v_c, v_w=v_w, beta=beta, use_cpp=use_cpp
+    )
+    cur_h_weighted = float(w_chall @ h_cur_z)
+    gains = (expected_h - cur_h_weighted) / costs[queries]
+    best_pos = int(np.argmax(gains))
+    best_gain = float(gains[best_pos])
+
+    if best_gain > 1e-14:
+        chosen = int(queries[best_pos])
+        used_ma = True
+    else:
+        chosen = x_cd
+        used_ma = False
+
+    return MarginAwareSelection(
+        arm=chosen,
+        candidate_root=int(b_t),
+        challenger_idx=z_t,
+        cd_arm=x_cd,
+        safeguard_triggered=False,
+        mandatory_cd_step=False,
+        used_ma_query=used_ma,
+        ma_gain=best_gain,
+        inside_support=bool(np.any(sup == chosen)),
+        mixture_support=mix_supp,
+        active_contrast_var=active_var,
+        retained_witness_margin=ret_margin,
+        active_contrast_margin=act_margin,
+        std_cert_margin=float(cur_h_root),
+    )
+
+
 def compute_mechanistic_snapshot(
     *,
     supports: SupportStructure,
@@ -838,5 +1202,6 @@ __all__ = [
     "build_witness_pool",
     "compute_exact_standardized_margin",
     "compute_mechanistic_snapshot",
+    "select_linearized_margin_aware_query",
     "select_margin_aware_query",
 ]

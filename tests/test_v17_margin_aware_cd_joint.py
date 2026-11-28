@@ -16,6 +16,7 @@ from dagcert import (
     build_query_shortlist,
     build_witness_pool,
     compute_exact_standardized_margin,
+    select_linearized_margin_aware_query,
     select_margin_aware_query,
 )
 from dagcert._core.v12_bed_acquisition import GaussianPairedDeconfoundedProblem
@@ -195,3 +196,81 @@ def test_ma_cd_joint_safeguard_and_safe_alternation_and_speed() -> None:
     dt_ms = (time.perf_counter() - t0) * 1e3
     assert 0 <= sel_g.arm < ss_g.m
     assert dt_ms < 10.0, f"GB1 MA-CD-Joint step too slow: {dt_ms:.2f} ms"
+
+
+def test_lma_cd_joint_cpp_parity_zero_drag_and_cd_reduction() -> None:
+    """Verify LMA-CD-Joint (Theorem M.4):
+    1. Exact C++17 vs. NumPy parity (< 1e-13) on a real GB1 landscape.
+    2. Strictly positive expected gain on tied positive-margin challengers where
+       original unconstrained MA-CD-Joint exhibits negative concave-min_z Jensen drag (Prop. M.2).
+    3. Exact rank-order equivalence with CD-Joint when a single positive-margin challenger
+       and single witness remain.
+    """
+    from dagcert.margin_aware import _lma_quadrature_expected_h, _ma_quadrature_expected_psi
+
+    # (a) Tied positive-margin challengers: Proposition M.2 (< 0) vs. Theorem M.4 (> 0)
+    beta = 4.0
+    h = 1.5
+    s2 = 1.0
+    d_val = h * math.sqrt(s2)
+    r = 0.45
+    d_zw = np.array([[d_val], [d_val]], dtype=np.float64)
+    s2_zw = np.array([[s2], [s2]], dtype=np.float64)
+    v_c = np.array([[r], [0.0]], dtype=np.float64)  # perturbs z_1 only, z_2 orthogonal
+    v_w = np.array([[0.0]], dtype=np.float64)
+
+    ma_exp = float(_ma_quadrature_expected_psi(d_zw, s2_zw, v_c, v_w, beta, use_cpp=True)[0])
+    ma_gain = ma_exp - (h / beta)
+    # Exact Proposition M.2 formula: -(r / (beta*sqrt(1-r^2))) * (phi(u) - u*Phi_bar(u))
+    u = h * r / (1.0 + math.sqrt(1.0 - r * r))
+    phi_u = math.exp(-0.5 * u * u) / math.sqrt(2.0 * math.pi)
+    phi_bar_u = 0.5 * math.erfc(u / math.sqrt(2.0))
+    exact_drag = -(r / (beta * math.sqrt(1.0 - r * r))) * (phi_u - u * phi_bar_u)
+    assert ma_gain < 0.0
+    assert abs(ma_gain - exact_drag) < 5e-3  # 9-pt GH vs continuous kink
+
+    w_chall = np.array([0.5, 0.5], dtype=np.float64)
+    lma_exp_cpp = float(_lma_quadrature_expected_h(w_chall, d_zw, s2_zw, v_c, v_w, beta, use_cpp=True)[0])
+    lma_exp_py = float(_lma_quadrature_expected_h(w_chall, d_zw, s2_zw, v_c, v_w, beta, use_cpp=False)[0])
+    assert abs(lma_exp_cpp - lma_exp_py) < 1e-14
+    lma_gain = lma_exp_cpp - h
+    expected_lma_gain = 0.5 * h * (1.0 / math.sqrt(1.0 - r * r) - 1.0)
+    assert lma_gain > 0.0
+    assert abs(lma_gain - expected_lma_gain) < 1e-12
+
+    # (b) Exact reduction to CD-Joint for a single challenger and single witness (monotonic in r^2)
+    r_grid = np.array([0.05, 0.20, 0.40, 0.65, 0.80], dtype=np.float64)
+    d1 = np.array([[d_val]], dtype=np.float64)
+    s1 = np.array([[s2]], dtype=np.float64)
+    vc1 = r_grid[None, :]
+    vw1 = np.zeros((1, len(r_grid)), dtype=np.float64)
+    out1 = _lma_quadrature_expected_h(np.array([1.0]), d1, s1, vc1, vw1, beta, use_cpp=True) - h
+    exact1 = h * (1.0 / np.sqrt(1.0 - r_grid ** 2) - 1.0)
+    assert np.allclose(out1, exact1, atol=1e-12)
+    assert np.all(np.diff(out1) > 0.0)
+
+    # (c) End-to-end C++17 vs NumPy parity on measured GB1 landscape
+    gb1 = GB1MutationCampaignProblem(start_seq="VDGV", max_edits=3, panel="panel5", noise_model="calibrated")
+    ss_g = SupportStructure(gb1.graph)
+    l2a_g = [[] for _ in range(ss_g.m)]
+    for a, sup in enumerate(ss_g.supports):
+        for i in sup:
+            l2a_g[int(i)].append(a)
+    seqs = [gb1.variant_of_leaf[z] for z in ss_g.leaves]
+    ker_g = protein_sequence_kernel(seqs, prior_scale=0.22, lengthscale=3.0, nugget=0.02)
+    post_g = SharedGaussianPosterior(ker_g, 0.28, 0.16, delta=0.05)
+    cert_g = JointEllipsoidCertifier(ss_g, epsilon=0.015)
+    ora_g = gb1.oracle(801001)
+    for arm in range(0, ss_g.m, 10):
+        post_g.observe(arm, float(ora_g.sample(ss_g.leaves[arm])))
+    for mode in ("lma_cd_joint", "ac_ma_cd_joint"):
+        s_cpp = select_linearized_margin_aware_query(
+            supports=ss_g, leaf_to_actions=l2a_g, posterior=post_g, certifier=cert_g,
+            beta=post_g.beta(), epsilon=0.015, mode=mode, cd_stop_if_above_eps=True, use_cpp=True,
+        )
+        s_py = select_linearized_margin_aware_query(
+            supports=ss_g, leaf_to_actions=l2a_g, posterior=post_g, certifier=cert_g,
+            beta=post_g.beta(), epsilon=0.015, mode=mode, cd_stop_if_above_eps=True, use_cpp=False,
+        )
+        assert s_cpp.arm == s_py.arm
+        assert abs(s_cpp.ma_gain - s_py.ma_gain) < 1e-13

@@ -1,4 +1,4 @@
-"""Generate every figure of the manuscript (Figures 1-14) as vector PDFs.
+"""Generate every figure of the manuscript (Figures 1-18) as vector PDFs.
 
 Each figure is drawn at its final printed size in the shared ICLR style
 (`paper_style.py`) and reads only the SHA-256-verified archives under `results/`.
@@ -20,6 +20,9 @@ the same number is recomputed here from the archive.
   Fig. 13  supp_sparse_variance_tracking.pdf        v9_1, v9_2
   Fig. 14  supp_native_solver_and_workflows.pdf     v10_1, v10_2, v10_3
   Fig. 15  supp_7method_cross_domain.pdf            v15_synth, v15_prot, v15_worf
+  Fig. 16  supp_margin_aware_cd_joint.pdf           v17_phaseb, v17b_phaseb
+  Fig. 17  supp_growing_dag_benchmarks.pdf          v16_scale, v16_prot, v16_mve
+  Fig. 18  supp_growing_real_and_stress.pdf         v16_real_prot
 """
 from __future__ import annotations
 
@@ -1054,20 +1057,34 @@ def fig16_seven_method_cross_domain(out: Path) -> None:
 
 
 def fig17_margin_aware_cd_joint(out: Path) -> None:
-    """Margin-Aware CD-Joint (v17 Phase B): cross-domain ratios, cert rates & mechanistic trajectories."""
+    """Margin-Aware & Linearized MA-CD-Joint (v17 + v17b Phase B): cross-domain ratios, cert rates & trajectories."""
     pb = BAY / "v17_ma_cd_joint_phaseb"
+    pb_lma = BAY / "v17b_lma_cd_joint_phaseb"
     all_rows = _csv(pb / "v17_phaseb_all_benchmarks_summary.csv")
     gb1_orig = _csv(pb / "v17_gb1_orig10_summary.csv")
     lookup = {(r["dataset"], r["acquisition_method"]): r for r in all_rows if r["scope"] == "ALL"}
     for r in gb1_orig:
         lookup[("gb1_orig10", r["acquisition_method"])] = r
 
+    has_lma = (pb_lma / "v17b_phaseb_all_benchmarks_summary.csv").is_file()
+    if has_lma:
+        for r in _csv(pb_lma / "v17b_phaseb_all_benchmarks_summary.csv"):
+            if r["scope"] == "ALL":
+                lookup[(r["dataset"], r["acquisition_method"])] = r
+        if (pb_lma / "v17b_gb1_orig10_summary.csv").is_file():
+            for r in _csv(pb_lma / "v17b_gb1_orig10_summary.csv"):
+                lookup[("gb1_orig10", r["acquisition_method"])] = r
+
     wf_tr = _csv(pb / "v17_worfbench_cached_trajectory_summary.csv")
     trpb_tr = _csv(pb / "v17_trpb_trajectory_summary.csv")
+    if has_lma and (pb_lma / "v17b_worfbench_cached_trajectory_summary.csv").is_file():
+        wf_tr = wf_tr + _csv(pb_lma / "v17b_worfbench_cached_trajectory_summary.csv")
+    if has_lma and (pb_lma / "v17b_trpb_trajectory_summary.csv").is_file():
+        trpb_tr = trpb_tr + _csv(pb_lma / "v17b_trpb_trajectory_summary.csv")
 
-    fig = plt.figure(figsize=(ps.TEXT_WIDTH, 4.75))
-    top, bot = fig.subfigures(2, 1, height_ratios=[1.12, 1.05], hspace=0.06)
-    ax, bx = top.subplots(1, 2, gridspec_kw={"width_ratios": [1.22, 1.0]})
+    fig = plt.figure(figsize=(ps.TEXT_WIDTH, 4.85))
+    top, bot = fig.subfigures(2, 1, height_ratios=[1.14, 1.05], hspace=0.06)
+    ax, bx = top.subplots(1, 2, gridspec_kw={"width_ratios": [1.26, 1.0]})
     cx, dx, ex = bot.subplots(1, 3)
 
     benches = (
@@ -1079,15 +1096,16 @@ def fig17_margin_aware_cd_joint(out: Path) -> None:
     )
     comp_pols = (
         ("gp_os", "GP-OS", ORANGE),
-        ("gp_root_info", "GP-Root-Info", BLUE),
+        ("gp_root_info", "GP-Root-Info", "#56B4E9"),
         ("cd_joint_single_witness", "CD-Single", REF),
-        ("ma_cd_joint_safe", "MA-CD-Safe", OURS),
+        ("ma_cd_joint_safe", "MA-CD-Safe", BLUE),
+        *((("lma_cd_joint", "LMA-CD-Joint", OURS),) if has_lma else ()),
     )
 
     # (a) Paired restricted-mean ratio vs CD-Joint (1.00x dashed ref)
     ps.panel(ax, "a", "Cost ratio vs. CD-Joint (Phase B, $<1$ better)")
     ps.ygrid(ax)
-    gx, w = _grouped(ax, len(benches), len(comp_pols), width=0.78)
+    gx, w = _grouped(ax, len(benches), len(comp_pols), width=0.82)
     y_cap = 2.55
     for (m, name, col), xs in zip(comp_pols, gx):
         vals, lo, hi, lbls = [], [], [], []
@@ -1101,11 +1119,11 @@ def fig17_margin_aware_cd_joint(out: Path) -> None:
             hi.append(min(v_hi, y_cap))
             if v > y_cap:
                 lbls.append(f"{v:.2f}x")
-            elif m == "ma_cd_joint_safe":
+            elif m == ("lma_cd_joint" if has_lma else "ma_cd_joint_safe"):
                 lbls.append(f"{v:.2f}")
             else:
                 lbls.append("")
-        ps.bars(ax, xs, vals, col, width=w * 0.9, lo=lo, hi=hi, labels=lbls, label_size=5.4, legend=name)
+        ps.bars(ax, xs, vals, col, width=w * 0.9, lo=lo, hi=hi, labels=lbls, label_size=5.3, legend=name)
     ax.axhline(1.0, color="#555555", linestyle="--", linewidth=0.9, zorder=1)
     ax.annotate("CD-Joint = 1.00", xy=(2.0, 1.02), xytext=(2.0, 1.48),
                 ha="center", va="bottom", fontsize=ps.fs(5.3), color="#444444",
@@ -1113,21 +1131,22 @@ def fig17_margin_aware_cd_joint(out: Path) -> None:
                 bbox=dict(facecolor="white", edgecolor="none", pad=0.6, alpha=0.9), zorder=6)
     ax.set_xticks(range(len(benches)))
     ax.set_xticklabels([lbl for _, lbl in benches])
-    ax.tick_params(axis="x", labelsize=ps.fs(6.2))
+    ax.tick_params(axis="x", labelsize=ps.fs(6.1))
     ax.set_ylim(0, 2.95)
     ax.set_yticks([0.0, 0.5, 1.0, 1.5, 2.0, 2.5])
     ax.set_ylabel("Eval. ratio vs. CD-Joint")
 
-    # (b) Certification rate (%) highlighting unconstrained MA-CD stall & single-witness protein collapse
+    # (b) Certification rate (%) highlighting unconstrained MA-CD stall, single-witness collapse & LMA recovery
     ps.panel(bx, "b", "Certification rate (%)")
     ps.ygrid(bx)
     cert_pols = (
         ("cd_joint", "CD-Joint", PINK),
-        ("ma_cd_joint_safe", "MA-CD-Safe", OURS),
+        *((("lma_cd_joint", "LMA-CD-Joint", OURS),) if has_lma else ()),
+        ("ma_cd_joint_safe", "MA-CD-Safe", BLUE),
         ("cd_joint_single_witness", "CD-Single", REF),
         ("ma_cd_joint", "MA-CD (unconstr.)", BAD),
     )
-    gx_b, w_b = _grouped(bx, len(benches), len(cert_pols), width=0.78)
+    gx_b, w_b = _grouped(bx, len(benches), len(cert_pols), width=0.82)
     for (m, name, col), xs in zip(cert_pols, gx_b):
         vals = [100.0 * float(lookup[(ds, m)]["cert_rate"]) for ds, _ in benches]
         lo = [100.0 * float(lookup[(ds, m)]["cert_ci95_lo"]) for ds, _ in benches]
@@ -1135,7 +1154,7 @@ def fig17_margin_aware_cd_joint(out: Path) -> None:
         ps.bars(bx, xs, vals, col, width=w_b * 0.9, lo=lo, hi=hi, legend=name)
     bx.set_xticks(range(len(benches)))
     bx.set_xticklabels([lbl for _, lbl in benches])
-    bx.tick_params(axis="x", labelsize=ps.fs(6.2))
+    bx.tick_params(axis="x", labelsize=ps.fs(6.1))
     bx.set_ylim(0, 114)
     bx.set_yticks([0, 25, 50, 75, 100])
     bx.set_ylabel("Certified (%)")
@@ -1148,15 +1167,15 @@ def fig17_margin_aware_cd_joint(out: Path) -> None:
         if l not in seen_leg:
             seen_leg[l] = h
     top.legend(list(seen_leg.values()), list(seen_leg.keys()), loc="outside lower center",
-               ncol=6, handlelength=0.9, columnspacing=0.9, fontsize=ps.fs(6.2))
+               ncol=7 if has_lma else 6, handlelength=0.85, columnspacing=0.75, fontsize=ps.fs(5.9))
 
     # Bottom row: mechanistic trajectories
     traj_series = (
-        ("ma_cd_joint_safe", "MA-CD-Safe", OURS, "-", "D", 3.6),
-        ("cd_joint", "CD-Joint", PINK, "-", "o", 3.4),
-        ("gp_os", "GP-OS", ORANGE, "--", "s", 3.0),
-        ("cd_joint_single_witness", "CD-Single", BLUE, "-.", "^", 3.0),
-        ("ma_cd_joint", "MA-CD (unconstr.)", BAD, ":", "v", 3.0),
+        *((("lma_cd_joint", "LMA-CD-Joint", OURS, "-", "D", 3.6),) if has_lma else ()),
+        ("ma_cd_joint_safe", "MA-CD-Safe", BLUE, "-", "^", 3.2),
+        ("cd_joint", "CD-Joint", PINK, "-", "o", 3.2),
+        ("gp_os", "GP-OS", ORANGE, "--", "s", 2.9),
+        ("ma_cd_joint", "MA-CD (unconstr.)", BAD, ":", "v", 2.9),
     )
 
     def _plot_traj(axis, rows, col_key, min_active=50, scale=1.0):
@@ -1166,8 +1185,9 @@ def fig17_margin_aware_cd_joint(out: Path) -> None:
                 continue
             xs = [int(r["checkpoint"]) for r in sub]
             ys = [scale * float(r[col_key]) for r in sub]
+            is_hero = pol == ("lma_cd_joint" if has_lma else "ma_cd_joint_safe")
             axis.plot(xs, ys, color=col, linestyle=ls, marker=mk, markersize=ms,
-                      linewidth=1.5 if pol == "ma_cd_joint_safe" else 1.25, label=name, zorder=4 if pol == "ma_cd_joint_safe" else 3)
+                      linewidth=1.6 if is_hero else 1.2, label=name, zorder=5 if is_hero else 3)
         axis.set_xscale("log")
         ps.ygrid(axis)
         axis.set_xlabel("Evaluation step $t$")
@@ -1175,20 +1195,20 @@ def fig17_margin_aware_cd_joint(out: Path) -> None:
     ps.panel(cx, "c", "WorFBench: progress $\\Psi(H_t)$")
     _plot_traj(cx, wf_tr, "mean_std_cert_progress", min_active=100, scale=1.0)
     cx.set_ylabel("Mean $\\min(1, H_t/\\beta_t)$")
-    cx.set_ylim(0, 0.90)
+    cx.set_ylim(0, 0.92)
 
     ps.panel(dx, "d", "TmTrpB: witness margin")
     _plot_traj(dx, trpb_tr, "mean_retained_witness_margin", min_active=100, scale=1.0)
     dx.set_ylabel("Mean $m_t(\\mathrm{in})-m_t(\\mathrm{out})$")
-    dx.set_ylim(-0.03, 0.19)
+    dx.set_ylim(-0.03, 0.21)
 
-    ps.panel(ex, "e", "WorFBench: in-set %")
+    ps.panel(ex, "e", "WorFBench: in-set")
     _plot_traj(ex, wf_tr, "mean_inside_query_frac", min_active=100, scale=100.0)
     ex.set_ylabel("Inside-support queries (%)")
     ex.set_ylim(0, 105)
 
     h_c, l_c = cx.get_legend_handles_labels()
-    bot.legend(h_c, l_c, loc="outside lower center", ncol=5, handlelength=1.2, columnspacing=1.0, fontsize=ps.fs(6.2))
+    bot.legend(h_c, l_c, loc="outside lower center", ncol=5, handlelength=1.1, columnspacing=0.95, fontsize=ps.fs(6.0))
     ps.save(fig, out / "supp_margin_aware_cd_joint.pdf")
 
 
@@ -1332,6 +1352,480 @@ def fig18_growing_dag_benchmarks(out: Path) -> None:
     ps.save(fig, out / "supp_growing_dag_benchmarks.pdf")
 
 
+def fig19_growing_real_and_stress(out: Path) -> None:
+    """Growing-DAG Suite 5: controlled bar_xi stress frontier (2.30M) & unsubsampled real GB1 (149k) / TrpB (159k)."""
+    s5_path = BAY / "v16_growing_real_proteins_and_stress/v16_growing_real_proteins_and_stress_summary.csv"
+    if not s5_path.is_file():
+        return
+    rows = _csv(s5_path)
+    p5a = [r for r in rows if r["part"] == "5A_xi_stress"]
+    p5b = [r for r in rows if r["part"] == "5B_real_unsubsampled"]
+
+    fig, axes = plt.subplots(2, 2, figsize=(ps.TEXT_WIDTH, 4.55))
+    ax, bx = axes[0]
+    cx, dx = axes[1]
+
+    # (a) & (b): Controlled bar_xi stress sweep on 10-site deep proteins (|Z*| = 2.30M)
+    for axis, letter, ls_key, title in (
+        (ax, "a", "gb1_calibrated", r"$\bar\xi$ stress: GB1-cal. ($2.30\mathrm{M}$)"),
+        (bx, "b", "trpb_calibrated", r"$\bar\xi$ stress: TrpB-cal. ($2.30\mathrm{M}$)"),
+    ):
+        ps.panel(axis, letter, title)
+        ps.ygrid(axis)
+        for pol, name, col, lsty, mk in (
+            ("growing_cd_joint", "Growing CD-Joint", OURS, "-", "D"),
+            ("growing_best_leaf", "Growing Best-Leaf", BLUE, "--", "s"),
+        ):
+            sub = sorted(
+                [r for r in p5a if r["landscape"] == ls_key and r["policy"] == pol],
+                key=lambda r: float(r["working_xi"]),
+            )
+            xis = [1000.0 * float(r["working_xi"]) for r in sub]
+            ys = [float(r["restricted_mean_evals"]) for r in sub]
+            lo = [float(r["evals_ci95_lo"]) for r in sub]
+            hi = [float(r["evals_ci95_hi"]) for r in sub]
+            certs = [100.0 * float(r["cert_rate"]) for r in sub]
+            axis.plot(xis, ys, color=col, linestyle=lsty, marker=mk, markersize=3.8,
+                      linewidth=1.55 if pol == "growing_cd_joint" else 1.25, label=name,
+                      zorder=4 if pol == "growing_cd_joint" else 3)
+            axis.fill_between(xis, lo, hi, color=col, alpha=0.13, zorder=2)
+            for xv, yv, cv in zip(xis, ys, certs):
+                if cv < 99.5 and xv in (8.0, 15.0, 25.0):
+                    if ls_key == "trpb_calibrated" and xv == 25.0:
+                        dy = 8 if pol == "growing_cd_joint" else -12
+                        dx_off = -12
+                    else:
+                        dy = 6 if pol == "growing_best_leaf" else -11
+                        dx_off = -6
+                    ps.label(axis, xv, yv, f"{cv:.0f}%", dx=dx_off, dy=dy, size=5.3, color=col)
+        axis.set_xlabel("Epistatic residual bound $\\bar\\xi$ ($\\times 10^{-3}$)")
+        axis.set_ylabel("Mean assays (cap 2,000)")
+        axis.set_ylim(0, 2220)
+        axis.set_yticks([0, 500, 1000, 1500, 2000])
+        axis.set_xticks([0, 4, 8, 15, 25])
+    ax.legend(loc="upper left", fontsize=ps.fs(5.8), frameon=True, facecolor="white", framealpha=0.9, edgecolor="none")
+
+    # (c) Unsubsampled 20-AA Real Wet-Lab GB1 (149k) & TmTrpB (159k): materialized node fraction vs max_edits
+    ps.panel(cx, "c", "Real 20-AA proteins: materialized fraction")
+    ps.ygrid(cx)
+    p5b_map = {
+        (r["landscape"], int(r["depth_or_k"]), round(float(r["working_xi"]), 3), r["policy"]): r
+        for r in p5b
+    }
+    depths = [2, 3, 4]
+    for ls_key, xi_v, name, col, lsty, mk in (
+        ("gb1", 0.0, "GB1 ($\\bar\\xi{=}0$, uncal.)", OURS, "-", "D"),
+        ("gb1", 0.05, "GB1 ($\\bar\\xi{=}0.05$, guard)", OURS, "--", "o"),
+        ("trpb", 0.0, "TrpB ($\\bar\\xi{=}0$, uncal.)", PINK, "-", "s"),
+        ("trpb", 0.05, "TrpB ($\\bar\\xi{=}0.05$, guard)", PINK, "--", "^"),
+    ):
+        ys = [100.0 * float(p5b_map[(ls_key, k, xi_v, "growing_cd_joint")]["mean_expanded_frac"]) for k in depths]
+        cx.plot(depths, ys, color=col, linestyle=lsty, marker=mk, markersize=3.8, linewidth=1.45, label=name, zorder=4)
+    cx.set_yscale("log")
+    cx.set_xticks(depths)
+    cx.set_xticklabels(["$k{=}2$\n($2.2\\mathrm{k}$)", "$k{=}3$\n($29\\mathrm{k}$)", "$k{=}4$\n($149\\mathrm{k}/159\\mathrm{k}$)"])
+    cx.set_ylabel("Materialized $|V_\\tau|/|Z^*|$ (%, log)")
+    cx.set_ylim(0.5, 115)
+    _plain_log(cx, "y", [1, 3, 10, 30, 100], fmt="{:g}%")
+    cx.legend(loc="lower left", fontsize=ps.fs(5.5), frameon=True, facecolor="white", framealpha=0.92, edgecolor="none")
+
+    # (d) Real 20-AA calibration audit: cert rate & false-cert rate (uncalibrated vs residual-guarded)
+    ps.panel(dx, "d", "Real 20-AA: cert. vs. false-cert.")
+    ps.ygrid(dx)
+    groups = (
+        ("gb1", 2, "GB1\n$k{=}2$"),
+        ("gb1", 3, "GB1\n$k{=}3$"),
+        ("gb1", 4, "GB1\n$k{=}4$"),
+        ("trpb", 2, "TrpB\n$k{=}2$"),
+        ("trpb", 3, "TrpB\n$k{=}3$"),
+        ("trpb", 4, "TrpB\n$k{=}4$"),
+    )
+    audit_bars = (
+        (0.0, "cert_rate", r"Cert. ($\bar\xi{=}0$, uncal.)", BLUE),
+        (0.0, "false_cert_rate", r"False cert. ($\bar\xi{=}0$)", BAD),
+        (0.05, "false_cert_rate", r"False cert. ($\bar\xi{=}0.05$)", OURS),
+    )
+    gx_d, w_d = _grouped(dx, len(groups), len(audit_bars), width=0.78)
+    for (xi_v, key, name, col), xs in zip(audit_bars, gx_d):
+        vals = [100.0 * float(p5b_map[(l, k, xi_v, "growing_cd_joint")][key]) for l, k, _ in groups]
+        lbls = [f"{v:.0f}" if (key == "false_cert_rate" and xi_v == 0.0 and v > 0.5) else "" for v in vals]
+        ps.bars(dx, xs, vals, col, width=w_d * 0.9, labels=lbls, label_size=5.3, legend=name)
+    dx.set_xticks(range(len(groups)))
+    dx.set_xticklabels([lbl for _, _, lbl in groups])
+    dx.tick_params(axis="x", labelsize=ps.fs(5.8))
+    dx.set_ylim(0, 142)
+    dx.set_yticks([0, 25, 50, 75, 100])
+    dx.set_ylabel("Rate (% of 30 campaigns)")
+    dx.legend(loc="upper center", ncol=2, fontsize=ps.fs(5.2), columnspacing=0.8, handlelength=0.9,
+              frameon=True, facecolor="white", framealpha=0.95, edgecolor="none")
+
+    ps.save(fig, out / "supp_growing_real_and_stress.pdf")
+
+
+def fig20_adaptive_and_mixtures(out: Path) -> None:
+    """Programs B & E: Adaptive progress-gated CD-Joint (v18) & conic mixture-sparsity + Maurey audit (v21)."""
+    v18_dev_p = BAY / "v18_adaptive_cd_joint/v18_dev_grid_summary.csv"
+    v18_main_p = BAY / "v18_adaptive_cd_joint/v18_all_benchmarks_summary.csv"
+    v21_sum_p = BAY / "v21_mixture_sparsity/v21_mixture_sparsity_summary.csv"
+    v21_aud_p = BAY / "v21_mixture_sparsity/v21_maurey_bound_audit.csv"
+    if not (v18_dev_p.is_file() and v18_main_p.is_file() and v21_sum_p.is_file() and v21_aud_p.is_file()):
+        return
+
+    r18_dev = _csv(v18_dev_p)
+    r18_main = _csv(v18_main_p)
+    r21_sum = _csv(v21_sum_p)
+    r21_aud = _csv(v21_aud_p)
+
+    # Also load v17 Phase B & v17b Phase B for matched reference bars on panel (b)
+    v17_pb = _csv(BAY / "v17_ma_cd_joint_phaseb/v17_phaseb_all_benchmarks_summary.csv")
+    v17b_pb = _csv(BAY / "v17b_lma_cd_joint_phaseb/v17b_phaseb_all_benchmarks_summary.csv")
+
+    fig, axes = plt.subplots(2, 2, figsize=(ps.TEXT_WIDTH, 4.85))
+    ax, bx = axes[0]
+    cx, dx = axes[1]
+
+    # (a) Program B Dev Sensitivity: Credit-gated vs Hard-gated LMA across gamma in {0.10, 0.25, 0.50, 0.75}
+    ps.panel(ax, "a", "Dev $\\gamma$-sweep (credit vs. hard gate)")
+    ps.ygrid(ax)
+    ax.axhline(1.0, color=REF, linestyle="--", linewidth=0.85, zorder=1)
+    gammas = [0.10, 0.25, 0.50, 0.75]
+    dev_map = {(r["dataset"], r["acquisition_method"]): float(r["ratio_vs_cd"]) for r in r18_dev}
+    dev_benches = (
+        ("worfbench_cached", "WorFBench", OURS, "-", "D"),
+        ("trpb", "TmTrpB", BLUE, "-", "s"),
+        ("synthetic_confirm_freq_d8", "Synth $d{=}8$ AY", PINK, "-", "o"),
+        ("synthetic_main64", "Synth $M{=}64$ (D)", ORANGE, "-", "^"),
+    )
+    for ds, lbl, col, ls, mk in dev_benches:
+        ys_cr = [dev_map[(ds, f"dev_lma_g{g:.2f}")] for g in gammas]
+        ys_hd = [dev_map[(ds, f"dev_hard_lma_g{g:.2f}")] for g in gammas]
+        ax.plot(gammas, ys_cr, color=col, linestyle=ls, marker=mk, markersize=3.8, linewidth=1.45, label=lbl, zorder=4)
+        ax.plot(gammas, ys_hd, color=col, linestyle=":", marker=mk, markersize=2.6, linewidth=0.95, alpha=0.55, zorder=2)
+    ax.axvline(0.75, color="#444444", linestyle=":", linewidth=0.85, zorder=1)
+    ps.label(ax, 0.75, 0.708, "$\\gamma^*=0.75$\n($\\leq 1.33\\times$)", dx=-42, dy=-4, size=5.3, color=OURS, weight="bold")
+    ax.set_xticks(gammas)
+    ax.set_xticklabels(["0.10", "0.25", "0.50", "0.75"])
+    ax.set_xlabel("Progress-gate threshold $\\gamma$ (solid: credit; dotted: hard)")
+    ax.set_ylabel("Dev eval. ratio vs. CD-Joint")
+    ax.set_ylim(0.62, 1.44)
+    ax.legend(loc="upper right", ncol=2, fontsize=ps.fs(4.8), handlelength=0.95, columnspacing=0.55,
+              frameon=True, facecolor="white", framealpha=0.94, edgecolor="none")
+
+    # (b) Program B Frozen Main: 4-benchmark paired ratio vs CD-Joint (<1 better!)
+    ps.panel(bx, "b", "Frozen Main ($\\gamma^*{=}0.75$): vs. CD")
+    ps.ygrid(bx)
+    bx.axhline(1.0, color="#555555", linestyle="--", linewidth=0.85, zorder=1)
+    m_main = {(r["dataset"], r["scope"], r["acquisition_method"]): r for r in r18_main}
+    for r in v17_pb + v17b_pb:
+        m_main[(r["dataset"], r["scope"], r["acquisition_method"])] = r
+    main_benches = (
+        ("worfbench_cached", "ALL", "WorF\nBench"),
+        ("synthetic_main64", "D_both", "Synth\nCond D"),
+        ("synthetic_confirm_freq_d8", "ALL", "Synth\n$d{=}8$ AY"),
+        ("trpb", "ALL", "TmTrpB\n(21 tmpl)"),
+    )
+    main_pols = (
+        ("adaptive_lma_cd", "Adapt. LMA-CD", OURS),
+        ("adaptive_smooth_ma", "Adapt. Smooth", BLUE),
+        ("adaptive_ma_cd", "Hard-Gate LMA", PINK),
+        ("lma_cd_joint", "Ungated LMA", ORANGE),
+        ("ma_cd_joint_safe", "MA-CD-Safe", BAD),
+    )
+    gx_b, w_b = _grouped(bx, len(main_benches), len(main_pols), width=0.82)
+    for (pol, name, col), xs in zip(main_pols, gx_b):
+        vals = [float(m_main[(ds, sc, pol)]["ratio_vs_cd"]) for ds, sc, _ in main_benches]
+        lo = [float(m_main[(ds, sc, pol)]["ratio_vs_cd_ci95_lo"]) for ds, sc, _ in main_benches]
+        hi = [float(m_main[(ds, sc, pol)]["ratio_vs_cd_ci95_hi"]) for ds, sc, _ in main_benches]
+        lbls = [f"{v:.2f}" if pol == "adaptive_lma_cd" else "" for v in vals]
+        ps.bars(bx, xs, vals, col, width=w_b * 0.9, lo=lo, hi=hi, labels=lbls, label_size=5.1, legend=name)
+    bx.set_xticks(range(len(main_benches)))
+    bx.set_xticklabels([lbl for _, _, lbl in main_benches])
+    bx.set_ylabel("Eval. ratio vs. CD-Joint")
+    bx.set_ylim(0.55, 1.32)
+    bx.set_yticks([0.6, 0.8, 1.0, 1.2])
+    bx.legend(loc="upper right", ncol=2, fontsize=ps.fs(4.7), handlelength=0.85, columnspacing=0.5,
+              frameon=True, facecolor="white", framealpha=0.94, edgecolor="none")
+
+    # (c) Program E (v21): Sample-complexity ratio vs unrestricted across witness sparsity k & covariance rank
+    ps.panel(cx, "c", "Mixture sparsity ($k$-sparse vs. unr.)")
+    ps.ygrid(cx)
+    cx.axhline(1.0, color=REF, linestyle="--", linewidth=0.85, zorder=1)
+    m21 = {(r["axis"], r["config"], r["policy"]): r for r in r21_sum}
+    sp_x = ["$k{=}1$", "$k{=}2$", "$k{=}4$", "$k{=}8$", "Adapt.-$k$", "Unr."]
+    sp_keys = ["k1_single", "k2", "k4", "k8", "adaptive_k", "unrestricted"]
+    for ax_k, cfg, name, col, lsty, mk in (
+        ("cov_rank", "rank=low", "Low-rank ($W{=}8$, $d{=}16$)", OURS, "-", "D"),
+        ("spread", "spread=0.150_lead", "Low-rank (spread $0.15$)", BLUE, "--", "s"),
+        ("feature_dim", "d=4", "Low-dim ($d{=}4$)", PINK, "-.", "o"),
+        ("cov_rank", "rank=full", "Full-rank isotropic", ORANGE, ":", "^"),
+    ):
+        ys = [float(m21[(ax_k, cfg, pk)]["ratio_vs_unrestricted"]) for pk in sp_keys]
+        lo = [float(m21[(ax_k, cfg, pk)]["ratio_ci95_lo"]) for pk in sp_keys]
+        hi = [float(m21[(ax_k, cfg, pk)]["ratio_ci95_hi"]) for pk in sp_keys]
+        cx.plot(range(len(sp_keys)), ys, color=col, linestyle=lsty, marker=mk, markersize=3.6,
+                linewidth=1.5 if cfg == "rank=low" else 1.2, label=name, zorder=4 if cfg == "rank=low" else 3)
+        if cfg == "rank=low":
+            cx.fill_between(range(len(sp_keys)), lo, hi, color=col, alpha=0.14, zorder=2)
+    ps.label(cx, 0, 1.327, "1.33x", dx=8, dy=3, size=5.4, color=OURS, weight="bold")
+    ps.label(cx, 4, 1.012, "1.01x", dx=-6, dy=-12, size=5.3, color=OURS, weight="bold")
+    cx.set_xticks(range(len(sp_x)))
+    cx.set_xticklabels(sp_x)
+    cx.set_xlabel("Witness support policy")
+    cx.set_ylabel("Eval. ratio vs. unrestricted")
+    cx.set_ylim(0.88, 1.48)
+    cx.legend(loc="upper right", fontsize=ps.fs(4.9), handlelength=1.0, frameon=True,
+              facecolor="white", framealpha=0.94, edgecolor="none")
+
+    # (d) Program E (v21): Exact Maurey bound audit (Theorem M.6) at t=15 on rank=low (0/1,108 violations!)
+    ps.panel(dx, "d", "Maurey bound audit (0/1,108 viol.)")
+    ps.ygrid(dx)
+    ks_aud = [1, 2, 4, 8]
+    obs_m, sharp_m, sqrt_m = [], [], []
+    for kv in ks_aud:
+        sub = [r for r in r21_aud if r["axis"] == "cov_rank" and r["config"] == "rank=low" and int(r["k_max"]) == kv]
+        obs_m.append(float(np.mean([float(r["excess_gap"]) for r in sub])))
+        sharp_m.append(float(np.mean([float(r["maurey_sharp_bound"]) for r in sub])))
+        sqrt_m.append(float(np.mean([float(r["maurey_sqrt_bound"]) for r in sub])))
+    dx.plot(ks_aud, sqrt_m, color=REF, linestyle=":", marker="^", markersize=3.5, linewidth=1.2,
+            label=r"$O(k^{-1/2})$ Maurey $\beta\sigma_{\mathrm{wit}}/\sqrt{k}$")
+    dx.plot(ks_aud, sharp_m, color=BLUE, linestyle="--", marker="s", markersize=3.7, linewidth=1.4,
+            label=r"Sharp $O(k^{-1})$ bound (Thm. M.6)")
+    dx.plot(ks_aud, obs_m, color=OURS, linestyle="-", marker="D", markersize=4.1, linewidth=1.65,
+            label=r"Observed $D_t^{(k)} - D_t$ ($t{=}15$)", zorder=5)
+    dx.fill_between(ks_aud, obs_m, sharp_m, color=BLUE, alpha=0.09, zorder=2)
+    for kv, ov in zip(ks_aud, obs_m):
+        ps.label(dx, kv, ov, f"{ov:.3f}", dx=4 if kv < 8 else -14, dy=5 if kv < 4 else 6, size=5.2, color=OURS, weight="bold")
+    dx.set_xticks(ks_aud)
+    dx.set_xticklabels(["1", "2", "4", "8"])
+    dx.set_xlabel("Maximum witness support $k$")
+    dx.set_ylabel("Conic excess gap $D_t^{(k)} - D_t$")
+    dx.set_ylim(-0.02, max(sqrt_m) * 1.16)
+    dx.legend(loc="upper right", fontsize=ps.fs(4.9), handlelength=1.1, frameon=True,
+              facecolor="white", framealpha=0.94, edgecolor="none")
+
+    ps.save(fig, out / "supp_adaptive_and_mixtures.pdf")
+
+
+def fig21_joint_cost_and_robustness(out: Path) -> None:
+    """Programs A & F: Unified zero-peek Joint-Cost CD-Joint (v19) and misspecification robustness (v22)."""
+    v19_path = BAY / "v19_joint_cost_growing/v19_joint_cost_summary.csv"
+    v22_path = BAY / "v22_growing_robustness/v22_growing_robustness_summary.csv"
+    if not (v19_path.is_file() and v22_path.is_file()):
+        return
+    r19 = _csv(v19_path)
+    r22 = _csv(v22_path)
+
+    fig, axes = plt.subplots(2, 2, figsize=(ps.TEXT_WIDTH, 4.70))
+    ax, bx = axes[0]
+    cx, dx = axes[1]
+
+    # (a) & (b): Program A (v19) — total cost ratio vs Joint-Cost CD-Joint across c_exp / c_meas
+    c_vals = [0.01, 0.1, 1.0, 10.0, 100.0]
+    c_lbls = ["0.01", "0.1", "1", "10", "100"]
+    pol19 = (
+        ("joint_cost_cd_joint", "Joint-Cost (zero-tune)", OURS, "-", "D", 4.0),
+        ("tuned_growing_cd_joint", "Pilot-Tuned CD ($\\eta^*$)", BLUE, "--", "s", 3.4),
+        ("growing_cd_joint", "Fixed CD ($\\eta{=}1$)", PINK, "-.", "o", 3.4),
+        ("measure_first", "Measure-First ($\\eta{=}\\infty$)", ORANGE, ":", "^", 3.2),
+        ("expand_first", "Expand-First ($\\eta{=}0$)", BAD, ":", "v", 3.2),
+    )
+    m19 = {(r["domain"], round(float(r["c_exp"]), 4), r["policy"]): r for r in r19}
+    for axis, letter, dom, title in (
+        (ax, "a", "commuting_d5", "Commuting $D{=}5$ ($24\\mathrm{k}$ leaves)"),
+        (bx, "b", "workflow_8stage_b4", "8-Stage Workflow ($4^8{=}65.5\\mathrm{k}$)"),
+    ):
+        ps.panel(axis, letter, title)
+        ps.ygrid(axis)
+        axis.axhline(1.0, color=REF, linestyle="--", linewidth=0.8, zorder=1)
+        for pol, name, col, lsty, mk, ms in pol19:
+            ys = [float(m19[(dom, c, pol)]["cost_ratio_vs_joint_cost"]) for c in c_vals]
+            lo = [float(m19[(dom, c, pol)]["cost_ratio_vs_jc_ci95_lo"]) for c in c_vals]
+            hi = [float(m19[(dom, c, pol)]["cost_ratio_vs_jc_ci95_hi"]) for c in c_vals]
+            is_h = pol == "joint_cost_cd_joint"
+            axis.plot(range(len(c_vals)), ys, color=col, linestyle=lsty, marker=mk, markersize=ms,
+                      linewidth=1.7 if is_h else 1.2, label=name, zorder=5 if is_h else 3)
+            if pol in ("tuned_growing_cd_joint", "growing_cd_joint"):
+                axis.fill_between(range(len(c_vals)), lo, hi, color=col, alpha=0.12, zorder=2)
+        axis.set_yscale("log")
+        axis.set_xticks(range(len(c_vals)))
+        axis.set_xticklabels(c_lbls)
+        axis.set_xlabel("Relative expansion cost $c_{\\mathrm{exp}} / c_{\\mathrm{meas}}$")
+        axis.set_ylabel("Total cost vs. Joint-Cost (log)")
+        axis.set_ylim(0.55, 65.0 if dom == "commuting_d5" else 28.0)
+        _plain_log(axis, "y", [1, 2, 5, 10, 20] if dom == "workflow_8stage_b4" else [1, 2, 5, 10, 30], fmt="{:g}x")
+        # Crisp callout at c_exp = 0.01 showing speedup over Fixed CD (eta=1)
+        v_fix = float(m19[(dom, 0.01, "growing_cd_joint")]["cost_ratio_vs_joint_cost"])
+        ps.label(axis, 0, v_fix, f"{v_fix:.2f}x", dx=10, dy=4, size=5.6, color=PINK, weight="bold")
+    ax.legend(loc="upper right", ncol=2, fontsize=ps.fs(4.8), handlelength=0.9, columnspacing=0.6,
+              frameon=True, facecolor="white", framealpha=0.94, edgecolor="none")
+
+    # (c): Program F (v22) — smooth misspecification certification rate vs bar_xi / eps
+    ps.panel(cx, "c", "Smooth misspec.: cert. & safety")
+    ps.ygrid(cx)
+    m22_sm = {(round(float(r["xi_over_eps"]), 3), r["cert_mode"]): r for r in r22 if r["regime"] == "smooth_misspec"}
+    xis_sm = [0.0, 0.1, 0.25, 0.5, 1.0, 2.0]
+    modes22 = (
+        ("hybrid_safeguard", "Hybrid Safeguard", OURS, "-", "D", 3.9),
+        ("robust_global", "Robust Global ($\\bar\\xi\\sqrt{t}$)", BLUE, "--", "s", 3.4),
+        ("model_based", "Model-Based ($\\bar\\xi{=}0$)", BAD, "-.", "o", 3.4),
+    )
+    for mode, name, col, lsty, mk, ms in modes22:
+        ys = [100.0 * float(m22_sm[(x, mode)]["cert_rate"]) for x in xis_sm]
+        lo = [100.0 * float(m22_sm[(x, mode)]["cert_ci95_lo"]) for x in xis_sm]
+        hi = [100.0 * float(m22_sm[(x, mode)]["cert_ci95_hi"]) for x in xis_sm]
+        cx.plot(xis_sm, ys, color=col, linestyle=lsty, marker=mk, markersize=ms,
+                linewidth=1.6 if mode == "hybrid_safeguard" else 1.25, label=name, zorder=4 if mode == "hybrid_safeguard" else 3)
+        cx.fill_between(xis_sm, lo, hi, color=col, alpha=0.11, zorder=2)
+    # Callout on Model-Based 14% false certificates at xi/eps = 2.0 (high-contrast dark plum)
+    cx.annotate("14% false\ncerts!", xy=(2.0, 94.0), xytext=(1.56, 80.0),
+                ha="center", va="center", fontsize=ps.fs(5.4), color="#6B2D5C", fontweight="bold",
+                arrowprops=dict(arrowstyle="->", color="#6B2D5C", lw=0.8),
+                bbox=dict(facecolor="white", edgecolor="none", pad=0.6, alpha=0.94), zorder=6)
+    cx.annotate("40% vs 32%\n(0% FC)", xy=(2.0, 40.0), xytext=(1.35, 22.0),
+                ha="center", va="center", fontsize=ps.fs(5.3), color=OURS, fontweight="bold",
+                arrowprops=dict(arrowstyle="->", color=OURS, lw=0.8),
+                bbox=dict(facecolor="white", edgecolor="none", pad=0.6, alpha=0.92), zorder=6)
+    cx.set_xlabel("True residual ratio $\\bar\\xi / \\varepsilon$")
+    cx.set_ylabel("Certified (%)")
+    cx.set_ylim(0, 114)
+    cx.set_yticks([0, 25, 50, 75, 100])
+    cx.set_xticks([0.0, 0.5, 1.0, 1.5, 2.0])
+    cx.legend(loc="lower left", fontsize=ps.fs(5.3), handlelength=1.1, frameon=True,
+              facecolor="white", framealpha=0.93, edgecolor="none")
+
+    # (d): Program F (v22) — Adversarial Hidden Spike (+0.65): false-cert rate vs online detection rate
+    ps.panel(dx, "d", "Adversarial spike ($+0.65$): audit")
+    ps.ygrid(dx)
+    m22_sp = {r["cert_mode"]: r for r in r22 if r["regime"] == "hidden_spike"}
+    sp_order = (
+        ("robust_global", "Robust\nGlobal"),
+        ("model_based", "Model-\nBased"),
+        ("hybrid_safeguard", "Hybrid\nSafeguard"),
+    )
+    sp_bars = (
+        ("false_cert_rate", "False cert. (%)", BAD),
+        ("misspec_detect_rate", "Online detected (%)", OURS),
+    )
+    gx_d, w_d = _grouped(dx, len(sp_order), len(sp_bars), width=0.72)
+    for (key, name, col), xs in zip(sp_bars, gx_d):
+        vals = [100.0 * float(m22_sp[m][key]) for m, _ in sp_order]
+        lbls = [f"{v:.0f}%" if v > 0.5 else "0%" for v in vals]
+        ps.bars(dx, xs, vals, col, width=w_d * 0.9, labels=lbls, label_size=5.6, legend=name)
+    dx.set_xticks(range(len(sp_order)))
+    dx.set_xticklabels([lbl for _, lbl in sp_order])
+    dx.tick_params(axis="x", labelsize=ps.fs(6.0))
+    dx.set_ylim(0, 105)
+    dx.set_yticks([0, 25, 50, 75, 100])
+    dx.set_ylabel("Rate (% of 50 campaigns)")
+    dx.legend(loc="upper right", fontsize=ps.fs(5.4), handlelength=0.95, frameon=True,
+              facecolor="white", framealpha=0.93, edgecolor="none")
+
+    ps.save(fig, out / "supp_joint_cost_and_robustness.pdf")
+
+
+def fig22_real_implicit_search(out: Path) -> None:
+    """Program C (v20): Hidden-landscape lazy proteins (149k/159k) & 150 stratified model-free SameGame endgames."""
+    v20_path = BAY / "v20_real_implicit_search/v20_real_implicit_search_summary.csv"
+    if not v20_path.is_file():
+        return
+    r20 = _csv(v20_path)
+    m20 = {(r["part"], r["landscape"], r["stratum_or_depth"], r["regime"], r["policy"]): r for r in r20}
+
+    fig = plt.figure(figsize=(ps.TEXT_WIDTH, 5.10))
+    top, bot = fig.subfigures(2, 1, height_ratios=[1.02, 1.0], hspace=0.06)
+    ax, bx = top.subplots(1, 2)
+    cx, dx = bot.subplots(1, 2)
+
+    # (a) Part C1: Full 20-AA k=4 (149k GB1 / 159k TrpB) uncalibrated assays (cap 800)
+    ps.panel(ax, "a", "Real 20-AA $k{=}4$: assays (uncal.)")
+    ps.ygrid(ax)
+    c1_pols = (
+        ("growing_cd_joint", "Growing CD-Joint", OURS),
+        ("joint_cost_cd_joint", "Joint-Cost CD", BLUE),
+        ("growing_gp_root_info", "GP-Root-Info", PINK),
+        ("progressive_widening_puct", "PW-PUCT", ORANGE),
+        ("growing_best_leaf", "Best-Leaf", BAD),
+    )
+    c1_grps = (("trpb", "TmTrpB $k{=}4$\n($159.1\\mathrm{k}$)"), ("gb1", "GB1 $k{=}4$\n($149.4\\mathrm{k}$)"))
+    gx_a, w_a = _grouped(ax, len(c1_grps), len(c1_pols), width=0.80)
+    for (pol, name, col), xs in zip(c1_pols, gx_a):
+        vals = [float(m20[("C1_real_proteins", ls, "k=4", "empirical_uncal", pol)]["restricted_mean_evals"]) for ls, _ in c1_grps]
+        lo = [float(m20[("C1_real_proteins", ls, "k=4", "empirical_uncal", pol)]["evals_ci95_lo"]) for ls, _ in c1_grps]
+        hi = [float(m20[("C1_real_proteins", ls, "k=4", "empirical_uncal", pol)]["evals_ci95_hi"]) for ls, _ in c1_grps]
+        certs = [100.0 * float(m20[("C1_real_proteins", ls, "k=4", "empirical_uncal", pol)]["cert_rate"]) for ls, _ in c1_grps]
+        lbls = [f"{v:.0f}\n({c:.0f}%)" if c > 1.0 else "0%" for v, c in zip(vals, certs)]
+        ps.bars(ax, xs, vals, col, width=w_a * 0.9, lo=lo, hi=hi, labels=lbls, label_size=4.7, legend=name)
+    ax.set_xticks(range(len(c1_grps)))
+    ax.set_xticklabels([lbl for _, lbl in c1_grps])
+    ax.set_ylabel("Mean assays (cap 800)")
+    ax.set_ylim(0, 990)
+    ax.set_yticks([0, 200, 400, 600, 800])
+
+    # (b) Part C1: Full 20-AA k=4 materialized node fraction (%) under formal guarded (0/300 FC)
+    ps.panel(bx, "b", "Real 20-AA $k{=}4$: nodes (guarded)")
+    ps.ygrid(bx)
+    gx_b, w_b = _grouped(bx, len(c1_grps), len(c1_pols), width=0.80)
+    for (pol, name, col), xs in zip(c1_pols, gx_b):
+        vals = [100.0 * float(m20[("C1_real_proteins", ls, "k=4", "formal_guarded", pol)]["mean_expanded_frac"]) for ls, _ in c1_grps]
+        lbls = [f"{v:.1f}%" for v in vals]
+        ps.bars(bx, xs, vals, col, width=w_b * 0.9, labels=lbls, label_size=5.0)
+    bx.set_xticks(range(len(c1_grps)))
+    bx.set_xticklabels([lbl for _, lbl in c1_grps])
+    bx.set_ylabel("Materialized $|V_\\tau|/|Z^*|$ (%)")
+    bx.set_ylim(0, 8.2)
+    bx.set_yticks([0, 2, 4, 6, 8])
+    h_a, l_a = ax.get_legend_handles_labels()
+    top.legend(h_a, l_a, loc="outside lower center", ncol=5, handlelength=0.9, columnspacing=0.85, fontsize=ps.fs(5.7))
+
+    # (c) & (d): Part C2 — 150 Stratified Model-Free (d=0) SameGame Endgames (0/750 false certs!)
+    sg_strata = (
+        ("S1_endgame_12_18", "$S_1$\n(12–18t)"),
+        ("S2_endgame_19_26", "$S_2$\n(19–26t)"),
+        ("S3_large_22_30_std", "$S_3$\n(22–30t)"),
+    )
+    sg_pols = (
+        ("growing_cd_joint", "Growing CD-Joint", OURS),
+        ("progressive_widening_uct", "PW-UCT (OS cert.)", BLUE),
+        ("growing_best_leaf", "Best-Leaf", PINK),
+        ("best_first_bnb", "Best-First B&B", ORANGE),
+        ("growing_marginal", "Marginal", BAD),
+    )
+
+    ps.panel(cx, "c", "150 SameGame ($d{=}0$, 0 FC): cert.")
+    ps.ygrid(cx)
+    gx_c, w_c = _grouped(cx, len(sg_strata), len(sg_pols), width=0.82)
+    for (pol, name, col), xs in zip(sg_pols, gx_c):
+        vals = [100.0 * float(m20[("C2_samegame_150", "samegame", st, "formal_d0", pol)]["cert_rate"]) for st, _ in sg_strata]
+        lo = [100.0 * float(m20[("C2_samegame_150", "samegame", st, "formal_d0", pol)]["cert_ci95_lo"]) for st, _ in sg_strata]
+        hi = [100.0 * float(m20[("C2_samegame_150", "samegame", st, "formal_d0", pol)]["cert_ci95_hi"]) for st, _ in sg_strata]
+        lbls = [f"{v:.0f}" if pol in ("growing_cd_joint", "best_first_bnb") and i > 0 else "" for i, v in enumerate(vals)]
+        ps.bars(cx, xs, vals, col, width=w_c * 0.9, lo=lo, hi=hi, labels=lbls, label_size=5.0, legend=name)
+    cx.set_xticks(range(len(sg_strata)))
+    cx.set_xticklabels([lbl for _, lbl in sg_strata])
+    cx.set_ylabel("Certified (% of 50 boards)")
+    cx.set_ylim(0, 118)
+    cx.set_yticks([0, 25, 50, 75, 100])
+
+    ps.panel(dx, "d", "150 SameGame ($d{=}0$): evals")
+    ps.ygrid(dx)
+    gx_d, w_d = _grouped(dx, len(sg_strata), len(sg_pols), width=0.82)
+    for (pol, name, col), xs in zip(sg_pols, gx_d):
+        vals = [float(m20[("C2_samegame_150", "samegame", st, "formal_d0", pol)]["restricted_mean_evals"]) for st, _ in sg_strata]
+        lo = [float(m20[("C2_samegame_150", "samegame", st, "formal_d0", pol)]["evals_ci95_lo"]) for st, _ in sg_strata]
+        hi = [float(m20[("C2_samegame_150", "samegame", st, "formal_d0", pol)]["evals_ci95_hi"]) for st, _ in sg_strata]
+        lbls = [f"{v:.0f}" if pol == "growing_cd_joint" and i > 0 else "" for i, v in enumerate(vals)]
+        ps.bars(dx, xs, vals, col, width=w_d * 0.9, lo=lo, hi=hi, labels=lbls, label_size=5.0)
+    dx.set_xticks(range(len(sg_strata)))
+    dx.set_xticklabels([lbl for _, lbl in sg_strata])
+    dx.set_ylabel("Mean evaluations (cap 1,000)")
+    dx.set_ylim(0, 1120)
+    dx.set_yticks([0, 250, 500, 750, 1000])
+
+    h_c, l_c = cx.get_legend_handles_labels()
+    bot.legend(h_c, l_c, loc="outside lower center", ncol=5, handlelength=0.9, columnspacing=0.85, fontsize=ps.fs(5.7))
+    ps.save(fig, out / "supp_real_implicit_search.pdf")
+
+
 FIGURES = (
     fig1_concept_overview,
     fig2_main_results,
@@ -1350,6 +1844,10 @@ FIGURES = (
     fig16_seven_method_cross_domain,
     fig17_margin_aware_cd_joint,
     fig18_growing_dag_benchmarks,
+    fig19_growing_real_and_stress,
+    fig20_adaptive_and_mixtures,
+    fig21_joint_cost_and_robustness,
+    fig22_real_implicit_search,
 )
 
 

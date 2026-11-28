@@ -1,0 +1,52 @@
+{
+  "experiment": "v18_adaptive_cd_joint",
+  "git_commit": "c9b11c0674b467cdda32a23ef57d558551675095",
+  "smoke": false,
+  "frozen_gamma": 0.75,
+  "frozen_kappa_scale": 1.0,
+  "policies": {
+    "ma_cd_safe_q4": {
+      "objective": "hard_min",
+      "gamma": 0.25,
+      "kappa_scale": 1.0,
+      "use_cap": true,
+      "gate_mode": "periodic",
+      "safe_period": 4
+    },
+    "smooth_ma_cd_safe": {
+      "objective": "smooth_lse",
+      "gamma": 0.75,
+      "kappa_scale": 1.0,
+      "use_cap": false,
+      "gate_mode": "periodic",
+      "safe_period": 2
+    },
+    "adaptive_ma_cd": {
+      "objective": "lma_cubic",
+      "gamma": 0.75,
+      "kappa_scale": 1.0,
+      "gate_mode": "hard"
+    },
+    "adaptive_smooth_ma": {
+      "objective": "smooth_lse",
+      "gamma": 0.75,
+      "kappa_scale": 1.0,
+      "use_cap": false,
+      "gate_mode": "credit",
+      "credit_cap": 4.0
+    },
+    "adaptive_lma_cd": {
+      "objective": "lma_cubic",
+      "gamma": 0.75,
+      "kappa_scale": 1.0,
+      "gate_mode": "credit",
+      "credit_cap": 4.0
+    }
+  },
+  "benchmarks": [
+    "worfbench_cached",
+    "synthetic_main64",
+    "synthetic_confirm_freq_d8",
+    "trpb"
+  ]
+}

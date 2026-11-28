@@ -1,0 +1,10 @@
+dataset,acquisition_method,checkpoint,n_active,mean_best_eval_retained_fitness,mean_retained_witness_margin,mean_active_contrast_var,mean_std_cert_margin,mean_std_cert_progress,mean_inside_query_frac,mean_safeguard_rate,mean_ma_query_frac
+worfbench_cached,lma_cd_joint,10,1000,0.428149,0.080303,0.03870015,0.55732,0.06566,0.9705,0.12,0.88
+worfbench_cached,lma_cd_joint,25,1000,0.466653,0.133438,0.0334083,0.95753,0.11661,0.74564,0.06172,0.93828
+worfbench_cached,lma_cd_joint,50,1000,0.477706,0.20351,0.025729,1.5396,0.18995,0.5153,0.03158,0.96842
+worfbench_cached,lma_cd_joint,100,1000,0.482548,0.257813,0.01845638,2.29792,0.28324,0.36732,0.01597,0.98403
+worfbench_cached,lma_cd_joint,250,975,0.48257,0.295027,0.01189796,3.49175,0.42611,0.2541,0.00666,0.9933
+worfbench_cached,lma_cd_joint,500,853,0.482669,0.291561,0.00922095,4.32505,0.50112,0.20471,0.00367,0.9963
+worfbench_cached,lma_cd_joint,1000,511,0.452429,0.276347,0.00634393,5.44774,0.60415,0.17409,0.00211,0.9978
+worfbench_cached,lma_cd_joint,2000,30,0.41541,0.053182,0.00072692,2.63146,0.33687,0.2618,0.00187,0.99813
+worfbench_cached,lma_cd_joint,5000,27,0.417551,0.018749,0.00010801,3.99582,0.52971,0.33514,0.00044,0.99956
