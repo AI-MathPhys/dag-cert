@@ -1,0 +1,2135 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{counterexample}[theorem]{Counterexample}
+\DeclareMathOperator{\conv}{conv}
+\DeclareMathOperator{\Vol}{Vol}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\eps}{\varepsilon}
+\title{Program A: Convex decision geometry\\
+Version V1: exact containment, directional oracles, and stochastic transitions}
+\author{Research notes for the \texttt{dag-cert} theory expansion}
+\date{28 November 2026}
+\begin{document}
+\maketitle
+
+\section*{Context and research status}
+This note develops Program A of the supplied proposal: describe the
+flexibility retained by a commitment through a convex set of attainable
+features, certify the commitment without enumerating all outcomes, and
+extend the construction to known stochastic transition dynamics.
+The reference manuscript is \emph{Certify the Decision, Not the Outcome:
+Bayesian Experimental Design on Search Graphs}, at repository commit
+\texttt{c9b11c0674b467cdda32a23ef57d558551675095}.
+The attached manuscript has the same mathematical text as this commit;
+its only source difference is one figure-inclusion command.
+
+The exact containment theorem below is a consequence of classical convex
+minimax theory, rather than a claimed new minimax theorem.  The useful
+consequences developed here are a quantified inner--outer certificate,
+an explicit adaptive support-oracle procedure with a local complexity
+bound, and a complete finite-horizon MDP realization.  Two counterexamples
+clarify the gap between exact geometry and the split-envelope bound in
+Appendix N, including a correction to its claim of an ``exact'' box slack.
+The general goal of an oracle algorithm whose cost is controlled solely
+by the number of relevant exposed faces remains open.
+
+This is the first cumulative note for this program.  Later files named
+\path{program_A_decision_geometry_V2.tex}, and so on, should retain
+the V1 body and append new sections before the final
+\verb|\end{document}|.  Corrections should be recorded explicitly.
+The numerical checks accompanying this note supplement the proofs; they
+are not machine-checked proofs or rigorous floating-point enclosures.
+
+\section{Decision sets and the exact directed-distance theorem}
+Let $P_a\subseteq P\subset\R^d$ be nonempty compact convex sets.  The
+set $P_a$ describes the features attainable after commitment $a$, and $P$
+describes features attainable before commitment.  In the finite all-MAX
+model, these are the convex hulls of retained and global terminal features.
+For a nonempty compact set $B$, its support function is
+$h_B(\theta)=\max_{b\in B}b^\top\theta$.  Set
+\[
+ r_a(\theta)=h_P(\theta)-h_{P_a}(\theta),\qquad
+ R_C(a)=\max_{\theta\in C}r_a(\theta),
+\]
+where $C\subset\R^d$ is nonempty, compact, and convex.  Compactness makes
+these quantities finite and their maxima attained.  The inclusion
+$P_a\subseteq P$ implies $r_a(\theta)\ge0$ for every $\theta$.
+
+\begin{lemma}[Adding the origin]\label{lem:origin}
+Let $C_0=\conv(C\cup\{0\})$.  Then
+\[
+ C_0=\{t\theta:0\le t\le1,\ \theta\in C\},\qquad
+ h_{C_0}(u)=\max\{0,h_C(u)\},\qquad R_{C_0}(a)=R_C(a).
+\]
+\end{lemma}
+\begin{proof}
+In a convex combination of points of $C$ and zero, let $t$ be the total
+weight assigned to $C$.  If $t>0$, normalizing those weights gives one
+point of $C$ by convexity; if $t=0$, the combination is zero.  This proves
+the first equality.  Maximizing $t\theta^\top u$ proves the second.
+Support functions are positively homogeneous, hence
+$r_a(t\theta)=t r_a(\theta)$.  Since $r_a\ge0$, its maximum over these
+segments is already attained at their endpoints in $C$.
+\end{proof}
+
+For $q\in\R^d$, define the directed discrepancy
+\[
+ d_{C_0}(q,P_a)=\min_{p\in P_a}h_{C_0}(q-p),\qquad
+ K_\eps(C)=\{u:h_{C_0}(u)\le\eps\},\quad \eps\ge0.
+\]
+The minimum exists by compactness of $P_a$ and continuity of the support
+function.  The discrepancy is nonnegative.  It need not be a metric:
+it can be asymmetric and may vanish for distinct points.
+
+\begin{theorem}[Exact directed distance and containment]\label{thm:main}
+Under the preceding assumptions,
+\begin{equation}\label{eq:directed}
+ R_C(a)=\max_{q\in P}\min_{p\in P_a}h_{C_0}(q-p).
+\end{equation}
+Consequently,
+\begin{equation}\label{eq:containment}
+ R_C(a)\le\eps
+ \quad\Longleftrightarrow\quad
+ P\subseteq P_a+K_\eps(C).
+\end{equation}
+The set $K_\eps(C)$ is closed and convex, and $P_a+K_\eps(C)$ is closed,
+even when $K_\eps(C)$ is unbounded.
+\end{theorem}
+\begin{proof}
+For fixed $q$, the map $(\theta,p)\mapsto(q-p)^\top\theta$ is continuous
+and affine in each variable, on compact convex sets $C_0$ and $P_a$.
+The finite-dimensional convex minimax theorem therefore applies
+\cite{sion1958}, giving
+\begin{align*}
+ \min_{p\in P_a}h_{C_0}(q-p)
+ &=\min_{p\in P_a}\max_{\theta\in C_0}(q-p)^\top\theta\\
+ &=\max_{\theta\in C_0}\min_{p\in P_a}(q-p)^\top\theta
+ =\max_{\theta\in C_0}\{q^\top\theta-h_{P_a}(\theta)\}.
+\end{align*}
+Maximizing over $q\in P$, the two maxima commute because they are maxima
+over the compact product $P\times C_0$.  The result is $R_{C_0}(a)$,
+which equals $R_C(a)$ by Lemma~\ref{lem:origin}.
+For each $q$, its attained minimum is at most $\eps$ exactly when some
+$p\in P_a$ has $q-p\in K_\eps(C)$.  Taking the conjunction over $q\in P$
+proves~\eqref{eq:containment}.
+
+The support function is continuous and convex, so its sublevel set
+$K_\eps(C)$ is closed and convex.  To check closedness of the sum, let
+$p_n+k_n\to x$ with $p_n\in P_a$ and $k_n\in K_\eps(C)$.  Compactness
+provides a subsequence with $p_n\to p\in P_a$; then
+$k_n\to x-p\in K_\eps(C)$ by closedness.  Thus $x$ belongs to the sum.
+\end{proof}
+
+\begin{corollary}[Norm balls, ellipsoids, and zero tolerance]
+If $C=B\mathbb B_2$ with $B\ge0$, then
+\[
+ R_C(a)=B\max_{q\in P}\dist_2(q,P_a).
+\]
+If $C=m+L\mathbb B_2(\beta)$ with $\beta\ge0$, then
+\[
+ h_{C_0}(u)=\bigl[m^\top u+\beta\norm{L^\top u}_2\bigr]_+.
+\]
+Thus~\eqref{eq:directed} recovers the positive part of the manuscript's
+ellipsoidal contrast formula, including singular $L$.  At zero tolerance,
+$K_0(C)=\{u:\theta^\top u\le0\text{ for every }\theta\in C\}$.
+\end{corollary}
+\begin{proof}
+The support function of $B\mathbb B_2$ is $B\norm u_2$ by Cauchy--Schwarz,
+with equality in direction $u$ when $u\ne0$.  The ellipsoid support
+function follows by maximizing $u^\top(m+Lv)$ over $\norm v_2\le\beta$.
+Apply Lemma~\ref{lem:origin}.  A continuous scalar function on a compact
+set satisfies $\min_p[f(p)]_+=[\min_pf(p)]_+$, because positive part is
+nondecreasing and the minimum is attained.  The formula for $K_0$ follows
+directly from $h_{C_0}(u)=\max\{0,\max_{\theta\in C}\theta^\top u\}$.
+\end{proof}
+
+\begin{proposition}[Only extreme global features are needed]
+The function $q\mapsto d_{C_0}(q,P_a)$ is convex and continuous.  If
+$P=\conv\{q_1,\ldots,q_N\}$, then
+\[
+ R_C(a)=\max_{1\le i\le N}d_{C_0}(q_i,P_a).
+\]
+In particular, any nonextreme global feature can be removed from the outer
+maximization without changing regret.  The inside set remains a convex
+set and generally cannot be replaced by a single feature.
+\end{proposition}
+\begin{proof}
+Take minimizers $p_1,p_2$ for $q_1,q_2$.  For $t\in[0,1]$ their convex
+combination belongs to $P_a$, and convexity of $h_{C_0}$ yields
+$d_{C_0}(tq_1+(1-t)q_2,P_a)\le t d_{C_0}(q_1,P_a)+
+(1-t)d_{C_0}(q_2,P_a)$.  If $M=\max_{\theta\in C_0}\norm\theta_2$,
+then $|h_{C_0}(v)-h_{C_0}(w)|\le M\norm{v-w}_2$; evaluating each
+minimum at the other's minimizer gives the same Lipschitz bound for $d$.
+Convexity bounds the value at any convex combination of the $q_i$ by
+their largest value.  The reverse inequality holds since every $q_i\in P$.
+\end{proof}
+
+\begin{counterexample}[Convexity of uncertainty is substantive]\label{ex:nonconvex}
+Take $P_a=\conv\{(-1,0),(1,0)\}$ and
+$P=\conv(P_a\cup\{(0,1)\})$.  On the nonconvex uncertainty set
+$C=\{(-1,1),(1,1)\}$, the two support functions both equal $1$, so
+$R_C(a)=0$.  At the midpoint $(0,1)\in\conv C$, they equal $1$ and $0$,
+respectively.  In fact $R_{\conv C}(a)=1$.  Thus arbitrary convexification
+of a nonconvex uncertainty set can strictly enlarge robust regret.
+Lemma~\ref{lem:origin} does not license this operation.
+\end{counterexample}
+
+\section{Inner--outer approximation and statistical soundness}
+All approximation statements below concern certified set inclusions;
+an optimization heuristic without such a guarantee is insufficient.
+Let nonempty compact convex sets satisfy
+\[
+ P^-\subseteq P\subseteq P^+,\qquad
+ A^-\subseteq P_a\subseteq A^+.
+\]
+The superscripts denote approximations, not rewards or signs.
+
+\begin{theorem}[Quantified approximation certificate]\label{thm:approx}
+Define
+\[
+ R^- =\left[\max_{\theta\in C}
+                   \{h_{P^-}(\theta)-h_{A^+}(\theta)\}\right]_+,
+ \quad
+ R^+ =\max_{\theta\in C}
+                   \{h_{P^+}(\theta)-h_{A^-}(\theta)\}.
+\]
+Then $R^-\le R_C(a)\le R^+$, and
+\[
+ R^+\le\eps\quad\Longleftrightarrow\quad
+ P^+\subseteq A^-+K_\eps(C).
+\]
+For any norm $\norm\cdot$ on feature space with dual norm
+$\norm\cdot_*$, suppose additionally
+\[
+ P^+\subseteq P+\alpha\mathbb B,\qquad
+ P_a\subseteq A^-+\eta\mathbb B,
+ \qquad \alpha,\eta\ge0.
+\]
+Writing $M_C=\max_{\theta\in C}\norm\theta_*$, one has
+\begin{equation}\label{eq:approxerror}
+ 0\le R^+-R_C(a)\le M_C(\alpha+\eta).
+\end{equation}
+Nested shrinking outer sets and nested expanding inner sets make $R^+$
+nonincreasing when $C$ is fixed.  Shrinking $C$ preserves this monotonicity.
+\end{theorem}
+\begin{proof}
+Set inclusion orders support functions, giving the pointwise lower and
+upper inequalities.  Since $R_C(a)\ge0$, taking a positive part in the
+lower bound remains valid.  Also $A^-\subseteq P_a\subseteq P\subseteq P^+$,
+so Theorem~\ref{thm:main} applies directly to $(P^+,A^-)$.
+For $\theta\in C$, the extra inclusions and the support function of a
+Minkowski sum imply
+\[
+ h_{P^+}(\theta)\le h_P(\theta)+\alpha\norm\theta_*,\qquad
+ h_{P_a}(\theta)\le h_{A^-}(\theta)+\eta\norm\theta_*.
+\]
+Subtracting gives
+$h_{P^+}-h_{A^-}\le r_a+(\alpha+\eta)\norm\theta_*$.
+Maximizing proves~\eqref{eq:approxerror}.  The monotonicity claims follow
+pointwise from the same support-function ordering and from maximizing
+over a smaller uncertainty set.
+\end{proof}
+
+\begin{corollary}[Anytime soundness under adaptive set refinement]
+At any data-dependent time $t$, let $C_t$ and the approximations above be
+chosen using the observed history.  Suppose an event $\mathcal E$ of
+probability at least $1-\delta$ ensures, simultaneously at all times,
+that the true parameter $\theta^*\in C_t$ and all claimed inclusions are
+valid.  If the algorithm stops at any time $\tau$ and returns an action
+whose computed certified upper bound on $R^+_\tau$ is at most $\eps$,
+then
+\[
+ \Pr\{\tau<\infty,\ r_a(\theta^*)>\eps\}\le\delta.
+\]
+No extra union bound over the number of support-oracle calls is needed.
+\end{corollary}
+\begin{proof}
+On $\mathcal E$, at every time and for every action to which the inclusion
+contract applies, $r_a(\theta^*)\le R_{C_t}(a)\le R_t^+$.  Hence a false
+certificate cannot occur on $\mathcal E$, including at a selected stopping
+time.  Its probability is at most $\Pr(\mathcal E^c)$.
+\end{proof}
+This corollary is a deterministic reduction to simultaneous coverage.
+It does not itself construct a confidence sequence, establish its
+calibration under misspecification, or bound the number of observations.
+
+\section{Support-oracle certification without terminal enumeration}
+We now charge optimization calls explicitly.  An exact support oracle for
+$P$ returns $h_P(\theta)$ at a supplied direction $\theta$; the retained
+oracle returns $h_{P_a}(\theta)$.  A stronger oracle also returns a
+maximizer.  Their implementation can involve dynamic programming, linear
+optimization, or a more expensive procedure.  We do not regard it as free.
+
+\begin{lemma}[A contrast Lipschitz constant]\label{lem:lip}
+For any feature norm and its dual, put
+\[
+ L_a=\max_{q\in P,p\in P_a}\norm{q-p}.
+\]
+Then
+\[
+ |r_a(\theta)-r_a(\theta')|\le L_a\norm{\theta-\theta'}_*.
+\]
+In Euclidean coordinates, $\norm q_2\le F$ for all $q\in P$ implies
+$L_a\le2F$.  The value $L_a=0$ implies regret identically zero.
+\end{lemma}
+\begin{proof}
+Choose $q$ maximizing $P$ at $\theta$ and $p$ maximizing $P_a$ at
+$\theta'$.  The support inequalities give
+\[
+ r_a(\theta)-r_a(\theta')
+ \le(q-p)^\top(\theta-\theta')
+ \le L_a\norm{\theta-\theta'}_*.
+\]
+Exchange $\theta$ and $\theta'$ for the other direction.  The bound by
+$2F$ is the triangle inequality.  When $L_a=0$, all points of both sets
+coincide and their support functions agree.
+\end{proof}
+
+\begin{theorem}[Finite directional net with certified oracle error]\label{thm:net}
+Let $\mathcal N=\{\theta_1,\ldots,\theta_N\}\subseteq C$ be a Euclidean
+$\rho$-net of $C$.  At each point suppose the two support oracles return
+intervals $[l_{P,i},u_{P,i}]$ and $[l_{A,i},u_{A,i}]$ containing their
+true values, with interval lengths at most $\zeta_P$ and $\zeta_A$.
+Set $l_i=l_{P,i}-u_{A,i}$ and $u_i=u_{P,i}-l_{A,i}$.  Then
+\begin{equation}\label{eq:net}
+ \max\{0,\max_i l_i\}\le R_C(a)
+ \le \max_i u_i+L_a\rho.
+\end{equation}
+The resulting interval has length at most
+$L_a\rho+\zeta_P+\zeta_A$.  If $C$ lies in a radius-$B$ Euclidean ball
+within an $r$-dimensional affine subspace, a net exists with
+\[
+ N\le(1+2B/\rho)^r
+\]
+for $\rho>0$ and $r\ge1$; for $r=0$, one point suffices.
+The procedure uses $N$ calls to each support oracle, with total oracle
+work $\sum_i(T_P(\theta_i)+T_A(\theta_i))$.
+\end{theorem}
+\begin{proof}
+Every net point lies in $C$, so its certified lower value is at most
+$R_C(a)$.  For any $\theta\in C$, select $\theta_i$ at distance at most
+$\rho$; Lemma~\ref{lem:lip} gives
+$r_a(\theta)\le r_a(\theta_i)+L_a\rho\le u_i+L_a\rho$.
+Maximizing proves~\eqref{eq:net}.  Since
+$u_i-l_i\le\zeta_P+\zeta_A$, the difference of the two maxima obeys the
+same bound, proving the interval-length statement.
+
+Take a maximal set of points of $C$ with pairwise distances strictly
+greater than $\rho$.  Their open radius-$\rho/2$ balls in the affine span
+are disjoint and lie in a radius-$(B+\rho/2)$ ball.  Comparing
+$r$-dimensional volumes gives the cardinality bound.  This packing bound
+also makes the maximal separated set finite, and maximality makes it a
+$\rho$-net.  This is an existence result: generating such a net for a
+general oracle-described $C$ can require additional membership or
+feasibility work, which is not included in the support-oracle count.
+\end{proof}
+
+The bound has no explicit terminal count, but can be exponential in
+dimension.  This limitation is not removed by renaming support evaluation
+an oracle.  The next result gives a precise adaptive improvement when
+only a small part of the parameter domain is close to the threshold.
+
+\subsection{A localized adaptive bound on a box}
+For this subsection take $C=[-B,B]^r$, with $B>0$ and $r\ge1$, in its
+own Euclidean parameter coordinates.  The same statements hold after an
+affine parameterization $\theta=m+Tu$, provided a Lipschitz constant for
+$u\mapsto r_a(m+Tu)$ is used; $\norm T_2L_a$ is sufficient.
+Let $f=r_a$ and let $L>0$ be a known Lipschitz bound.
+
+The algorithm processes dyadic boxes in \emph{breadth-first} order.
+A level-$\ell$ box has half-side $b_\ell=B2^{-\ell}$ and center $c$.
+Evaluate $f(c)$ using the two exact support oracles and put
+$U(c,\ell)=f(c)+L\sqrt r\,b_\ell$.
+If $U(c,\ell)\le\eps$, retire that box.
+If $f(c)>\eps$, return a violating parameter.
+Otherwise replace it by its $2^r$ dyadic children.
+When all boxes are retired, return a certificate.
+
+\begin{theorem}[Adaptive directional certification]\label{thm:adaptive}
+The algorithm never gives a false certificate or a false violation.
+If $R_C(a)\le\eps-\Delta$ for some $\Delta>0$, it terminates with a
+certificate by level
+\[
+ J=\max\left\{0,\left\lceil\log_2
+                   \frac{LB\sqrt r}{\Delta}\right\rceil\right\}.
+\]
+Let $S_\ell$ be the number of split boxes at level $\ell$ in a certifying
+run.  The number $N$ of evaluated centers is exactly
+\begin{equation}\label{eq:adaptive-count}
+ N=1+2^r\sum_{\ell=0}^{J-1}S_\ell,
+ \qquad
+ S_\ell\le
+ \frac{\Vol_r\{\theta\in C:f(\theta)>
+                 \eps-2L\sqrt r\,b_\ell\}}
+      {(2b_\ell)^r}.
+\end{equation}
+In particular $N\le(2^{r(J+1)}-1)/(2^r-1)$, with $2N$ support-oracle
+calls.  If $R_C(a)>\eps$, the breadth-first algorithm terminates with a
+violation.  At the exact boundary $R_C(a)=\eps$, no finite termination
+claim is made.
+\end{theorem}
+\begin{proof}
+Every point in a box is within $\sqrt r\,b_\ell$ of its center.  The
+Lipschitz inequality proves that $U$ upper-bounds $f$ throughout that
+box.  Retiring boxes therefore preserves soundness, and a center with
+$f(c)>\eps$ is itself a valid witness of failure.  The maintained boxes
+and retired boxes cover $C$, so retiring them all certifies the domain.
+
+Under the strict certification margin, at level $J$ every box satisfies
+$U\le R_C(a)+L\sqrt r\,b_J\le\eps$.  Hence no such box is split.
+Each split creates exactly $2^r$ children, and a completed run evaluates
+all created boxes, proving the count.  A split box satisfies
+$f(c)>\eps-L\sqrt r\,b_\ell$; for every point $\theta$ in it,
+$f(\theta)>\eps-2L\sqrt r\,b_\ell$.  Thus the entire box lies in the
+displayed superlevel set.  Level-$\ell$ box interiors are disjoint and
+each has volume $(2b_\ell)^r$, proving the volume inequality.  Counting
+all possible boxes at every level gives the geometric-series bound.
+
+For a violation let $f(\theta_*)>\eps$.  Boxes containing $\theta_*$
+cannot be retired by a sound upper bound.  Along nested such boxes their
+centers approach $\theta_*$; by continuity, a sufficiently deep center
+has value greater than $\eps$.  Breadth-first order reaches that finite
+level after finitely many boxes.  At equality the strict-margin argument
+fails, so the theorem deliberately makes no termination assertion.
+\end{proof}
+
+The volume term is a rigorously defined instance dependence: only cells
+near the certification threshold continue to split.  It can be much
+smaller than the uniform grid, but it can also be as large as the whole
+grid.  Fair processing matters: depth-first recursion can keep refining
+near a boundary point while never reaching a violating region elsewhere.
+
+\begin{proposition}[Exact closure of a cell with stable exposed features]
+Suppose a box $Q$ has vertices $v_1,\ldots,v_{2^r}$.  Let $q\in P$ and
+$p\in P_a$ be feasible features, and suppose support-oracle calls certify
+\[
+ q^\top v_i=h_P(v_i),\qquad p^\top v_i=h_{P_a}(v_i)
+                       \quad\text{for every }i.
+\]
+Then $f(\theta)=(q-p)^\top\theta$ throughout $Q$, and
+$\max_{\theta\in Q}f(\theta)=\max_i(q-p)^\top v_i$.
+The cell can therefore be certified or rejected exactly, without further
+subdivision, using at most $2^{r+1}$ additional support-value calls after
+the feasible $q,p$ are supplied.
+\end{proposition}
+\begin{proof}
+Write any $\theta\in Q$ as a convex combination of its vertices.  For
+every $x\in P$, the inequalities $x^\top v_i\le q^\top v_i$ imply
+$x^\top\theta\le q^\top\theta$.  Since $q\in P$, equality is attained.
+The same reasoning applies to $P_a,p$.  Their difference is linear, and
+a linear function attains its maximum on a box at a vertex.
+\end{proof}
+This optional rule exploits stable exposed faces but does not yield a
+general face-count runtime theorem.  A dyadic partition may intersect a
+tilted normal-fan boundary at arbitrarily many cells.  Exact face discovery,
+separation-oracle complexity, and numerical comparison errors remain
+separate computational obligations.
+
+\section{Two precise corrections concerning growing envelopes}
+The following results distinguish exact common-environment geometry from
+valid but conservative relaxations.  They do not invalidate a stopping
+rule that uses a sound upper bound.
+
+\begin{counterexample}[One mixture for an entire envelope can be loose]
+In one dimension let the inside feature hull be $P_a=[-1,1]$, an outside
+envelope be $Q=[-1,1]$, and uncertainty be $C=[-1,1]$.  Then
+\[
+ \max_{\theta\in C}\max_{q\in Q}\min_{p\in P_a}(q-p)\theta
+ =\max_{\theta\in C}(|\theta|-|\theta|)=0,
+\]
+and the exact geometric form is
+\[
+ \max_{q\in Q}\min_{p\in P_a}|q-p|=0.
+\]
+In contrast, the uniform-mixture envelope relaxation is
+\[
+ \min_{p\in P_a}\max_{q\in Q}|q-p|
+ =\min_{p\in[-1,1]}\max\{1+p,1-p\}=1.
+\]
+Thus exchanging the outer envelope maximization with the inside
+minimization can produce a strict gap.  Appendix N correctly states
+its corresponding minimax expression as an upper bound, exact on
+singleton terminal envelopes.  The exact Program A identity retains the
+order $\max_q\min_p$ and does not justify that exchange.
+\end{counterexample}
+
+\begin{counterexample}[The coordinate-box slack is generally not exact]
+In Appendix N's notation, take $\widehat\Phi=[-1,1]^2$,
+$m=(1/2,1/2)$, $L=I_2$, $\beta=1$, and the unique mean-optimal anchor
+$\phi^{\rm opt}=(1,1)$.  The exact structural slack is
+\[
+ s_* =\max_{\phi\in[-1,1]^2}
+       \left\{(\phi-\phi^{\rm opt})^\top m+
+                         \norm{\phi-\phi^{\rm opt}}_2\right\}=1.
+\]
+Indeed, the maximized function is convex, so its value at any convex
+combination of the four vertices is no larger than their largest value.
+Those four values are $0,1,1,2\sqrt2-2$, whose maximum is $1$.
+The manuscript's coordinate formula instead gives
+\[
+ \sum_{j=1}^2 2h_j
+       [\beta\norm{L^\top e_j}_2-|m_j|]_+
+ =2(1-1/2)+2(1-1/2)=2.
+\]
+Therefore the formula in Theorem
+\texttt{thm:growing-conic-duality}(b) is a sound upper bound, but its
+description as ``exact'' is false without further hypotheses.
+\end{counterexample}
+
+\begin{proposition}[Correct coordinate-bound statement]
+For a box $[c-h,c+h]$ with $h_j\ge0$, choose the mean-optimal corner
+$\phi^{\rm opt}_j=c_j+h_js_j$, where $s_j\in\{-1,1\}$ agrees with the
+sign of nonzero $m_j$ and either sign is chosen when $m_j=0$.  Then
+\[
+ 0\le s_*
+ \le\sum_j2h_j[\beta\norm{L^\top e_j}_2-|m_j|]_+.
+\]
+In particular the bound vanishes when
+$|m_j|\ge\beta\norm{L^\top e_j}_2$ for every coordinate with $h_j>0$.
+\end{proposition}
+\begin{proof}
+The anchor is feasible, so its zero displacement gives $s_*\ge0$.
+Every displacement has form
+$\phi-\phi^{\rm opt}=-\sum_j2h_jt_js_je_j$, with $0\le t_j\le1$.
+Its mean term is $-\sum_j2h_jt_j|m_j|$, including coordinates where
+$m_j=0$.  The triangle inequality bounds its uncertainty term by
+$\sum_j2\beta h_jt_j\norm{L^\top e_j}_2$.  Maximizing the resulting
+separable linear expression over $t_j\in[0,1]$ proves the bound and the
+vanishing claim.  The strict example above comes precisely from a strict
+triangle inequality; there is no general equality guarantee.
+\end{proof}
+
+\section{Known stochastic transitions: an exact MDP realization}
+Consider a finite-horizon MDP with times $h=0,\ldots,H-1$, finite state
+and action sets, a fixed initial state $s_0$, and known transition
+probabilities $K_h(s'\mid s,u)$.  Features
+$\phi_h(s,u)\in\R^d$ are known, and expected immediate rewards are
+$\phi_h(s,u)^\top\theta$.  An initial commitment $a$ forces action $a$
+at $(0,s_0)$; subsequent actions may depend on the observed states.
+All policies below are nonanticipating.  For a policy $\pi$ write
+\[
+ p_\pi=\E_\pi\sum_{h=0}^{H-1}\phi_h(S_h,U_h),
+ \qquad P_a=\{p_\pi:\pi\text{ obeys commitment }a\}.
+\]
+Randomized policies are allowed in this definition.
+
+\begin{theorem}[Occupancy polytope and support oracle]\label{thm:mdp}
+The set $P_a$ is a nonempty compact convex polytope.  It is the linear
+image of the occupancy polytope given by nonnegative variables $x_h(s,u)$
+satisfying
+\begin{align*}
+ \sum_u x_0(s,u)&=\mathbf1\{s=s_0\},
+ &x_0(s_0,u)&=0\quad (u\ne a),\\
+ \sum_u x_{h+1}(s',u)&=\sum_{s,u}K_h(s'\mid s,u)x_h(s,u)
+                     &&(0\le h<H-1),
+\end{align*}
+under $p=\sum_{h,s,u}x_h(s,u)\phi_h(s,u)$.
+Its support function equals the optimal expected return after commitment
+$a$ for reward parameter $\theta$.  It can be computed by backward
+induction without enumerating continuation policies.  Consequently,
+Theorems~\ref{thm:main}--\ref{thm:net} apply unchanged, with
+$P=\conv(\bigcup_aP_a)$.
+\end{theorem}
+\begin{proof}
+Any policy, including a history-dependent randomized policy, induces
+$x_h(s,u)=\Pr_\pi(S_h=s,U_h=u)$ obeying the displayed flow equations.
+Conversely, given a feasible occupancy vector, let
+$d_h(s)=\sum_ux_h(s,u)$.  When $d_h(s)>0$, define the Markov policy
+$\pi_h(u\mid s)=x_h(s,u)/d_h(s)$; when $d_h(s)=0$, choose any admissible
+action distribution.  Induction on $h$ shows its state distribution is
+$d_h$ and its state-action distribution is $x_h$: the induction step is
+exactly the transition flow equation.  Thus every feasible vector is
+attainable, and no history dependence enlarges the occupancy set.
+
+The flow equations imply $\sum_{s,u}x_h(s,u)=1$ at every time, by
+induction and the fact that transitions sum to one.  Hence the feasible
+set is bounded; it is also closed, convex, and described by finitely many
+linear equations and inequalities.  It is nonempty because an admissible
+policy exists.  Its linear image $P_a$ is therefore a nonempty compact
+convex polytope.  Expected return is
+$\E_\pi\sum_h\phi_h(S_h,U_h)^\top\theta=p_\pi^\top\theta$, so maximizing
+over policies gives $h_{P_a}(\theta)$.
+
+For completeness, put $V_H(s)=0$ and define backwards
+\[
+ Q_h(s,u)=\phi_h(s,u)^\top\theta+
+                 \sum_{s'}K_h(s'\mid s,u)V_{h+1}(s'),\qquad
+ V_h(s)=\max_uQ_h(s,u).
+\]
+At the last stage this is plainly the maximal conditional expected
+reward.  If $V_{h+1}$ is maximal continuation value, conditioning on
+the next state proves $Q_h$ is maximal value after choosing $u$, and
+maximizing gives $V_h$.  This inductive proof also constructs a
+deterministic Markov maximizer by choosing a maximizing action in every
+state.  Thus $h_{P_a}(\theta)=Q_0(s_0,a)$ and
+$h_P(\theta)=V_0(s_0)$.  The two support values needed for regret are
+available from the same backward pass.  All geometric hypotheses have
+now been verified.
+\end{proof}
+
+With $S$ states and at most $A$ actions, a dense-transition support pass
+costs $O(HS^2A+dHSA)$ arithmetic operations.  A maximizing feature vector
+can be recovered by propagating the chosen policy's occupancies and
+summing features, at the same order of cost.  If
+$\norm{\phi_h(s,u)}_2\le F$, then every attainable feature has norm at
+most $HF$ by the triangle inequality and expectation, giving the valid
+regret Lipschitz bound $2HF$.  These are costs for known finite dynamics;
+they do not cover exploration needed to learn unknown transitions.
+
+\paragraph{The retained-policy quantifier.}
+Certification means
+\[
+ \text{for every }\theta\in C,\quad
+ \text{there exists }\pi_\theta\in\Pi_a\text{ whose return is within }
+ \eps\text{ of the globally best return at }\theta.
+\]
+It does not assert existence of one fixed continuation policy that has
+that property for all $\theta$.  For example, let an action retain two
+one-step features $-1,+1$, let these also be the global features, and
+let $C=[-1,1]$.  The action has zero regret.  A fixed randomized
+continuation has mean feature $p\in[-1,1]$ and worst-case loss
+$\max\{1-p,1+p\}\ge1$.  The distinction is fundamental to certifying
+preserved flexibility.  Reward-uncertain MDP minimax regret and reward
+elicitation already have an established literature \cite{regan2009};
+the occupancy representation and Bellman induction themselves are not
+claimed as novel contributions.
+
+\section{Executed checks and next mathematical targets}
+The independent script
+\texttt{program\_A\_geometry\_checks\_V1.py} imports no \texttt{dagcert}
+implementation.  It uses NumPy and SciPy and stores a JSON record next
+to this note.  With seed $20261128$, it performed:
+\begin{itemize}
+\item 100 randomly generated polytope comparisons in dimensions
+$1,2,3,5$, using distinct primal and directed-distance linear programs.
+The largest discrepancy was $7.64\times10^{-14}$.
+\item Direct checks of the nonconvex-uncertainty example, the strict
+envelope minimax gap, and the two-dimensional box-slack correction.
+\item A breadth-first dyadic certificate on a two-dimensional example
+with exact regret $1$, using tolerance $1.25$: 21 evaluated centers,
+42 support calls, and upper bound $1.207107$.  With tolerance $0.75$ it
+returned a genuine violating center of value $0.875$ after 41 evaluations.
+\item 400 support-value comparisons for a two-stage stochastic MDP,
+comparing Bellman recursion against enumerated deterministic continuation
+policies.  The largest discrepancy was $4.45\times10^{-16}$.
+\end{itemize}
+These checks passed.  Linear-program tolerances and floating-point
+rounding mean that the checks validate implementations of the formulas,
+not their proofs or an outward-certified implementation.
+
+The first milestones of Program A are therefore resolved under explicit
+compact-convex and known-dynamics assumptions.  The next substantial
+target is an adaptive directional algorithm whose total work is bounded
+by a useful exposed-face or normal-fan complexity, with the cost of finding
+those faces and certifying oracle errors included.  Another target is to
+combine the directional error budget with measurement allocation, instead
+of treating confidence-set construction and support refinement separately.
+The present note gives neither a general dimension-free oracle bound nor
+an unknown-transition MDP guarantee, and makes no exhaustive novelty claim.
+
+\begin{thebibliography}{9}
+\bibitem{manuscript}
+A. P\'elissier.
+\emph{Certify the Decision, Not the Outcome: Bayesian Experimental Design
+on Search Graphs}. Supplied manuscript and repository source, commit
+\texttt{c9b11c0674b467cdda32a23ef57d558551675095}.
+Relevant labels: \texttt{thm:t1-dual}, \texttt{thm:t2-hull},
+\texttt{thm:growing-cancellation}, \texttt{thm:growing-conic-duality}.
+\url{https://github.com/AI-MathPhys/dag-cert}.
+\bibitem{sion1958}
+M. Sion. On general minimax theorems.
+\emph{Pacific Journal of Mathematics} 8(1):171--176, 1958.
+\url{https://msp.org/pjm/1958/8-1/pjm-v8-n1-p14-s.pdf}.
+\bibitem{regan2009}
+K. Regan and C. Boutilier.
+Regret-based Reward Elicitation for Markov Decision Processes.
+\emph{Proceedings of UAI}, pp. 444--451, 2009.
+\url{https://www.cs.toronto.edu/~cebly/Papers/Regan_Boutilier_uai09.pdf}.
+\end{thebibliography}
+
+% Appended iteration V2; all prior text preserved.
+\clearpage
+\section{Iteration V2 (28 November 2026): exact planar face discovery}
+\label{sec:A-v2}
+The preceding V1 text is retained as a research record.  This iteration
+resolves a concrete special case of its face-adaptive oracle target:
+finite planar feature polygons, accessed through an exact support oracle
+that returns an extreme feature.  We prove a number of support calls
+linear in the number of polygon vertices, including degenerate point and
+segment cases, and obtain an exact rational root-regret certificate for
+centered Euclidean uncertainty.  This is an output-sensitive
+\emph{support-query} result; the internal work of each oracle and the
+arithmetic work between calls are charged separately.  It is not an
+arbitrary-dimensional theorem or a bound using only faces relevant to one
+particular tolerance.  No priority claim is made for the elementary
+planar reconstruction argument.
+
+\subsection{The oracle contract and a four-query initialization}
+Throughout this iteration, a polygon means the convex hull of finitely
+many points in $\R^2$, and may have affine dimension zero or one.
+Let $P$ be a nonempty such polygon with $M$ extreme points.  A
+\emph{strong support oracle} accepts any nonzero $n\in\R^2$ and returns
+an extreme point $q$ of $P$ satisfying $n^\top q=h_P(n)$.
+Ties between extreme maximizers may be resolved arbitrarily and
+differently at different calls.  Exact comparisons of coordinates,
+orientations, and support values are part of the contract.  Rational
+input and exact rational arithmetic will provide one implementation.
+
+Call the oracle at $e_1=(1,0)$ and $-e_1$, obtaining $x^+$ and $x^-$.
+If $x^+_1=x^-_1$, call it at $e_2$ and $-e_2$ and return the vertical
+segment between those last two replies, possibly a singleton.
+Otherwise $x^+_1>x^-_1$.  Put
+\[
+ d=x^+-x^-,\qquad n=(-d_2,d_1),
+\]
+call the oracle at $n$ and $-n$, and let $K$ be the convex hull of all
+four replies.  If $K$ is a segment, return it; otherwise use $K$ as the
+initial polygon for refinement below.
+
+\begin{lemma}[Initialization, including degeneracies]\label{lem:A-v2-init}
+The initialization makes exactly four support calls.  If it returns a
+point or segment, that set equals $P$.  Otherwise it constructs a
+two-dimensional polygon $K\subseteq P$ with $m_0\in\{3,4\}$ vertices,
+every one an extreme point of $P$.  In every case, the four recorded
+support halfplanes have a bounded nonempty intersection containing $P$.
+\end{lemma}
+\begin{proof}
+The first two calls determine the maximum and minimum first coordinate.
+If they coincide, all of $P$ lies on one vertical line; the next two
+calls determine the minimum and maximum second coordinate on that line.
+By convexity, $P$ is exactly the segment between those endpoints.
+The four halfplanes are then a possibly degenerate coordinate rectangle.
+
+In the other case, $d_1>0$, so $n$ is nonzero and linearly independent
+of $e_1$.  If all four replies are collinear, the last two support
+values force all of $P$ onto the line through $x^+,x^-$: the maximum and
+minimum value of $n^\top x$ coincide on that line.  Since its first
+coordinate varies strictly along the line, the first two calls give
+its extreme endpoints.  Thus $P=[x^-,x^+]$.  Otherwise $K$ is
+two-dimensional and has three or four vertices.  Its vertices are
+oracle replies and hence extreme points of $P$.
+Finally, the bounds on both $e_1^\top x$ and $n^\top x$ bound an
+invertible linear coordinate system, so their intersection is bounded.
+It is nonempty because it contains $P$.
+\end{proof}
+
+\subsection{Reconstruction by uncertified edge normals}
+Keep the vertices of $K$ in counterclockwise order.  For an oriented
+edge $u\to v$, define the outward normal
+\[
+ n_{uv}=(v_2-u_2,\ u_1-v_1).
+\]
+Maintain a set of certified oriented edges, initially empty.  Choose
+any current edge not yet certified and query the oracle at $n_{uv}$,
+obtaining $q$.  There are two possible outcomes:
+\begin{enumerate}
+\item If $n_{uv}^\top q=n_{uv}^\top u$, mark $u\to v$ certified.
+\item If $n_{uv}^\top q>n_{uv}^\top u$, add $q$ to the known vertices
+and recompute their convex hull.  Keep the previously certified edges.
+\end{enumerate}
+The case of a smaller support value is impossible because $u\in P$.
+Stop when all current edges are certified.  Repeated oracle responses
+in equality cases are harmless; a strict-response query necessarily
+returns a previously unknown point.
+
+\begin{lemma}[Extreme vertices and certified edges persist]
+\label{lem:A-v2-persist}
+During refinement every known vertex is an extreme point of $P$ and
+remains a vertex after any subsequent discovery.  A certified edge is
+an edge of $P$ itself and remains an edge of every subsequent inner hull.
+Each strict-response query discovers a new extreme point of $P$.
+\end{lemma}
+\begin{proof}
+Every known point comes from the strong oracle.  If such an extreme
+point $p$ ceased to be a vertex of a later finite inner hull, it would
+be a convex combination of other points of that hull, all in $P$.
+This contradicts extremality of $p$ in $P$.
+
+For an equality query, the line
+$\{x:n_{uv}^\top x=n_{uv}^\top u\}$ supports $P$ and contains the two
+distinct extreme points $u,v$.  In a two-dimensional polygon its
+intersection with $P$ is a segment.  Both $u$ and $v$ must be its
+endpoints, because an interior point of that segment is not extreme.
+Thus the exposed face is exactly $[u,v]$, an edge of $P$.
+All later inner hulls lie in the same supporting halfplane and retain
+$u,v$, so this segment remains their edge.  Finally, every point of the
+current $K$ satisfies $n_{uv}^\top x\le n_{uv}^\top u$.  A strict reply
+lies outside $K$, is therefore new, and is extreme by the oracle contract.
+\end{proof}
+
+\begin{theorem}[Output-sensitive planar support reconstruction]
+\label{thm:A-v2-hull}
+The preceding algorithm exactly reconstructs $P$.  It uses at most
+\[
+ Q(P)\le 2M+4
+\]
+strong support calls, with arbitrary extreme-point tie breaking.
+For a two-dimensional polygon the sharper count is
+\[
+ Q(P)=4+2M-m_0\le2M+1,
+ \qquad m_0\in\{3,4\}.
+\]
+For a point or segment, it uses four calls.
+\end{theorem}
+\begin{proof}
+The degenerate cases were proved in Lemma~\ref{lem:A-v2-init}.
+Otherwise every refinement call either discovers a new true vertex
+or certifies a true edge permanently, by Lemma~\ref{lem:A-v2-persist}.
+There can be at most $M-m_0$ discoveries and at most $M$ distinct edge
+certifications.  Certified edges are never queried again.  Consequently
+the process terminates after at most $2M-m_0$ refinement calls.
+
+At termination all edges of $K$ have supporting halfplanes containing
+$P$.  A convex polygon equals the intersection of its edge supporting
+halfplanes; hence $P\subseteq K$.  Here is the elementary geometric
+justification for that fact.  If $x\notin K$, draw a segment from an
+interior point of $K$ to $x$.  Its first boundary intersection lies on
+an edge or vertex.  If on an edge interior, continuing along the segment
+violates that edge's halfplane.  If on a vertex, continuing outside must
+violate at least one of the two incident halfplanes, whose intersection
+is the polygon's interior angle there.  Thus every exterior point
+violates some edge inequality.  The reverse inclusion $K\subseteq P$
+has been maintained throughout, so $K=P$.
+
+All $M$ vertices must therefore have been found, giving exactly
+$M-m_0$ discoveries.  All $M$ final edges must have been certified, and
+every earlier certification is one of these permanent edges, giving
+exactly $M$ equality calls.  Adding the four initialization calls proves
+the sharper formula and the stated uniform upper bound.
+\end{proof}
+
+The theorem bounds support calls, not total work by $O(M)$.
+If call $j$ costs $T_j$, its oracle work is $\sum_{j=1}^{Q(P)}T_j$.
+For an explicit list of $N$ features, scanning it costs $O(N)$ per call,
+so the oracle work can be $O(NM)$.  Recomputing each inner hull from
+scratch by sorting and a monotone-chain scan costs
+$O(M^2\log M)$ comparison/arithmetic operations over all discoveries;
+maintaining the list of uncertified edges naively costs at most
+$O(M^2)$ additional operations.  These straightforward implementations
+already suffice for the proved query bound.  No stronger runtime or
+bit-complexity optimality claim is being made.
+
+\subsection{Exact root regret from rational squared distances}
+Let $A=P_a\subseteq P$ now be two nonempty rational polygons in $\R^2$,
+with $M_a$ and $M$ vertices, respectively.  Points and segments are still
+allowed.  For centered uncertainty $C=B\mathbb B_2$, $B\ge0$, V1 gives
+\[
+ R_C(a)=B\,d(P,A),\qquad
+ d(P,A)=\max_{q\in P}\min_{p\in A}\norm{q-p}_2.
+\]
+Two independent applications of Theorem~\ref{thm:A-v2-hull} reconstruct
+the sets using at most $2(M+M_a)+8$ support calls in total.  The following
+result completes the certificate without numerical square-root errors.
+
+\begin{theorem}[An exact rational regret comparison]\label{thm:A-v2-distance}
+The squared directed distance is
+\[
+ d(P,A)^2=\max_{q\in\operatorname{vert}(P)}\dist_2(q,A)^2.
+\]
+For rational polygon vertices every term on the right, and hence the
+maximum, is rational and computable by exact rational arithmetic.
+If $A$ is a singleton $\{u\}$, use $\norm{q-u}_2^2$.
+If $q\in A$, use zero.  Otherwise minimize over the edges of $A$,
+or its single segment if $A$ has dimension one.  For each nondegenerate
+segment $[u,v]$, let
+\[
+ d=v-u,\quad r=q-u,\quad
+ t=\min\{1,\max\{0,r^\top d/(d^\top d)\}\}.
+\]
+Its squared distance is $\norm{r-td}_2^2$.
+For rational $B,\eps\ge0$, the stopping decision is exactly
+\begin{equation}\label{eq:A-v2-rational-stop}
+ R_C(a)\le\eps
+ \quad\Longleftrightarrow\quad
+ B^2\max_{q\in\operatorname{vert}(P)}\dist_2(q,A)^2\le\eps^2.
+\end{equation}
+After hull reconstruction, these calculations require
+$O(M\max\{1,M_a\})$ arithmetic and orientation operations using a
+direct edge scan for each global vertex.
+\end{theorem}
+\begin{proof}
+Distance to a nonempty compact convex set is convex: for minimizers
+$p_1,p_2\in A$ and $t\in[0,1]$, their convex combination lies in $A$,
+and the norm triangle inequality bounds the distance of
+$tq_1+(1-t)q_2$ by
+$t\norm{q_1-p_1}_2+(1-t)\norm{q_2-p_2}_2$.
+Thus its maximum over the convex hull of the vertices is attained at
+some vertex.  Squaring preserves order because distances are nonnegative.
+
+For an exterior $q$, a minimizing point in a two-dimensional $A$ cannot
+be interior: moving a small positive distance toward $q$ would remain
+in $A$ and strictly decrease the distance.  It therefore lies on a
+boundary edge.  On a segment, the squared distance to $u+td$ is
+$\norm r_2^2-2t r^\top d+t^2d^\top d$, a strictly convex quadratic in
+$t$ because $d\ne0$.  Its unconstrained minimizer is
+$r^\top d/(d^\top d)$, and clipping to $[0,1]$ gives the constrained
+minimizer.  All quantities are rational when the input coordinates are
+rational.  Point membership uses exact orientation signs for a polygon,
+collinearity and between-endpoint tests for a segment, or equality for a
+singleton.  This proves both the exact formula and its computation cost.
+Finally both sides of $B d(P,A)\le\eps$ are nonnegative, so squaring is
+equivalent, proving~\eqref{eq:A-v2-rational-stop} without taking a square
+root.  The case $B=0$ is included and gives zero regret.
+\end{proof}
+
+\begin{corollary}[Centered uncertainty of effective rank two]
+Suppose features are in $\R^d$ and
+$C=\{Lu:u\in\R^2,\ \norm u_2\le B\}$ for a fixed matrix
+$L\in\R^{d\times2}$.  Apply the planar construction to the projected
+feature polygons $\widetilde P=L^\top P$ and
+$\widetilde A=L^\top A$.  With strong support access to these projected
+sets, all the preceding query bounds and centered-ball regret formulas
+apply.  Rational $L$ and rational projected features permit the exact
+arithmetic certificate above.
+\end{corollary}
+\begin{proof}
+For every $u\in\R^2$,
+$h_P(Lu)=\max_{p\in P}u^\top L^\top p=h_{\widetilde P}(u)$,
+and the same identity holds for $A$.  The regret maximization is
+therefore exactly the planar centered-ball problem.  The projected sets
+may be points or segments, already covered by the reconstruction theorem.
+The oracle must return an extreme point of the \emph{projected} set;
+an arbitrary original extreme point need not satisfy that contract.
+\end{proof}
+
+\subsection{Certified early stopping with partial polygon discovery}
+Every oracle reply $q_j$ at direction $n_j$ provides both an attainable
+point and an enclosing halfplane.  Define
+\[
+ P^-_t=\conv\{q_j:j\le t\},\qquad
+ P^+_t=\bigcap_{j\le t}\{x:n_j^\top x\le n_j^\top q_j\}.
+\]
+Use separate query histories to define $A^-_s,A^+_s$ for the retained
+set.  After each set's four-query initialization, these outer sets are
+bounded nonempty polygons by Lemma~\ref{lem:A-v2-init}, and
+\[
+ P^-_t\subseteq P\subseteq P^+_t,\qquad
+ A^-_s\subseteq A\subseteq A^+_s.
+\]
+No assumption that the two query counts coincide is needed.
+
+\begin{theorem}[An exact early-stopping interval]\label{thm:A-v2-early}
+For $C=B\mathbb B_2$, define
+\[
+ L_{t,s}=B\,d(P^-_t,A^+_s),\qquad
+ U_{t,s}=B\,d(P^+_t,A^-_s).
+\]
+Then
+\[
+ 0\le L_{t,s}\le R_C(a)\le U_{t,s}.
+\]
+Along any interleaving of additional exact support queries, the lower
+bound is nondecreasing and the upper bound is nonincreasing.  The test
+$U_{t,s}\le\eps$ certifies the root action, while $L_{t,s}>\eps$ proves
+that this uncertainty set cannot certify it.  With rational data both
+tests can be decided by squared rational comparisons.  If the two
+reconstructions finish, both bounds equal the exact regret.
+\end{theorem}
+\begin{proof}
+The directed distance is nondecreasing in its first set under inclusion
+and nonincreasing in its second set: these facts follow immediately from
+the outer maximum and inner minimum.  Apply them to the displayed
+inclusions.  New replies enlarge each inner hull and shrink each outer
+intersection, giving the stated monotonicity and the sound tests.
+Every outer vertex is rational when all recorded normals and support
+values are rational, since a bounded planar halfplane intersection has
+vertices obtained by intersecting two nonparallel boundary lines.
+This includes a point or segment, whose endpoints are also intersections
+of boundary lines when the set is bounded.  Therefore
+Theorem~\ref{thm:A-v2-distance} applies to each directed-distance bound,
+even though the two sets in the lower bound need not be nested.
+At completion, the edge support halfplanes of the reconstructed true
+polygon are among the recorded inequalities, so the outer set equals
+the inner set and the true set.  Both bounds consequently coincide.
+\end{proof}
+
+For clarity, the distance computation in the theorem does not require
+its two input sets to be nested: convexity of distance and the
+point-to-segment formula hold for any two nonempty compact polygons.
+Only the interpretation as root regret uses $A\subseteq P$.
+For $q$ recorded inequalities, a deliberately simple exact implementation
+enumerates the at most $\binom q2$ nonparallel line intersections and
+retains those satisfying all inequalities.  This costs $O(q^3)$ rational
+predicate operations, followed by a convex-hull computation.  Checking
+the early interval after every call therefore has a real computational
+cost; the linear support-query bound does not erase this cost.
+More efficient planar halfplane-intersection implementations are possible
+but not needed for the proved or tested claims here.
+
+\subsection{Implementing the strong oracle on graph and MDP models}
+The extreme-point response must be justified, rather than assumed to
+follow from an arbitrary optimizer.  In two dimensions, an exact
+lexicographic tie rule supplies one useful construction.
+
+\begin{proposition}[Lexicographic optimization supplies the contract]
+\label{prop:A-v2-lex}
+For a finite feature family, or its convex hull $P\subset\R^2$, a
+lexicographic maximizer of
+\[
+ (n^\top p,\ p_1,\ p_2)
+\]
+is a strong support-oracle reply.  For a finite all-MAX DAG with rational
+terminal features, this tuple can be maximized by ordinary backward
+graph propagation using lexicographic comparisons.  For the known
+finite-horizon MDP of V1, with two-dimensional rational expected
+features and rational transitions, lexicographic Bellman recursion for
+these three reward coordinates also supplies the strong oracle.
+Both recursions have the same order of arithmetic-operation complexity
+as their scalar counterparts, with a constant number of coordinates.
+\end{proposition}
+\begin{proof}
+The first coordinate makes the reply a support maximizer.  If the
+selected feature $q$ were a nontrivial convex combination of distinct
+$p,r\in P$, support optimality would force both onto the same exposed
+face.  The maximum first feature coordinate on that face is attained
+at $q$; the convex-combination equality then forces
+$p_1=r_1=q_1$.  Applying the secondary feature coordinate likewise
+forces $p_2=r_2=q_2$, a contradiction.  Thus $q$ is extreme.
+
+On an all-MAX DAG, maximizing a tuple over reachable terminals obeys the
+same union-of-child-sets recurrence as maximizing a scalar, so reverse
+topological propagation gives the lexicographic maximum.
+In an MDP, use the three-coordinate immediate reward
+$(n^\top\phi_h,\phi_{h,1},\phi_{h,2})$.  Initialize the terminal value
+tuple at zero, add expected next-state value tuples at each action,
+and choose the lexicographically largest action tuple.  To justify
+Bellman induction, note that sums of lexicographically nonnegative
+vectors with nonnegative weights are lexicographically nonnegative:
+at the earliest coordinate with a nonzero contribution, all relevant
+contributions are nonnegative, and at least one is positive.  Thus
+choosing a lexicographically optimal continuation at each next state
+maximizes the expected continuation tuple.  Inducting backwards proves
+global lexicographic optimality and constructs an attaining deterministic
+Markov policy.  Its expected feature is the tuple's last two coordinates.
+The first part of the proof shows that this feature is extreme in the
+attainable feature polytope.  Tuple additions, multiplications by rational
+transition probabilities, and comparisons use only three coordinates,
+giving the claimed arithmetic-operation order.  Exact rational bit costs
+remain part of the implementation cost.
+\end{proof}
+
+For a known all-MAX DAG, a support pass can therefore cost
+$O(|V|+|E|)$ tuple operations once terminal tuples are available.  For
+a dense finite MDP, V1's $O(HS^2A+dHSA)$ arithmetic accounting applies
+up to a constant coordinate factor.  If the graph itself is implicit
+and finding the support optimizer requires discovering exponentially
+many nodes, the oracle is expensive.  Nothing in the present theorem
+provides free structural discovery; that issue belongs to Program B.
+
+\subsection{Exact executed checks and the remaining boundary}
+The \href{run:program_A_geometry_checks_V2.py}{V2 check script} uses only Python's
+standard-library \texttt{Fraction} arithmetic.  Its geometric comparisons,
+support replies, halfplane intersections, and squared distances contain
+no floating-point operations.  It imports no \texttt{dagcert} production
+routine. Its \href{run:program_A_geometry_checks_V2.json}{JSON result record}
+contains the following passing checks:
+\begin{itemize}
+\item All 511 nonempty subsets of the $3\times3$ integer grid were
+reconstructed with both lexicographically smallest and largest extreme
+tie rules: 1,022 exact cases, including 18 singleton cases, 88 segment
+cases, and 916 polygon cases.  The query bound held in every case.
+\item Another 120 random rational feature families used alternating
+extreme tie choices.  Every reconstruction was checked for containment
+of every input point and had the same hull as the full family.
+\item For $A=[(0,0),(2,1)]$ and
+$P=\conv\{(0,0),(2,1),(1,1)\}$, the exact squared directed distance
+was $1/5$.  With $B=3/2$, the exact squared root regret was $9/20$;
+the tolerance $7/10$ was accepted and $3/5$ rejected by rational
+comparisons.
+\item A family of 441 integer points filling a square has four true
+vertices and was reconstructed in eight support calls.  The test
+oracle used two passes over the points per call, hence 7,056 point
+dot products internally.  This explicitly illustrates the distinction
+between eight oracle calls and their nonzero internal cost.
+\item A retained octagon and a global hull enlarged by $(4,0)$ have
+eight and seven extreme points respectively, and true regret $1$ at
+$B=1$.  Interleaved inner--outer refinement certified tolerance $3/2$
+after 21 total support calls, with exact lower and upper bounds both
+$1$, while one retained vertex had not yet been discovered.  Tolerance
+$5/2$ was certified after 13 calls using squared upper bound $1521/245$.
+Neither run required both full reconstructions.
+\item Thirty additional random nested polygon pairs were monitored
+through complete reconstruction.  At every query stage the exact
+inner--outer bounds enclosed true regret, were monotone in the stated
+directions, and coincided with true regret at completion.
+\end{itemize}
+These are exact finite implementation checks; the uniform theorems are
+proved above and do not follow merely from enumeration of examples.
+
+The V1 source was not edited during this iteration.  Its SHA-256 before
+appending was
+\begin{center}\small
+\texttt{f806c1fc942d340420c52beb733c2ac74f9212b717c87003aef20c702e166d86}.
+\end{center}
+The cumulative V2 was formed with the supplied append utility, placing
+this section after the complete V1 body and before its document-ending
+line.  The retained V1 filename and historical title intentionally remain
+visible in the cumulative record.
+
+The support oracle must be exact and return extreme projected features.
+Finite completion requires finitely many extreme points, and the exact
+distance implementation covers centered Euclidean uncertainty or its
+rank-two linear image. Full reconstruction depends on all polygon
+vertices, not solely the decision-relevant ones. Noncentered ellipsoids,
+higher-dimensional hull discovery, approximate support oracles, and sharp
+joint observation and discovery complexity remain future targets.
+
+
+% Appended iteration V3; all prior text preserved.
+\clearpage
+\section{Iteration V3 (28 November 2026): exact noncentered planar ellipsoids}
+\label{sec:A-v3}
+V2 supplied exact planar hull discovery and a centered Euclidean-distance
+certificate.  This iteration removes the centering restriction in planar
+feature space.  It gives a finite exact algorithm for a noncentered,
+possibly singular ellipsoid, including zero radius, zero edge variance,
+and norm kinks.  Every candidate certificate value is a rational number
+plus the nonnegative square root of a rational number.  We prove an exact
+comparison rule for these values and implement it without floating-point
+geometry.  All V1 and V2 text is retained; the additions below are the
+new V3 research record.
+
+\subsection{From the common environment to planar vertex problems}
+Let $A=P_a\subseteq P\subset\R^2$ be nonempty compact convex polygons,
+allowing points and segments.  Fix a center $m\in\R^2$, radius
+$\beta\ge0$, and symmetric positive semidefinite matrix
+$\Sigma\in\R^{2\times2}$.  For any real matrix square root
+$L$ with $LL^\top=\Sigma$, write
+\[
+ C=\{m+\beta Lu:\norm u_2\le1\},\qquad
+ F(g)=m^\top g+\beta\sqrt{g^\top\Sigma g}.
+\]
+The formula for $F=h_C$ depends only on $\Sigma$, so a rational matrix
+$L$ is not required when $\Sigma$ is rational.
+For a feature $q$, define the raw conic minimum and its clipped version by
+\[
+ H_A(q)=\min_{p\in A}F(q-p),\qquad
+ D_A(q)=[H_A(q)]_+.
+\]
+Compactness of $A$ and continuity of $F$ make the minimum attained.
+Unlike $D_A$, the raw value $H_A$ may be negative.
+
+\begin{theorem}[Vertex reduction for a noncentered ellipsoid]
+\label{thm:A-v3-vertex}
+The robust root regret satisfies
+\begin{equation}\label{eq:A-v3-root}
+ R_C(a)=\max_{q\in P}H_A(q)
+       =\max_{q\in\operatorname{vert}(P)}D_A(q).
+\end{equation}
+Both $H_A$ and $D_A$ are convex continuous functions of $q$.
+If $q\in A$, then $D_A(q)=0$; no claim that $H_A(q)=0$ is intended.
+\end{theorem}
+\begin{proof}
+For fixed $q$, the function $(p,\theta)\mapsto(q-p)^\top\theta$ is
+continuous and affine in each variable on compact convex sets $A,C$.
+The same minimax theorem used in V1 gives
+\[
+ H_A(q)=\min_{p\in A}\max_{\theta\in C}(q-p)^\top\theta
+       =\max_{\theta\in C}\{q^\top\theta-h_A(\theta)\}.
+\]
+Maximizing over $q\in P$ and commuting the two maxima gives
+$R_C(a)$.  This maximum is nonnegative because $A\subseteq P$.
+Taking a positive part before the outer maximum therefore leaves it
+unchanged.
+
+For convexity, take minimizers $p_1,p_2\in A$ at $q_1,q_2$.
+The feature $tp_1+(1-t)p_2$ lies in $A$, and convexity of $F$ implies
+\[
+ H_A(tq_1+(1-t)q_2)
+ \le tH_A(q_1)+(1-t)H_A(q_2),\qquad 0\le t\le1.
+\]
+Also $F$ is Lipschitz with constant
+$\norm m_2+\beta\sqrt{\lambda_{\max}(\Sigma)}$; evaluating each
+minimum at the other's minimizer gives that same Lipschitz constant
+for $H_A$.  Taking a positive part preserves convexity and continuity.
+A convex function on a finite convex hull is bounded above by its
+largest vertex value, proving the vertex reduction.  Finally, when
+$q\in A$, choosing $p=q$ gives $H_A(q)\le F(0)=0$, hence $D_A(q)=0$.
+\end{proof}
+
+The clipping is substantive.  For example, in one dimension take
+$A=[-1,1]$, $q=0$, $m=2$, $\Sigma=1$, and $\beta=1$.
+Choosing $p=1$ gives $F(q-p)=-1$, and the raw minimum is $-1$.
+The retained point cannot invalidate its own action, and its clipped
+contribution is correctly zero.
+
+\begin{lemma}[A boundary minimizer for an exterior feature]
+\label{lem:A-v3-boundary}
+If $A$ has nonempty planar interior and $q\notin A$, then a minimizer
+of $p\mapsto F(q-p)$ over $A$ occurs on the boundary of $A$.
+Consequently its minimum can be obtained by scanning the polygon edges.
+For a one-dimensional $A$, scan its single segment; for a singleton,
+evaluate its unique point.
+\end{lemma}
+\begin{proof}
+If an attained minimizer $p$ is already on the boundary there is nothing
+to prove.  Otherwise put $g=q-p\ne0$.  Since $p$ is interior, the points
+$q-tg$ are feasible for all $t$ in a neighborhood of $1$.
+Positive homogeneity gives $F(tg)=tF(g)$ for $t\ge0$.
+If $F(g)>0$, choosing a slightly smaller positive $t$ decreases the
+objective; if $F(g)<0$, choosing a slightly larger $t$ decreases it.
+Both contradict minimality.  Thus an interior minimizer must have
+$F(g)=0$.
+
+The set of $t\ge0$ such that $q-tg\in A$ is nonempty, closed, and
+bounded, because $A$ is compact and $g\ne0$.  It contains $1$ and has a
+largest element $t_*\ge1$.  The point $q-t_*g$ lies on the boundary:
+otherwise a small increase of $t_*$ would remain feasible.  Its objective
+is $F(t_*g)=t_*F(g)=0$, the same minimum.  This proves existence of a
+boundary minimizer even when it is not unique.  The lower-dimensional
+cases are handled directly by their entire segment or point.
+\end{proof}
+
+\subsection{Complete edge minimization, with all degeneracies}
+Fix an exterior feature $q$ and a nondegenerate retained edge
+$p(t)=u+td$, $d=v-u\ne0$, $0\le t\le1$.  Set
+\begin{align*}
+ r&=q-u,& M&=m^\top r,& k&=m^\top d,\\
+ a&=d^\top\Sigma d,& b&=r^\top\Sigma d,& c&=r^\top\Sigma r.
+\end{align*}
+Then the objective on this edge is the convex scalar function
+\begin{equation}\label{eq:A-v3-edge}
+ f(t)=M-kt+\beta\sqrt{at^2-2bt+c}.
+\end{equation}
+Positive semidefiniteness implies $a,c\ge0$ and $b^2\le ac$.
+Indeed, $at^2-2bt+c=(r-td)^\top\Sigma(r-td)\ge0$ for every real $t$;
+if $a>0$ its minimum gives $c-b^2/a\ge0$, while if $a=0$ nonnegativity
+of $c-2bt$ for all real $t$ forces $b=0$.
+
+\begin{theorem}[A finite list of exact edge candidates]
+\label{thm:A-v3-edge}
+The minimum of~\eqref{eq:A-v3-edge} is the smallest value among the
+two endpoints and, when applicable, the additional candidates below.
+The endpoint values are
+\[
+ f(0)=M+\sqrt{\beta^2c},\qquad
+ f(1)=M-k+\sqrt{\beta^2(a-2b+c)}.
+\]
+The following cases exhaust all possibilities.
+\begin{enumerate}
+\item If $\beta=0$, $f(t)=M-kt$ is affine.  The endpoints suffice.
+\item If $a=0$, then $b=0$ and
+$f(t)=M-kt+\beta\sqrt c$ is affine.  The endpoints suffice, including
+the case $c=0$.
+\item Suppose $a>0$ and $\beta>0$.  Put
+\[
+ t_0=b/a,\qquad h^2=c-b^2/a\ge0.
+\]
+If $h^2=0$, include the kink $t=t_0$ when $t_0\in[0,1]$, with value
+$M-kb/a$.  Endpoints and this kink suffice.
+\item Suppose $a>0$, $\beta>0$, and $h^2>0$.  If
+$|k|\ge\beta\sqrt a$, the endpoints suffice; more precisely the
+minimum is at $1$ for $k\ge\beta\sqrt a$ and at $0$ for
+$k\le-\beta\sqrt a$.
+If $|k|<\beta\sqrt a$, put $\Delta=\beta^2a-k^2>0$ and
+\begin{equation}\label{eq:A-v3-stationary}
+ t_*={b\over a}+k\sqrt{{h^2\over a\Delta}}.
+\end{equation}
+Include this candidate if $t_*\in[0,1]$.  Its exact value is
+\begin{equation}\label{eq:A-v3-stationary-value}
+ f(t_*)=M-{kb\over a}
+          +\sqrt{h^2\left(\beta^2-{k^2\over a}\right)}.
+\end{equation}
+If $t_*$ lies outside the interval, the endpoints suffice.
+\end{enumerate}
+Thus at most three candidate values per edge are required.  If
+$m,\Sigma,\beta,q,u,v$ are rational, every candidate value has the form
+$\alpha+\sqrt\rho$ with rational $\alpha$ and rational $\rho\ge0$.
+\end{theorem}
+\begin{proof}
+The first two cases are affine, as the displayed formulas show.
+For $a>0$, completing the square gives
+\[
+ at^2-2bt+c=a(t-t_0)^2+h^2.
+\]
+If $h^2=0$, the square-root term is $\sqrt a\,|t-t_0|$.
+The function is affine on each side of its only possible kink, so the
+minimum on a closed interval occurs at an endpoint of one of those
+pieces.  This proves the third case.
+
+If $h^2>0$, $f$ is differentiable and
+\[
+ f'(t)=-k+{\beta a(t-t_0)\over\sqrt{a(t-t_0)^2+h^2}},\qquad
+ f''(t)={\beta a h^2\over[a(t-t_0)^2+h^2]^{3/2}}>0.
+\]
+The fraction in the derivative lies strictly between
+$-\beta\sqrt a$ and $\beta\sqrt a$.  This proves the monotonic cases
+when $|k|\ge\beta\sqrt a$, including equality.
+In the remaining case, the derivative has exactly one zero on the real
+line.  Its equation implies that $t-t_0$ has the sign of $k$ and
+\[
+ (t-t_0)^2={k^2h^2\over a(\beta^2a-k^2)}.
+\]
+Retaining that sign gives~\eqref{eq:A-v3-stationary}; for $k=0$ it
+gives $t=t_0$ directly.  Strict convexity proves that this zero is the
+unique unconstrained minimizer, so either it lies in $[0,1]$ or an
+endpoint minimizes on that interval.
+
+For its objective, let $s=\sqrt{h^2/(a\Delta)}$.  Then
+$t_*=t_0+ks$, and
+\[
+ a(t_*-t_0)^2+h^2={\beta^2ah^2\over\Delta}
+                           =\beta^2a^2s^2.
+\]
+Since $\beta,a,s>0$, substitution in $f$ gives
+\[
+ f(t_*)=M-kt_0-k^2s+\beta^2as
+       =M-kt_0+\Delta s
+       =M-{kb\over a}+\sqrt{{h^2\Delta\over a}},
+\]
+which is~\eqref{eq:A-v3-stationary-value}.  The endpoint and kink
+formulas follow by direct substitution.  Every radicand is nonnegative
+in its applicable case, and all its coefficients are rational when the
+input is rational.
+\end{proof}
+
+The theorem includes singular covariance without replacing the
+ellipsoid by an unconstrained pseudoinverse region.  In particular,
+$h^2=0$ and $a=0$ are exact mathematical branches, not tests against a
+floating-point tolerance.  The minimizing mixture may occur at a norm
+kink where $\Sigma(q-p)=0$.  We do not construct an adversarial parameter
+by dividing by $\sqrt{(q-p)^\top\Sigma(q-p)}$ in such a case.
+Equality of primal and dual values and attainment of a primal optimum
+follow from the compact convex minimax argument in
+Theorem~\ref{thm:A-v3-vertex}; no invalid gradient formula at zero norm
+is needed.
+
+\subsection{Exact algebraic comparisons and certificate decisions}
+The interior parameter $t_*$ need not be rational.  Checking whether it
+lies in $[0,1]$ and comparing the objective values must therefore be done
+algebraically if the certificate is advertised as exact.
+
+\begin{lemma}[Sign of one signed radical]\label{lem:A-v3-sign}
+For rational $x,y$ and rational $z\ge0$, the sign of $x+y\sqrt z$ can
+be determined using rational comparisons only.  If $y=0$ or $z=0$, use
+the sign of $x$.  If $x=0$, use the sign of $y$.  If $x,y$ have the same
+nonzero sign, use that sign.  Otherwise compare $x^2$ with $y^2z$:
+equality gives zero, and the larger magnitude determines the sign.
+\end{lemma}
+\begin{proof}
+Only the opposite-sign case requires work.  The two summands then
+subtract their nonnegative magnitudes, so their sum has the sign of
+the larger magnitude and is zero when the magnitudes agree.  Squaring
+nonnegative magnitudes preserves their order.
+\end{proof}
+Apply this lemma to $t_*$ and $t_*-1$ in~\eqref{eq:A-v3-stationary}.
+The condition $|k|<\beta\sqrt a$ itself is just the rational comparison
+$k^2<\beta^2a$ in its applicable positive-$a$, positive-$\beta$ case.
+
+\begin{lemma}[Ordering two objective values]\label{lem:A-v3-compare}
+Let $X=\alpha+\sqrt\rho$ and $Y=\gamma+\sqrt\sigma$, with rational
+$\alpha,\gamma$ and rational $\rho,\sigma\ge0$.
+If $\alpha=\gamma$, compare $\rho$ and $\sigma$.
+Otherwise exchange $X,Y$ and reverse the comparison if necessary so
+that $\alpha<\gamma$.  Put
+\[
+ w=\gamma-\alpha>0,\qquad T=\rho-\sigma-w^2.
+\]
+If $T<0$, then $X<Y$.  If $T=0$, equality holds precisely when
+$\sigma=0$; otherwise $X<Y$.  If $T>0$, the comparison of $X$ and $Y$
+is exactly the comparison of $T^2$ and $4w^2\sigma$.
+\end{lemma}
+\begin{proof}
+For $\alpha<\gamma$, compare $\sqrt\rho$ with $w+\sqrt\sigma$.
+Both quantities are nonnegative, and the second is positive, so squaring
+preserves the comparison.  After subtracting $\sigma+w^2$, the comparison
+is that of $T$ with $2w\sqrt\sigma$.  The cases $T\le0$ follow
+immediately.  If $T>0$, both sides are nonnegative and another squaring
+preserves order, giving the stated rule.  Exchanging $X,Y$ reverses the
+comparison, and equal rational parts reduce to the monotonicity of the
+square root.  All equality cases are included.
+\end{proof}
+
+\begin{theorem}[Exact noncentered planar certification algorithm]
+\label{thm:A-v3-algorithm}
+Suppose the polygon vertices, $m$, $\Sigma\succeq0$, and $\beta\ge0$
+are rational.  The following algorithm returns the exact value of
+$R_C(a)$ as a rational plus the square root of a nonnegative rational:
+\begin{enumerate}
+\item Reconstruct the global and retained feature polygons using V2's
+strong support-oracle algorithm, if they are not already known.
+\item For each global vertex $q$, return contribution zero if $q\in A$.
+Otherwise evaluate the unique retained point, or scan every retained
+edge using Theorem~\ref{thm:A-v3-edge}; take the smallest raw value and
+then its positive part.
+\item Take the largest of these vertex contributions.
+\end{enumerate}
+Use Lemmas~\ref{lem:A-v3-sign} and~\ref{lem:A-v3-compare} for all radical
+membership and value comparisons.  For rational $\eps\ge0$, comparing
+the output with $\eps+\sqrt0$ decides $R_C(a)\le\eps$ exactly, including
+equality.  If the global and retained polygons have $M$ and $M_a$ vertices,
+the hull queries are at most $2(M+M_a)+8$, and the subsequent certificate
+uses $O(M\max\{1,M_a\})$ rational arithmetic and comparison operations.
+\end{theorem}
+\begin{proof}
+V2 proves hull reconstruction and its query count.  Exact rational
+orientation tests decide membership in $A$.  The contribution of an
+inside vertex is zero by Theorem~\ref{thm:A-v3-vertex}.  For an exterior
+vertex, Lemma~\ref{lem:A-v3-boundary} reduces the raw minimum to the
+edge scan, with separate point and segment cases.  The finite candidate
+theorem computes each edge minimum.  The comparison lemmas choose exact
+minima, perform clipping by comparison with zero, and choose the final
+maximum.  Each operation selects one of the existing candidate values,
+so the final value remains a rational plus one nonnegative square root;
+no sums of distinct radicals are introduced by the minimizations or
+maximizations.  The vertex reduction proves this value is $R_C(a)$.
+
+There are at most three candidates per edge, each requiring a bounded
+number of rational operations and algebraic comparisons.  Direct
+membership tests and edge scans use $O(\max\{1,M_a\})$ operations per
+global vertex, proving the arithmetic count.  This is not a claim that
+individual rational operations have constant bit cost or that support
+oracles are free; the V2 accounting of both costs remains in force.
+\end{proof}
+
+\subsection{Partial-discovery intervals remain valid after shifting}
+The V2 inner and outer polygons can also be used before full
+reconstruction.  For any nonempty compact convex $Q,B\subset\R^2$,
+without requiring $B\subseteq Q$, define
+\[
+ \mathcal D_C(Q,B)=\max_{q\in Q}\min_{p\in B}[F(q-p)]_+.
+\]
+Since the minimum is attained and positive part is nondecreasing,
+$\min_p[F(q-p)]_+=[\min_pF(q-p)]_+$.  The same exact planar edge
+algorithm therefore computes $\mathcal D_C(Q,B)$ for rational polygons.
+
+\begin{corollary}[Noncentered early-stopping interval]
+\label{cor:A-v3-early}
+For V2's sound approximations
+$P^-\subseteq P\subseteq P^+$ and $A^-\subseteq A\subseteq A^+$, put
+\[
+ L=\mathcal D_C(P^-,A^+),\qquad U=\mathcal D_C(P^+,A^-).
+\]
+Then $0\le L\le R_C(a)\le U$.  Additional support queries make $L$
+nondecreasing and $U$ nonincreasing.  Exact comparisons $U\le\eps$ and
+$L>\eps$ certify or refute certification by this ellipsoid,
+respectively.  Completion of both hull reconstructions makes both
+bounds equal $R_C(a)$.
+\end{corollary}
+\begin{proof}
+The outer maximum is monotone under enlarging its first set, and the
+inner minimum is antitone under enlarging its second set.  These facts
+apply to the fixed nonnegative function $[F(q-p)]_+$ regardless of
+whether the two sets are nested.  Apply them to the sound inclusions,
+using $\mathcal D_C(P,A)=R_C(a)$ from
+Theorem~\ref{thm:A-v3-vertex}.  V2's nesting of inner and outer
+approximations gives monotonicity; their equality to the true sets at
+completion gives equality of the bounds.  The exact algorithm applies
+because the outer polygons are bounded and rational after initialization.
+\end{proof}
+
+\subsection{Four exact examples and the singular case}
+Take $A=[(-1,0),(1,0)]$ and
+$P=\conv(A\cup\{q\})$, where $q=(0,1)$.
+The two inside vertices have clipped contribution zero, so it suffices
+to calculate the contribution of $q$.
+\begin{enumerate}
+\item With $m=(1/2,0)$, $\Sigma=I_2$, and $\beta=1$, using
+$u=(-1,0),d=(2,0)$ gives
+\[
+ M=\tfrac12,\quad k=1,\quad a=4,\quad b=2,\quad c=2,
+ \quad h^2=1,\quad\Delta=3.
+\]
+The stationary parameter is
+$t_*=1/2+1/\sqrt{12}\in(0,1)$, and the exact regret is
+$\sqrt3/2$.  In particular tolerance $7/8$ certifies while $6/7$ does
+not: squaring the positive values gives respectively
+$3/4<49/64$ and $3/4>36/49$.
+\item With $m=(2,0)$ and the same covariance and radius, the raw edge
+minimum is $-2+\sqrt2<0$, attained at $p=(1,0)$.  Its positive part and
+the root regret are both zero.  The shift can therefore eliminate an
+uncertain challenger even though its centered geometric distance is
+positive.
+\item With $m=(0,1)$, $\Sigma=\operatorname{diag}(1,0)$, and
+$\beta=1$, the raw objective is $1+|1-2t|$.  It has a kink minimum of
+$1$ at $t=1/2$, so root regret is $1$.  The optimal contrast is $(0,1)$,
+whose covariance seminorm is zero.  Here an explicit primal maximizer
+can be checked directly: the ellipsoid is the segment
+$\{(s,1):-1\le s\le1\}$, and regret is $1-|s|$, maximized at $s=0$.
+This calculation uses the problem itself, not a division by zero in
+the smooth support gradient.
+\item With $m=(1/4,0)$, $\Sigma=\operatorname{diag}(0,1)$, and
+$\beta=1$, one has $a=b=0$ and the raw objective is
+$1+1/4-t/2$.  Its minimum and the exact regret are $3/4$ at $t=1$.
+This is the zero-edge-variance affine branch, distinct from the preceding
+nonzero-$a$ kink branch.
+\end{enumerate}
+
+\subsection{Exact executed checks, provenance, and scope}
+The implementation \path{program_A_geometry_checks_V3.py} uses
+\texttt{Fraction} coefficients and stores values as
+\texttt{rational + sqrt(radicand)}.  It uses V2's exact polygon and
+halfplane primitives, but imports no production \texttt{dagcert} code.
+It writes \path{program_A_geometry_checks_V3.json}.  With seed $20261128$,
+all checks passed:
+\begin{itemize}
+\item 10,816 pairs of quadratic-surd values were compared.  Unequal
+comparisons were independently checked using disjoint rational
+square-root intervals constructed with integer square roots; exact
+perfect-square equality identities were also checked.
+\item 1,800 rational edge instances passed independent convex KKT
+conditions, edge-reversal equality, and comparison against 17 rational
+grid points on each edge.  The cases included 485 zero-edge-variance
+instances, 343 additional zero-radius instances, 387 kink instances,
+and 585 positive-transverse-variance instances.  Returned optima included
+116 smooth stationary points and 55 kinks.
+\item 100 random polygon pairs agreed exactly with V2's centered
+Euclidean formula.  Another 100 zero-radius comparisons agreed with
+direct deterministic support-value differences.
+\item For 100 rank-one covariance instances, an independent reference
+maximized the piecewise-linear regret directly on the one-dimensional
+parameter segment.  It evaluated the two endpoints and every rational
+intersection of feature-value lines.  All exact values agreed with
+the conic edge algorithm, including singular cases.
+\item Twelve noncentered partial-discovery runs were monitored through
+completion, covering 180 query stages.  At every stage the exact lower
+and upper bounds enclosed the true regret and were monotone in the
+proved directions.  Both bounds agreed with true regret at completion.
+\item The four examples above produced exactly
+$\sqrt{3/4}$, $0$, $1$, and $-1/4+\sqrt1=3/4$.
+\end{itemize}
+The proofs are uniform; these finite exact checks verify the associated
+implementation and cannot substitute for the proofs.
+
+The retained V2 file had SHA-256
+\begin{center}\small
+\texttt{b7913677d117ac2c68a699a65489fe985090ad82dfb254ec9fdf629c871d09a7}.
+\end{center}
+V1 and V2 were not edited.  The append utility created the cumulative V3
+by inserting this new section before the preserved final document-ending
+line of V2; all preceding V2 bytes were retained.
+
+The principal new result is therefore an exact noncentered planar
+ellipsoidal certificate with finite face and edge work, including all
+singular and zero-radius branches.  Its statistical interpretation is
+still conditional on the supplied ellipsoid being a valid uncertainty
+set: exact geometry does not establish posterior calibration or a
+confidence-sequence guarantee.  Rational outward approximations to a
+statistical ellipsoid require their own verified containment argument.
+The feature geometry here is genuinely planar.  V2's centered rank-two
+projection does not automatically handle an arbitrary mean vector
+outside the uncertainty span, because that projection can discard the
+linear mean contrast.  Higher-dimensional boundary minimization,
+approximate support oracles, and bit-optimal implementation remain
+separate targets; none is asserted by this iteration.
+
+
+% Appended iteration V4; all prior text preserved.
+\clearpage
+\section{Iteration V4 (28 November 2026): the mean-preserving quotient and finite-face oracles}
+\label{sec:A-v4}
+V3 identified an obstruction to projecting only onto the covariance
+range: a noncentered ellipsoid can have a mean contrast outside that
+range.  This iteration resolves the exact linear reduction, proves its
+minimal dimension in a universal sense, and moves beyond planar hulls.
+It gives a finite-polytope support reconstruction theorem charged by both
+vertices and facets, a separate approximate-oracle theorem, and finite
+primal--dual certificate contracts.  These are geometric and computational
+results, not new statistical calibration or observation-complexity claims.
+The V1--V3 text is retained unchanged.
+
+\subsection{An exact rational lift that retains the mean}
+Let the original features lie in $\R^D$.  Fix
+$m\in\R^D$, $\Sigma\succeq0$, $\beta\ge0$, and write
+\[
+ F(g)=m^\top g+\beta\sqrt{g^\top\Sigma g},\qquad
+ r=\operatorname{rank}(\Sigma).
+\]
+The uncertainty set is $C=m+\beta L\mathbb B_2$, with
+$LL^\top=\Sigma$, as before.
+The analytical statements allow real data unless stated otherwise.
+For computation in the original feature model, the rational-arithmetic
+specialization additionally assumes rational $m,\Sigma,\beta$, feature
+coordinates, and certified oracle bounds.  Rationality of $\Sigma$ alone
+does not make the mean coordinate of the lift rational.
+
+\begin{lemma}[Rational covariance factorization]\label{lem:A-v4-factor}
+Suppose $\Sigma$ is rational and $r>0$.  Choose a rational matrix
+$B\in\R^{D\times r}$ whose columns are a basis of
+$\operatorname{range}(\Sigma)$, and define
+\[
+ S=(B^\top B)^{-1}B^\top\Sigma B(B^\top B)^{-1}.
+\]
+Then $S$ is rational positive definite and $\Sigma=BSB^\top$.
+Consequently the lift
+\[
+ T\phi=(B^\top\phi,\ m^\top\phi)
+\]
+retains the conic contrast exactly:
+\begin{equation}\label{eq:A-v4-lift}
+ F(g)=\widetilde F(Tg),\qquad
+ \widetilde F(x,t)=t+\beta\sqrt{x^\top Sx}.
+\end{equation}
+If $m=B\alpha$, the last coordinate is redundant and one can instead
+use $T\phi=B^\top\phi$ and
+$\widetilde F(x)=\alpha^\top x+\beta\sqrt{x^\top Sx}$.
+\end{lemma}
+\begin{proof}
+Put $\Pi=B(B^\top B)^{-1}B^\top$, the orthogonal projection onto the
+column space of $B$.  Symmetry of $\Sigma$ and its range imply
+$\Pi\Sigma\Pi=\Sigma$, which gives $BSB^\top=\Sigma$.
+For $z\ne0$, let $w=B(B^\top B)^{-1}z$.  Then $w\ne0$ lies in
+$\operatorname{range}(\Sigma)$ and $z^\top Sz=w^\top\Sigma w>0$.
+The strict inequality follows because for a symmetric positive
+semidefinite matrix, a zero quadratic form implies membership in its
+kernel, and its range is orthogonal to that kernel.  Hence $S\succ0$.
+All matrix operations are rational.  Substituting $\Sigma=BSB^\top$
+proves~\eqref{eq:A-v4-lift}; if $m=B\alpha$, its mean term is already
+$\alpha^\top B^\top g$.
+\end{proof}
+
+\begin{theorem}[Minimal universal linear decision dimension]
+\label{thm:A-v4-minimal}
+If $\beta>0$, the conic contrast and all common-environment root
+certificates can be represented in
+\[
+ k=\dim\bigl(\operatorname{range}(\Sigma)+\operatorname{span}\{m\}\bigr)
+ \le r+1
+\]
+linear feature coordinates.  For $r>0$ the preceding lift, with a
+redundant mean coordinate removed, achieves this dimension.  For
+$r=0$, only the mean coordinate is needed, or no coordinate if $m=0$.
+
+This dimension is minimal among linear feature maps from which the
+certificates of \emph{all} two-feature commitments can be recovered.
+If $\beta=0$, the correct minimal dimension is instead
+$\operatorname{rank}(m^\top)$, namely one for $m\ne0$ and zero for
+$m=0$; covariance coordinates are then irrelevant.
+
+More generally, if all feature differences lie in a linear subspace
+$\mathcal D\subseteq\R^D$, the sufficient dimension for $\beta>0$ is
+\begin{equation}\label{eq:A-v4-restricted-rank}
+ k_{\mathcal D}
+ =\dim\mathcal D-\dim(\mathcal D\cap\ker\Sigma\cap m^\perp).
+\end{equation}
+It is minimal for preserving all two-feature commitments whose contrasts
+range over $\mathcal D$.  At $\beta=0$, replace the intersection in
+\eqref{eq:A-v4-restricted-rank} by $\mathcal D\cap m^\perp$.
+\end{theorem}
+\begin{proof}
+The kernel of the lift for $\beta>0$ is exactly
+$\ker\Sigma\cap m^\perp$, since $B^\top g=0$ is equivalent to
+$g\in\ker\Sigma$.  Its rank is therefore $k$, and
+Lemma~\ref{lem:A-v4-factor} gives exact factorization of $F$ through
+that map.  Linear maps commute with convex combinations, so minimizing
+$F(q-p)$ over retained hulls and maximizing the resulting clipped values
+over global hulls commutes with this representation.  The minimax
+formula from V1 or V3 then preserves root regret.  A common affine
+feature offset cancels in every contrast, so restricting the map to
+$\mathcal D$ gives~\eqref{eq:A-v4-restricted-rank} by rank--nullity.
+
+For necessity, let a linear map $U$ suffice to recover every such
+certificate solely from the mapped feature sets.  If $Ug=0$, the
+commitment $A=\{0\}$ in $P=\conv\{0,g\}$ has the same mapped sets as
+the universally optimal one-point problem.  Its root regret must
+therefore be zero, which says $[F(g)]_+=0$.  Applying the same argument
+to the separate contrast $-g$ gives $[F(-g)]_+=0$.  Thus
+$F(g)\le0$ and $F(-g)\le0$, but
+\[
+ F(g)+F(-g)=2\beta\sqrt{g^\top\Sigma g}\ge0.
+\]
+For $\beta>0$, both inequalities force $g^\top\Sigma g=0$ and
+$m^\top g=0$.  Therefore
+$\ker U\subseteq\ker\Sigma\cap m^\perp$, and rank--nullity forces
+$\operatorname{rank}(U)\ge k$.  Restricting the same argument to
+$g\in\mathcal D$ proves the relative lower bound.  A one-sided
+zero-regret direction alone would not imply this kernel condition;
+the use of both $g$ and $-g$ is essential.
+
+When $\beta=0$, $F(g)=m^\top g$.  The identical argument forces only
+$m^\top g=0$ on $\ker U$, and the scalar mean map attains the resulting
+rank bound.  This proves all zero-radius cases.
+\end{proof}
+
+This is a universal \emph{linear geometric} dimension, not a statistical
+sample complexity or an irreducibility statement for one fixed finite
+list of features.  A particular decision can admit additional dominance
+pruning, and an injective encoding of a fixed finite list with a lookup
+table is outside the universal linear-contrast claim.
+
+\begin{counterexample}[Covariance rank alone loses decisions]
+Take $\Sigma=\operatorname{diag}(1,0)$, $m=(0,1)$, $\beta=1$,
+$A=\{(0,0)\}$, and $P=\conv\{(0,0),(0,1)\}$.
+Projection onto the covariance range sends both sets to the same point,
+but the true root regret is $1$.  With the second feature replaced by
+$(0,0)$, the projected data are identical and true regret is $0$.
+Here $r=1$ but $k=2$ is necessary.  If the radius is changed to zero,
+the first coordinate becomes irrelevant and only the mean coordinate
+is needed, as the theorem states.
+\end{counterexample}
+
+Under the rational computational specialization, with a rational basis
+of $\mathcal D$, redundant
+lift coordinates can be removed by rational Gaussian elimination.
+One can choose coordinates on the image $T\mathcal D$, reconstruct the
+full lifted contrast from them, and substitute that reconstruction into
+$\widetilde F$.  This preserves both the linear mean and the quadratic
+form exactly; no matrix square roots need to be evaluated numerically.
+The same construction works for known-MDP expected features when those
+features and transitions have exact rational representations.
+
+\begin{lemma}[Support access after the lift]
+For a linear lift $T$, $h_{TP}(n)=h_P(T^\top n)$.
+An arbitrary original extreme maximizer need not project to an extreme
+point of $TP$.  A lexicographic maximizer of
+$(n^\top T\phi,(T\phi)_1,\ldots,(T\phi)_k)$ does return an extreme
+lifted feature.  Its tie-resolution work is part of the oracle cost.
+\end{lemma}
+\begin{proof}
+The support identity follows by substitution.  If a selected lifted
+point were a nontrivial convex combination of two distinct lifted
+points, maximality of the first coordinate would force both into the
+same exposed maximizing face.  Successive maximality of each lifted
+coordinate then forces both points to agree in every coordinate,
+contradicting their distinctness.  This proves the extreme-point
+contract; it does not assert that a scalar optimizer automatically
+implements the required lexicographic tie resolution.
+\end{proof}
+
+\subsection{Exact support reconstruction in the effective dimension}
+Let $Q\subset\R^k$ be a nonempty finite polytope in the reduced feature
+coordinates.  A strong support oracle returns an actual extreme point
+maximizing $n^\top q$ for each nonzero requested direction $n$.
+It may choose arbitrary extreme maximizers at ties.  The polytope can
+have affine dimension $d<k$.  Denote its numbers of vertices and facets
+in its affine hull by $M$ and $F_Q$; a point has $F_Q=0$.
+
+\begin{lemma}[Charged affine-hull discovery]\label{lem:A-v4-bootstrap}
+For $k\ge1$, at most $1+k(k+1)$ strong support calls suffice either to
+identify a point polytope or to determine its exact affine hull and
+obtain $d+1$ affinely independent true vertices in it.
+For rational replies the affine coordinates and all query directions
+can be computed rationally.  If $k=0$, no support call is needed.
+\end{lemma}
+\begin{proof}
+Query $e_1$ once and call its reply $q_0$.
+Keep affinely independent replies whose differences span a subspace
+$W$ of dimension $j$.  If $j<k$, choose a basis
+$n_1,\ldots,n_{k-j}$ of $W^\perp$.
+For each basis vector query its two signs, stopping this scan as soon
+as a reply $q$ has $n_i^\top(q-q_0)\ne0$.
+Such a reply lies outside $q_0+W$; add it, increasing $j$ by one, and
+repeat with the new orthogonal complement.
+If every signed support value equals $n_i^\top q_0$, then every point
+of $Q$ has zero difference along every basis normal.  Consequently
+$Q\subseteq q_0+W$, so this is its exact affine hull.
+If $j=k$, the affine hull is already known.
+
+Each rank level uses at most $2(k-j)$ calls.  There is at most one
+such scan for each $j=0,\ldots,k-1$, including the final unsuccessful
+scan when $d<k$.  Adding the initial call gives
+$1+2\sum_{i=1}^k i=1+k(k+1)$.
+The stored replies are true vertices and their differences independent.
+Rational nullspaces give rational normals.  Given a rational basis
+matrix for $W$, its Gram inverse gives rational affine coordinates;
+a support direction in those coordinates is pulled back by the
+transpose of that coordinate map.  This affine bijection preserves
+vertices and support maximizers.
+\end{proof}
+
+Work henceforth in that $d$-dimensional affine hull.  The case $d=0$
+is finished.  For $d\ge1$, initialize the inner hull $K$ with the
+discovered simplex.  Compute its facets, writing each oriented supporting
+halfspace as $n^\top x\le h_K(n)$.  Maintain a set of certified
+\emph{supporting hyperplanes}, not lists of vertices making up faces.
+For each current facet whose supporting hyperplane is not certified,
+query its outward normal.
+If the reply $q$ has $n^\top q=h_K(n)$, certify that hyperplane.
+If $n^\top q>h_K(n)$, add this new vertex and recompute the inner hull.
+In the equality case it is unnecessary to add the reply.  Stop when
+every current facet hyperplane is certified.
+
+\begin{lemma}[Finite facets and their halfspaces]\label{lem:A-v4-facets}
+A full-dimensional finite polytope in $\R^d$ equals the intersection
+of its facet supporting halfspaces.  Each facet contains $d$ affinely
+independent vertices.  Thus, from $n$ known vertices, all facets can be
+enumerated by checking $d$-point subsets, orienting their spanning
+hyperplanes, and retaining those with every point on one side.
+There are at most $\binom nd$ distinct facets.
+\end{lemma}
+\begin{proof}
+Choose an interior point $c$ of the polytope $K$ and consider
+\[
+ K^\circ_c=\{y:y^\top(v-c)\le1\text{ for every vertex }v\}.
+\]
+This set is bounded because $K$ contains a ball about $c$, and it
+contains a neighborhood of zero because $K$ is bounded.
+If $x\notin K$, strict separation and scaling give some
+$y\in K^\circ_c$ with $y^\top(x-c)>1$.
+Maximize this linear functional on the compact set $K^\circ_c$, then
+successively maximize coordinates within its maximizing face.  The
+resulting point is extreme and still has value greater than one.
+At an extreme point the active vectors $v-c$ span $\R^d$: otherwise
+one could perturb the point slightly in both signs along their common
+nullspace, preserving active equalities and all finitely many strict
+inequalities, contradicting extremality.
+Choose $d$ independent active vectors.  Their vertices are affinely
+independent and lie in one supporting hyperplane of $K$, giving a
+facet inequality violated by $x$.
+Thus facet halfspaces exclude every exterior point and contain $K$.
+The same argument, or the dimension of a facet's affine hull, shows
+each facet contains $d$ affinely independent vertices.  Conversely,
+a supporting hyperplane through $d$ affinely independent known vertices
+has a face of dimension $d-1$ and is a facet.  Enumeration therefore
+finds exactly all facets, with duplicates removed; each facet has at
+least one spanning $d$-point subset, proving the count.
+\end{proof}
+
+\begin{theorem}[Exact vertex-and-facet support-query bound]
+\label{thm:A-v4-reconstruct}
+The facet-normal algorithm reconstructs $Q$ exactly.  If affine-hull
+discovery used $b$ calls and produced $m_0=d+1$ vertices with $d\ge1$,
+the total support-call count is exactly
+\[
+ b+(M-m_0)+F_Q
+ \le 1+k(k+1)+M+F_Q.
+\]
+Previously certified supporting hyperplanes remain valid current
+facets even when a nonsimplicial coplanar face gains more vertices.
+For rational input, proportional facet equations can be given unique
+oriented keys by clearing denominators and dividing integer
+coefficients by their positive greatest common divisor.
+\end{theorem}
+\begin{proof}
+All stored vertices are true extreme points of $Q$.  None can become
+a nonvertex of a later inner hull, since that would express it as a
+convex combination of other points of $Q$.
+For an equality query, the queried hyperplane supports $Q$ and contains
+the $d$ affinely independent vertices of a current facet.  Its exposed
+face in $Q$ therefore has dimension at least $d-1$ and at most $d-1$,
+so it is a true facet hyperplane of $Q$.
+All later inner hulls remain in this halfspace and retain those $d$
+independent coplanar points.  Hence the hyperplane remains one of
+their facets, although its face may expand within that plane.
+Keeping certificates by the normalized hyperplane, rather than by
+the face's current vertex list, prevents duplicate certifications.
+
+A strict reply lies outside the current hull and supplies a new true
+vertex.  There are at most $M-m_0$ such events.  Every equality event
+certifies a distinct true facet hyperplane permanently, so there are
+at most $F_Q$ of them.  This proves finite termination.
+At termination every facet halfspace of the inner hull contains $Q$.
+Lemma~\ref{lem:A-v4-facets} implies $Q$ lies in that inner hull; the
+reverse inclusion has held throughout.  Thus the hull is exactly $Q$.
+All $M$ vertices must have been discovered and all $F_Q$ final facet
+hyperplanes certified, yielding the exact count.
+Normalization by a positive scalar preserves the halfspace orientation
+and makes equal rational hyperplanes recognizable.
+\end{proof}
+
+For fixed $d$, the direct enumeration in
+Lemma~\ref{lem:A-v4-facets} costs
+$O(n^{d+1}\operatorname{poly}(d))$ rational operations on an $n$-vertex
+inner hull: there are $\binom nd$ candidates and each is tested against
+$n$ vertices.  Recomputing only after discoveries gives the conservative
+total bound $O(M^{d+2}\operatorname{poly}(d))$.
+Between discoveries one scans the current list of uncertified facets
+without recomputing it.  Oracle work remains the separate sum of the
+actual call costs, for example $O(N)$ per scan of $N$ explicit features
+or a graph optimization cost per call.  Facet counts can be large as
+dimension increases.  Thus the theorem is output-sensitive in vertices
+\emph{and facets}, and yields a polynomial arithmetic bound only when
+the effective dimension is fixed.  It is not a free oracle for a large
+implicit DAG and does not depend only on faces relevant to one decision.
+
+\subsection{Approximate extreme-support oracles: a different guarantee}
+Approximate facet validation does not have the preceding permanence
+property: a slightly slack hyperplane need not be a true facet of $Q$.
+The next algorithm therefore restarts its facet checks after every new
+vertex, and its larger call bound is stated explicitly.
+
+Assume a full-dimensional initial hull $K_0\subseteq Q\subset\R^d$
+contains $m_0\ge d+1$ true vertices.  This can be obtained using the
+charged exact affine initialization above.  Fix a rational interior
+point $c$ of $K_0$, such as its simplex centroid, and a relative target
+$\rho\ge0$.  An approximate extreme-support oracle, called with
+direction $n$ and accuracy $\eta\ge0$, returns an actual extreme point
+$q\in Q$ and a verified scalar $u$ satisfying
+\begin{equation}\label{eq:A-v4-approx-contract}
+ h_Q(n)\le u,\qquad 0\le u-n^\top q\le\eta.
+\end{equation}
+Feasibility, extremality, and the upper support bound are all part of
+the contract.  A generic numerical feasible point is not enough for
+the termination count below.
+
+At a stage with current hull $K$, for each facet $n^\top x\le h_K(n)$
+put $s=h_K(n)-n^\top c>0$ and request accuracy $\eta=\rho s$.
+If $u-h_K(n)\le\eta$, accept this facet for the current stage.
+Otherwise add the reply $q$, recompute $K$, and restart the stage.
+Stop when every facet of one stage has been accepted.
+
+\begin{theorem}[Finite approximate reconstruction with an explicit envelope]
+\label{thm:A-v4-approx}
+Under~\eqref{eq:A-v4-approx-contract}, the algorithm terminates with
+\begin{equation}\label{eq:A-v4-homothetic}
+ K\subseteq Q\subseteq c+(1+\rho)(K-c).
+\end{equation}
+If $Q$ has $M$ vertices, it makes at most
+\[
+ (M-m_0+1)\binom Md
+\]
+approximate support calls, in addition to initial-hull construction.
+For $R_K=\max_{v\in\operatorname{vert}(K)}\norm{v-c}_2$, the one-sided
+Euclidean approximation error is at most $\rho R_K$.
+All accepted facet comparisons and the outer homothetic polytope are
+rational when the inputs and oracle bounds are rational.
+\end{theorem}
+\begin{proof}
+If a facet fails, $u-h_K(n)>\eta$ and
+$n^\top q\ge u-\eta>h_K(n)$ by the oracle contract.  Thus $q$ is a
+new vertex outside the current hull.  At most $M-m_0$ failures occur,
+giving at most $M-m_0+1$ stages.  Each stage checks at most
+$\binom Md$ facets by Lemma~\ref{lem:A-v4-facets}, proving the count.
+For a successful stage, every point $x\in Q$ obeys
+\[
+ n^\top(x-c)\le u-n^\top c
+ \le(1+\rho)(h_K(n)-n^\top c)
+\]
+for each facet.  Dividing by $1+\rho$ and using the facet representation
+shows $c+(x-c)/(1+\rho)\in K$.  This is exactly the outer inclusion
+in~\eqref{eq:A-v4-homothetic}; the inner inclusion follows from feasibility
+of every stored vertex.
+Writing $x=c+(1+\rho)(y-c)$ with $y\in K$ gives
+$\norm{x-y}_2=\rho\norm{y-c}_2\le\rho R_K$.
+Finally, $c$ stays interior because $K_0\subseteq K$; thus all slacks
+$s$ are strictly positive and are rational for rational facet data.
+The displayed comparisons and homothety require rational operations only.
+\end{proof}
+
+The initial exact calls cannot simply be replaced by finite-precision
+affine-rank guesses: a very thin full-dimensional polytope can resemble
+a lower-dimensional one under approximate support data.  The theorem
+requires its stated full-dimensional initial hull.  At $\rho=0$ the
+oracle contract becomes exact and the larger bound remains valid, though
+the permanent-facet algorithm gives the sharper result.
+
+\begin{counterexample}[Feasible approximate replies need not give finite vertex charging]
+\label{ex:A-v4-interior-replies}
+Let $Q=[-1,1]^2$ and initialize
+\[
+ K_0=\conv\{(-1,-1),(1,-1),(-1,1)\},\qquad
+ c=(-1/3,-1/3),\qquad\rho=4.
+\]
+The three initial points are true vertices.  Nevertheless, if the
+oracle is permitted to return arbitrary feasible points instead of
+extreme points, there are valid replies satisfying the numerical
+contract~\eqref{eq:A-v4-approx-contract} for which the restart algorithm
+never terminates.
+\end{counterexample}
+\begin{proof}
+The triangle inequalities are $x_1\ge-1$, $x_2\ge-1$,
+$x_1+x_2\le0$.  Dilation by factor $4$ about $c$ changes them to
+$x_1\ge-3$, $x_2\ge-3$, $x_1+x_2\le2$, so
+$Q\subseteq c+4(K_0-c)$.
+For every later inner hull $K\supseteq K_0$ and every facet normal,
+with $s=h_K(n)-n^\top c>0$, this implies
+$h_Q(n)-h_K(n)\le3s$.
+
+Keep the missing vertex $(1,1)$ undiscovered.  Whenever a current facet
+has $h_Q(n)>h_K(n)$, choose a rational feasible nonextreme point $q$
+strictly beyond that facet, for instance a strict convex combination
+of a facet point and a maximizing true vertex.  Such a choice can avoid
+all true vertices.  Return
+$u=n^\top q+4s$.  Because $h_Q(n)-n^\top q<3s$, this is a valid upper
+support bound and $u-n^\top q=4s=\eta$.
+Yet $u-h_K(n)>\eta$, so the algorithm must restart with this new point.
+At facets with $h_Q(n)=h_K(n)$, return an already known initial vertex
+on the corresponding square side and the exact support value; this
+passes.  Each of the four square sides contains such an initial vertex.
+
+A finite convex hull of points of $Q$ that omits the extreme vertex
+$(1,1)$ cannot equal $Q$.  By the facet representation, some current
+facet therefore always has strict support gap, causing another failure.
+All returned nonextreme points are feasible and their accuracy bounds
+are valid, but there are infinitely many possible such points.  The
+finite-$M$ progress charge is consequently unavailable, and the described
+valid replies make the algorithm run forever.
+\end{proof}
+
+\subsection{Finite-face conic witnesses with verified oracle errors}
+Hull reconstruction alone does not solve a general high-dimensional
+conic minimization.  The following certificate contract states exactly
+what finite optimization outputs suffice, including support-oracle
+errors.  Work either in the original feature space or in the exact
+lift of Lemma~\ref{lem:A-v4-factor}; both preserve $F$.
+
+Suppose the global hull vertices are $q_1,\ldots,q_M$ and the retained
+set is $A$.  For each $i$, supply a feasible retained feature
+$p_i\in A$ (a convex combination of known retained features is enough),
+a feasible parameter $\theta_i\in C$, and a verified support upper
+bound $a_i\ge h_A(\theta_i)$.  Define
+\[
+ U_i=F(q_i-p_i),\qquad L_i=q_i^\top\theta_i-a_i,
+ \qquad U=[\max_iU_i]_+,\quad L=[\max_iL_i]_+.
+\]
+
+\begin{theorem}[Finite paired witness interval]\label{thm:A-v4-witness}
+These quantities obey
+\begin{equation}\label{eq:A-v4-witness-gap}
+ L\le R_C(a)\le U,\qquad
+ 0\le U-L\le\max_i(U_i-L_i).
+\end{equation}
+Thus verified component gaps at most $\zeta$ give a root-regret interval
+of width at most $\zeta$, without an extra factor of $M$.
+If the retained oracle supplies
+$h_A(\theta_i)\le a_i\le h_A(\theta_i)+\xi_i$, its support error
+increases the component gap by at most $\xi_i$ relative to the exact
+support value.  Feasible primal mixtures alone provide only the upper
+half of this contract.
+\end{theorem}
+\begin{proof}
+For every $i$, minimax duality gives
+$H_A(q_i)=\max_{\theta\in C}\{q_i^\top\theta-h_A(\theta)\}
+=\min_{p\in A}F(q_i-p)$.
+The feasible parameter and support upper bound imply
+$L_i\le H_A(q_i)$, while the feasible retained feature implies
+$H_A(q_i)\le U_i$.  Maximizing and taking positive parts gives the
+interval, since actual global vertices are being used.
+If $\zeta=\max_i(U_i-L_i)$, then
+$\max_iU_i\le\max_iL_i+\zeta$.  Positive part is nondecreasing and
+one-Lipschitz, proving the interval-width bound.  Replacing an exact
+support by $a_i$ reduces its lower value by
+$a_i-h_A(\theta_i)\in[0,\xi_i]$, proving the last assertion.
+\end{proof}
+
+In this rational specialization, feasibility of $\theta_i$ can be checked
+without a rational
+matrix square root.  In the factorization $\Sigma=BSB^\top$, write
+$\theta_i=m+Bv_i$ and verify the rational inequality
+$v_i^\top S^{-1}v_i\le\beta^2$.
+Because $B$ has full column rank and $S\succ0$, this parameterizes
+exactly the ellipsoid; when $r=0$ the only parameter is $m$.
+With rational $m,\Sigma,\beta$, mixtures, and features, each $U_i$ is
+again a rational
+plus one nonnegative square root, regardless of dimension, so V3's
+comparison lemma applies directly.  It does not require the planar
+edge minimization theorem.  This supplies an exact certificate checker
+when optimization proposes rational feasible outputs.
+
+\begin{corollary}[Using the approximate reconstruction envelope]
+\label{cor:A-v4-partial}
+Let $P^-\subseteq P\subseteq P^+$ be sound finite-polytope bounds, with
+$P^+=c+(1+\rho)(K-c)$ permitted by
+Theorem~\ref{thm:A-v4-approx}.  For each vertex $q_i^+$ of $P^+$ choose
+a feasible retained $p_i\in A$.  Then
+\[
+ R_C(a)\le\left[\max_iF(q_i^+-p_i)\right]_+.
+\]
+Independently, any feasible global features $q_j^-\in P$, feasible
+$\theta_j\in C$, and verified retained support bounds
+$a_j\ge h_A(\theta_j)$ give
+\[
+ \left[\max_j\{(q_j^-)^\top\theta_j-a_j\}\right]_+\le R_C(a).
+\]
+Outer vertices need not be actual attainable features and must not be
+used as the feasible global points in this lower bound.
+\end{corollary}
+\begin{proof}
+For any $\theta\in C$, maximizing over $P\subseteq P^+$ reduces to
+vertices of $P^+$, and
+$(q_i^+)^\top\theta-h_A(\theta)
+\le(q_i^+-p_i)^\top\theta\le F(q_i^+-p_i)$.
+This proves the upper bound.  Each lower candidate is at most
+$h_P(\theta_j)-h_A(\theta_j)$ by global feasibility and the support
+upper bound, proving the lower bound.  Taking positive parts is valid
+because true root regret is nonnegative.
+\end{proof}
+
+For an explicit scalar error interpretation, suppose inner hulls
+$K_P\subseteq P$ and $K_A\subseteq A$ have certified directed Euclidean
+errors at most $\delta_P$ and $\delta_A$, and arrange
+$K_A\subseteq K_P$ by including known retained features in the global
+inner hull.  Let $\widehat R$ be their exact robust regret and let
+$B_C\ge\max_{\theta\in C}\norm\theta_2$ be a verified bound.  Then
+\begin{equation}\label{eq:A-v4-error-budget}
+ \max\{0,\widehat R-B_C\delta_A\}
+ \le R_C(a)\le\widehat R+B_C\delta_P.
+\end{equation}
+Indeed, support errors satisfy
+$0\le h_P-h_{K_P}\le B_C\delta_P$ and
+$0\le h_A-h_{K_A}\le B_C\delta_A$ pointwise on $C$; subtract and
+maximize.  The approximate hull theorem supplies
+$\delta_P\le\rho_PR_{K_P}$ and
+$\delta_A\le\rho_AR_{K_A}$.  Adding new retained points to $K_P$
+requires recomputing any facet certificates claimed for that enlarged
+hull; the static inclusions, not an obsolete facet list, justify the
+bound.  The direct finite-face witness bound can be sharper than this
+global Lipschitz error budget.
+
+\subsection{Exact executed checks and the research boundary}
+The independent script \path{program_A_geometry_checks_V4.py} uses
+exact rational Gaussian elimination, facet predicates, support replies,
+and V3's exact quadratic-surd comparison routine.  It imports no
+production \texttt{dagcert} implementation and writes
+\path{program_A_geometry_checks_V4.json}.  The checks passed:
+\begin{itemize}
+\item A rational rank-two covariance in ambient dimension four, with
+an independent mean direction, was factored as $BSB^\top$.  Five hundred
+rational contrasts preserved both their mean term and quadratic form
+exactly under the three-dimensional lift.  Restricting the attainable
+difference space reduced the tested rank to two; setting $\beta=0$
+reduced the required rank to the one mean coordinate.
+\item Thirty-two finite-polytope reconstructions covered dimensions
+zero through four, including lower-dimensional sets embedded in
+three dimensions and nonsimplicial cube facets.  Every input point
+satisfied the final facet inequalities, every stored point was a true
+vertex, and the exact call identity was checked.  The three-dimensional
+cube used five affine-initialization calls and fifteen total calls for
+eight vertices and six facets.  A four-dimensional seven-vertex
+moment-curve polytope used seven initialization calls and twenty-three
+total calls for fourteen facets.
+\item Twelve approximate extreme-oracle runs on a cube, simplex, and
+moment-curve polytope used $\rho\in\{0,1/4,1,4\}$.  Each obeyed the
+proved call bound and exact relative facet inequalities.  At $\rho=4$,
+the cube stopped after ten approximate calls with only five of its
+eight vertices stored; its largest actual relative facet gap was
+$4/3$, below the requested $4$.
+\item With $\Sigma=\operatorname{diag}(1,1,0)$ and $m=(0,0,1)$,
+the cube has an essential mean coordinate outside covariance range.
+Retaining its top face admits a zero-regret finite-face certificate:
+each lower vertex is paired with the top vertex having the same first
+two coordinates.  Retaining only the origin instead gives the exact
+primal upper bound $1+\sqrt2$ and a feasible rational-parameter lower
+bound $12/5$, using $\theta=(3/5,4/5,1)$.  Both bounds were checked
+exactly, and the upper bound certifies tolerance $5/2$.
+\end{itemize}
+These finite exact checks test the implementations; the uniform claims
+are supplied by the proofs above.
+
+The finalized V3 file had SHA-256
+\begin{center}\small
+\texttt{5b0592f57d6345ea9b2c713ae68ef55cdd8017acde5fd72d22ac041214244857}.
+\end{center}
+V1--V3 were not modified.  The cumulative V4 is created by the append
+utility, preserving every preceding V3 byte before its standalone final
+document-ending line and preserving that ending after this new section.
+
+This iteration resolves the arbitrary-mean dimension reduction and
+provides exact finite-face support discovery in fixed effective dimension,
+with a separate, weaker approximate-oracle complexity theorem.
+Its limitations are explicit: strong or approximate \emph{extreme-point}
+access is assumed for vertex charging; support optimization and rational
+bit costs are charged rather than hidden; facets as well as vertices
+enter the exact bound; and a feasible finite-face certificate is not an
+algorithmic proof of rapid conic optimization or near-optimal acquisition.
+Statistical validity still requires the confidence-set event stated in
+V1.  Practical approximate oracles without extreme-point guarantees,
+sharper relevant-face complexity, and joint discovery--measurement
+optimality remain open targets.
+
+\end{document}

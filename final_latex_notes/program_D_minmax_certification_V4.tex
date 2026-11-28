@@ -1,0 +1,2367 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\R}{\mathbb R}
+\newcommand{\W}{\mathcal W}
+\newcommand{\HH}{\mathcal H}
+\newcommand{\A}{\mathcal A}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\mn}{\operatorname{Min}}
+\newcommand{\pos}[1]{\left[#1\right]_+}
+\title{Program D, Version 1:\\Exact Joint Certification on MIN--MAX DAGs\\and Its Computational Boundary}
+\author{Research notes for the \texttt{dag-cert} theory-expansion program}
+\date{28 November 2026}
+\begin{document}
+\maketitle
+
+\section*{Context, provenance, and status}
+These are the first separate notes for Program D of the supplied six-program
+research proposal. The task is to extend the manuscript's common-environment
+root certificate beyond all-MAX search. We study deterministic finite
+perfect-information MIN--MAX DAGs with uncertain terminal values. The note
+proves a winning--blocking representation, exact cancellation and conic
+duality, a joint sparsity bound, a computational hardness reduction, and a
+tractable regime when the feature dimension is fixed. The numerical checks
+are independent diagnostics; they are not proofs.
+
+The manuscript baseline is
+\href{https://github.com/AI-MathPhys/dag-cert/tree/c9b11c0674b467cdda32a23ef57d558551675095}{\texttt{dag-cert}, commit \texttt{c9b11c0}}
+(remote \texttt{main} checked on the date above). In the local checkout,
+\texttt{manuscript/joint\_cert\_manuscript.tex}, Appendix N, the proposition
+labelled \texttt{prop:growing-scope} explains why ordinary terminal-support
+cancellation fails at a MIN node. The attached manuscript has the same
+mathematical text; its only identified source difference is a figure's
+\texttt{.pdf}/\texttt{.png} extension. The separate supplied proposal contains
+the candidate identities studied here. We establish their hypotheses and
+proofs rather than treating the proposal as an established result.
+
+Lattice identities, hypergraph blockers, convex minimax duality, and sparse
+linear representations are classical mathematical tools. Fixed-confidence
+structured identification in minimax games is already studied by Huang
+et al.~\cite{huang}. No claim of literature-wide novelty is made for the
+results below. The hardness result rules out the proposal's unrestricted
+polynomial-time exact separation-oracle ambition unless \(\mathrm P=\mathrm{NP}\);
+it does not rule out useful restricted models, approximate upper bounds, or
+good empirical performance.
+
+\paragraph{Version convention.}
+This file is the standalone first iteration, ending in \texttt{\_V1.tex}.
+Future iterations must retain its body and append dated new sections before
+the final \verb|\end{document}| in a new \texttt{\_V2.tex}, and similarly
+thereafter. Later corrections should be explicit appended corrections,
+not silent alterations to this first record.
+
+\section{Model and winning families}
+Let \(G=(N,E)\) be a finite directed acyclic graph. Every nonterminal has a
+nonempty set of children and is labelled MAX or MIN. Terminals are indexed
+by a finite set \(Z\). Terminal sharing means literal identity of the
+terminal, including its payoff. At a payoff vector \(\mu\in\R^Z\), backward
+induction gives
+\[
+ V_\mu(z)=\mu_z,\qquad
+ V_\mu(v)=\begin{cases}
+ \max_{u\in\mathrm{ch}(v)}V_\mu(u),&v\text{ is MAX},\\
+ \min_{u\in\mathrm{ch}(v)}V_\mu(u),&v\text{ is MIN}.
+ \end{cases}
+\]
+A commitment \(a\in\A\), where \(\A\) is finite and nonempty, specifies a
+node \(v_a\). Write \(V_\mu(a)=V_\mu(v_a)\). Its regret is
+\[
+ r_\mu(a)=\max_{b\in\A}V_\mu(b)-V_\mu(a)\geq0.
+\]
+No chance nodes, simultaneous moves, uncertain transition probabilities,
+or imperfect information are included. The terminal rewards may be
+arbitrary reals. For the uncertainty results we impose
+\(\mu_z(\theta)=\phi_z^\top\theta\), \(\phi_z\in\R^d\).
+
+For a finite family \(\mathcal F\) of nonempty subsets of \(Z\), let
+\(\mn(\mathcal F)\) be its inclusion-minimal members. Define families in
+reverse topological order by
+\begin{align}
+ \W_z&=\{\{z\}\},\nonumber\\
+ \W_v&=\mn\Bigl(\bigcup_{u\in\mathrm{ch}(v)}\W_u\Bigr)
+       &&(v\text{ MAX}),\label{eq:wrec}\\
+ \W_v&=\mn\Bigl\{\bigcup_{u\in\mathrm{ch}(v)}W_u:
+                         W_u\in\W_u\text{ for every child }u\Bigr\}
+       &&(v\text{ MIN}).\nonumber
+\end{align}
+In the last line the notation means one choice of set from each child's
+family; the index \(u\) distinguishes those choices. These families are
+finite nonempty antichains of nonempty sets. Write \(\W_a=\W_{v_a}\).
+
+\begin{theorem}[Winning-set representation]\label{thm:winning}
+For every node \(v\) and every payoff vector,
+\[
+ V_\mu(v)=\max_{W\in\W_v}\min_{z\in W}\mu_z.
+\]
+The statement holds on DAGs with arbitrary transpositions.
+\end{theorem}
+\begin{proof}
+The terminal case is immediate. At a MAX node the maximum of the child
+representations is the maximum over the union of the child families.
+At a MIN node write \(t_{u,W}=\min_{z\in W}\mu_z\). Finiteness implies
+\[
+ \min_u\max_{W\in\W_u}t_{u,W}
+ =\max_{(W_u)_u\in\prod_u\W_u}\min_u t_{u,W_u}.
+\]
+For the inequality from right to left, each chosen \(t_{u,W_u}\) is bounded
+by the corresponding child maximum. For the reverse inequality choose a
+maximizing \(W_u\) separately for each child. Finally,
+\(\min_u t_{u,W_u}=\min_{z\in\cup_u W_u}\mu_z\). If \(W'\subsetneq W\),
+then \(\min_{z\in W}\mu_z\leq\min_{z\in W'}\mu_z\), so deleting
+nonminimal sets does not change any displayed maximum. Induction along
+a reverse topological order completes the proof. Reusing a child node
+reuses the same value and family, so the proof does not assume a tree.
+\end{proof}
+
+\section{Blocking sets and exact cancellation}
+\begin{definition}[Blocker]
+A hitting set of \(\W_a\) is a subset \(H\subseteq Z\) meeting every
+\(W\in\W_a\). Let \(\HH_a\) be the family of inclusion-minimal hitting
+sets. It is finite, nonempty, and contains no empty set.
+\end{definition}
+
+\begin{theorem}[Blocking-set representation]\label{thm:blocker}
+For every action and payoff vector,
+\[
+ V_\mu(a)=\min_{H\in\HH_a}\max_{y\in H}\mu_y.
+\]
+\end{theorem}
+\begin{proof}
+Set \(v=\max_{W\in\W_a}\min_{z\in W}\mu_z\) and choose a maximizing
+\(W_*\). Every hitting set \(H\) contains an element of \(W_*\), and all
+elements of \(W_*\) have payoff at least \(v\). Thus
+\(\max_{y\in H}\mu_y\geq v\). In the other direction, the set
+\(B=\{z\in Z:\mu_z\leq v\}\) meets every \(W\in\W_a\), since each
+such set has minimum at most \(v\). A finite hitting set contains a
+minimal hitting set \(H_0\), obtained by repeatedly deleting dispensable
+elements. Choose \(H_0\subseteq B\). Then
+\(\max_{y\in H_0}\mu_y\leq v\). The two inequalities prove equality.
+\end{proof}
+
+\begin{theorem}[Winning--blocking regret and label cancellation]
+\label{thm:cancellation}
+For every pair of actions,
+\begin{equation}\label{eq:pair}
+ V_\mu(b)-V_\mu(a)
+ =\max_{\substack{W\in\W_b\\H\in\HH_a}}
+       \min_{\substack{z\in W\\y\in H}}(\mu_z-\mu_y).
+\end{equation}
+Consequently, writing \(\mathcal P_a\) for the triples \((b,W,H)\) with
+\(b\in\A\), \(W\in\W_b\), \(H\in\HH_a\), and \(W\cap H=\varnothing\),
+\begin{equation}\label{eq:regret}
+ r_\mu(a)=\max\left(\{0\}\cup
+       \left\{\min_{z\in W,y\in H}(\mu_z-\mu_y):
+                               (b,W,H)\in\mathcal P_a\right\}\right).
+\end{equation}
+This convention gives zero when there are no noncancelled pairs.
+\end{theorem}
+\begin{proof}
+For finite nonempty index sets, \(\max_i u_i-\min_j v_j
+=\max_{i,j}(u_i-v_j)\). Apply this to Theorems
+\ref{thm:winning} and \ref{thm:blocker}. Then
+\(\min_{z\in W}\mu_z-\max_{y\in H}\mu_y
+=\min_{z\in W,y\in H}(\mu_z-\mu_y)\), proving \eqref{eq:pair}.
+If \(z_0\in W\cap H\), the inner minimum includes
+\(\mu_{z_0}-\mu_{z_0}=0\), so this pair is never strictly positive.
+Maximizing over \(b\) includes \(b=a\) and hence yields a nonnegative
+number. We may therefore replace all intersecting-pair terms by a single
+zero without changing the answer. This proves \eqref{eq:regret}.
+\end{proof}
+
+\begin{corollary}[Recovery of all-MAX outside-support cancellation]
+If every node below every action is MAX, \(\W_a=\{\{z\}:z\in S(a)\}\)
+and \(\HH_a=\{S(a)\}\). Thus only terminals \(z\notin S(a)\) can
+contribute positive regret, recovering the manuscript's identity.
+\end{corollary}
+\begin{proof}
+The winning-family recursion only takes unions of singleton families.
+A set hits every singleton in \(S(a)\) exactly when it contains
+\(S(a)\), whose unique minimal such set is itself. Substitute into
+\eqref{eq:regret}.
+\end{proof}
+
+\paragraph{The manuscript's MIN counterexample is resolved.}
+Let \(a\) be MIN over \(\{i,t\}\), \(b\) MIN over \(\{i,s\}\), and
+\((\mu_i,\mu_t,\mu_s)=(0.9,0.1,0.8)\). Here
+\(\W_b=\{\{i,s\}\}\) and \(\HH_a=\{\{i\},\{t\}\}\).
+The pair with \(H=\{i\}\) cancels. The pair with \(H=\{t\}\) does
+not, and contributes \(\min(0.9-0.1,0.8-0.1)=0.7\). Thus shared
+access to \(i\) does not mask the opponent's ability to force \(t\).
+
+\section{Compact uncertainty and the exact conic dual}
+Let \(C\subset\R^d\) be nonempty, compact, and convex. Its support
+function is \(h_C(g)=\max_{\theta\in C}g^\top\theta\). For nonempty
+terminal sets \(W,H\), define
+\[
+ D_C(W,H)=\max_{\theta\in C}\min_{z\in W,y\in H}
+                    (\phi_z-\phi_y)^\top\theta.
+\]
+For an action, \(R_C(a)=\max_{\theta\in C}r_{\mu(\theta)}(a)\).
+All maxima exist by continuity and compactness.
+
+\begin{theorem}[Two-mixture duality]\label{thm:duality}
+Let \(\Delta(I)=\{p\in\R_+^I:\sum_{i\in I}p_i=1\}\).
+Then
+\begin{equation}\label{eq:dual}
+ D_C(W,H)=\min_{\substack{p\in\Delta(W)\\q\in\Delta(H)}}
+             h_C\left(\sum_{z\in W}p_z\phi_z-
+                        \sum_{y\in H}q_y\phi_y\right).
+\end{equation}
+In particular,
+\begin{equation}\label{eq:robust}
+ R_C(a)=\max\bigl(\{0\}\cup
+             \{D_C(W,H):(b,W,H)\in\mathcal P_a\}\bigr).
+\end{equation}
+For \(C=\{m+Lu:\|u\|_2\leq\beta\}\), with
+\(L\in\R^{d\times r}\) arbitrary and \(\beta\geq0\),
+\begin{equation}\label{eq:socp}
+ D_C(W,H)=\min_{p,q}\left\{g_{p,q}^\top m+
+                                      \beta\|L^\top g_{p,q}\|_2\right\},
+ \quad g_{p,q}=\sum_zp_z\phi_z-\sum_yq_y\phi_y.
+\end{equation}
+No full-rank assumption or strict interior condition is required.
+\end{theorem}
+\begin{proof}
+Write \(Q=\conv\{\phi_z-\phi_y:z\in W,y\in H\}\). The minimum of a
+linear functional over \(Q\) is its minimum over the displayed generators,
+so \(D_C(W,H)=\max_{\theta\in C}\min_{g\in Q}g^\top\theta\).
+Both \(C\) and \(Q\) are nonempty compact convex sets and the function
+is continuous and bilinear. The convex minimax theorem~\cite{sion}
+therefore interchanges maximum and minimum, giving
+\(D_C(W,H)=\min_{g\in Q}h_C(g)\).
+
+We check carefully that two marginal mixtures suffice. If
+\(\lambda\in\Delta(W\times H)\), its row and column sums \(p,q\)
+satisfy
+\(\sum_{z,y}\lambda_{zy}(\phi_z-\phi_y)
+=\sum_zp_z\phi_z-\sum_yq_y\phi_y\). Conversely, any such \(p,q\)
+are the marginals of \(\lambda_{zy}=p_zq_y\). Hence
+\(Q=\conv\{\phi_z:z\in W\}-\conv\{\phi_y:y\in H\}\), establishing
+\eqref{eq:dual}. Continuity of \(h_C\) on compact \(Q\) gives attainment.
+
+Equation \eqref{eq:robust} follows from \eqref{eq:regret}, since a maximum
+over a finite family commutes with a maximum over \(C\). Finally,
+\(h_C(g)=g^\top m+\max_{\|u\|\leq\beta}u^\top L^\top g
+=g^\top m+\beta\|L^\top g\|_2\) by Cauchy--Schwarz, with equality
+at \(u=\beta L^\top g/\|L^\top g\|\) when the denominator is nonzero.
+The zero case is immediate.
+\end{proof}
+
+\begin{remark}[Numerical directions of certification]
+The problem in \eqref{eq:socp} is a minimization. Any feasible two-mixture
+point gives an upper bound on \(D_C(W,H)\). An optimizer's lower bound
+alone cannot certify an action. To assert \(R_C(a)\leq\varepsilon\),
+one needs certified upper bounds for \emph{every} remaining pair, or an
+independently certified global upper bound covering all omitted pairs.
+A method that merely generates some threatening pairs produces a lower
+bound on the maximum in \eqref{eq:robust}, not a stopping certificate.
+\end{remark}
+
+\begin{theorem}[Feature cancellation is exactly convex-hull intersection]
+\label{thm:feature}
+Put \(P_W=\conv\{\phi_z:z\in W\}\) and
+\(P_H=\conv\{\phi_y:y\in H\}\). The following are equivalent:
+\begin{enumerate}
+\item \(P_W\cap P_H\ne\varnothing\).
+\item \(D_C(W,H)\leq0\) for every nonempty compact convex \(C\).
+\item \(D_{B_2}(W,H)=0\), where \(B_2\) is the unit Euclidean ball.
+\end{enumerate}
+Moreover,
+\[D_{B_2}(W,H)=\min_{u\in P_W,v\in P_H}\|u-v\|_2.\]
+\end{theorem}
+\begin{proof}
+If the hulls meet, \(g=0\) is feasible in \eqref{eq:dual}, and
+\(h_C(0)=0\), proving the first implication. For \(C=B_2\), the support
+function is the Euclidean norm, proving the displayed identity. Its
+minimum is nonnegative and is attained on the product of compact hulls.
+Thus it is zero exactly when those hulls intersect. This proves the
+remaining implications.
+\end{proof}
+
+This is stronger than label intersection: distinct terminals can cancel
+geometrically. It is also the strongest uncertainty-independent
+cancellation test expressible only through these two feature hulls.
+
+\section{Joint sparsity of opposing witnesses}
+The two-mixture representation need not be stored densely.
+For an ellipsoid define the linear map
+\[
+ T:\R^d\longrightarrow\R^{r+1},\qquad
+ Tg=(m^\top g,L^\top g),\qquad k=\rank T\leq\min(d,r+1).
+\]
+The objective in \eqref{eq:socp} depends only on \(Tg\).
+
+\begin{theorem}[Total witness support at most \(k+2\)]\label{thm:sparse}
+There is an optimal pair \((p,q)\) in \eqref{eq:socp} satisfying
+\[
+ |\supp p|+|\supp q|\leq k+2.
+\]
+In particular each mixture has at most \(k+1\) nonzero entries. For a
+centered ellipsoid \(m=0\), one may take \(k=\rank L\).
+\end{theorem}
+\begin{proof}
+Choose any optimal pair, which exists by compactness. Choose coordinates
+on the image of \(T\), so its values are represented in \(\R^k\).
+Associate the augmented columns
+\[
+ a_z=(1,0,T\phi_z)\quad(z\in W),\qquad
+ b_y=(0,1,-T\phi_y)\quad(y\in H)
+\]
+in \(\R^{k+2}\), and concatenate \(p,q\) into a nonnegative weight vector
+\(w\). Its weighted column sum is \((1,1,Tg)\).
+If more than \(k+2\) weights are positive, their columns are linearly
+dependent. Let \(h\ne0\) be a dependence supported on those positive
+weights. Its first two coordinate equations give zero sum separately
+within the \(p\) and \(q\) groups; hence \(h\) has both positive and
+negative entries. Set
+\(s=\min_{i:h_i>0}w_i/h_i>0\) and replace \(w\) by \(w-sh\).
+This keeps all entries nonnegative, makes at least one positive entry
+zero, preserves each simplex mass and preserves \(Tg\). Thus it leaves
+the objective unchanged. Repeat finitely many times until at most
+\(k+2\) entries remain. Each simplex must retain at least one entry,
+so each separately has at most \(k+1\) entries.
+\end{proof}
+
+\begin{proposition}[Sharpness of the total support bound]
+For every \(k\geq1\), there is a centered, rank-\(k\) ellipsoid and a
+pair \((W,H)\) for which every optimal opposing pair has total support
+exactly \(k+2\).
+\end{proposition}
+\begin{proof}
+Use \(C=B_2\subset\R^k\), let \(W\) have \(k+1\) features that are
+the vertices of a nondegenerate simplex with the origin in its interior,
+and let \(H\) consist of one terminal of feature zero. The minimum norm
+contrast is zero. The simplex has a unique barycentric representation of
+the origin, with all \(k+1\) coefficients strictly positive. Thus every
+optimal \(p\) has support \(k+1\), while \(q\) necessarily has support
+one. Such families can be realized by taking action \(b\) to be a MIN
+node over \(W\) and action \(a\) to be the single terminal \(H\).
+\end{proof}
+
+\section{Anytime validity is inherited from simultaneous coverage}
+\begin{theorem}[Sound adaptive stopping]\label{thm:validity}
+Fix a finite known DAG and its features. Suppose a data-dependent sequence
+\((C_t)_{t\geq0}\) satisfies
+\[
+ \Pr_{\theta_*}\{\theta_*\in C_t\text{ for every }t\}\geq1-\delta.
+\]
+Let an arbitrary adaptive measurement policy, adaptive action choice, and
+possibly unbounded stopping time \(\tau\) be used. If the procedure only
+returns \(a_\tau\) when a sound upper bound
+\(\widehat R_\tau(a_\tau)\geq R_{C_\tau}(a_\tau)\) is at most
+\(\varepsilon\), then
+\[
+ \Pr_{\theta_*}\{\tau<\infty,\ r_{\mu(\theta_*)}(a_\tau)>
+                                \varepsilon\}\leq\delta.
+\]
+\end{theorem}
+\begin{proof}
+On the simultaneous coverage event, for every time and action,
+\(r_{\mu(\theta_*)}(a)\leq R_{C_t}(a)\leq\widehat R_t(a)\).
+These pathwise inequalities hold also at the selected time and action.
+An incorrect returned action can therefore occur only outside the
+coverage event.
+\end{proof}
+
+The theorem supplies correctness, not termination or an observation-cost
+bound. Fixed-time Bayesian credible sets alone do not establish its
+frequentist simultaneous-coverage premise. For a growing or uncertain DAG,
+the event must additionally guarantee sound structural coverage; that
+problem belongs to the discovery program and is not solved here.
+
+\section{Why an unrestricted exact oracle is computationally hard}
+\begin{theorem}[SAT reduction with Euclidean uncertainty]\label{thm:hard}
+There is a polynomial construction from a nonempty CNF formula with
+\(n\geq1\) Boolean variables and nonempty clauses to a two-action
+MIN--MAX DAG with \(2n+1\) terminal features in \(\R^n\), uncertainty
+\(C=B_2\), and candidate action \(a\), such that
+\[
+ \begin{cases}
+ R_C(a)=0,&\text{the formula is unsatisfiable},\\
+ R_C(a)\geq1/\sqrt n,&\text{the formula is satisfiable}.
+ \end{cases}
+\]
+The rival action has a MIN layer followed by a MAX layer and terminal
+leaves. Hence detecting a positive robust violation is NP-hard and deciding
+\(R_C(a)\leq1/(2n)\) is coNP-hard. An additive approximation to
+\(R_C(a)\) with absolute error at most \(1/(4n)\) would also decide SAT
+in polynomial time if such approximations were available in polynomial
+time for all these inputs.
+\end{theorem}
+\begin{proof}
+For variable \(i\), create literal terminals with features \(e_i\) and
+\(-e_i\); create also a zero-feature terminal. Action \(a\) is the zero
+terminal. For each clause create a MAX node whose children are its literal
+terminals. Action \(b\) is a MIN node over all clause nodes. Shared
+literals refer to the same terminal, so the total DAG size is linear in
+the formula's literal occurrences plus \(n\). Its value is
+\[
+ V_\theta(b)=\min_{\text{clauses }j}\max_{\ell\in j}
+                     s_\ell\theta_{i_\ell},\qquad
+ V_\theta(a)=0,
+\]
+where \(s_\ell\in\{-1,+1\}\) is the literal sign.
+
+If the formula has a satisfying sign assignment \(s\in\{-1,+1\}^n\),
+take \(\theta=s/\sqrt n\in B_2\). Every clause has a true literal,
+whose payoff is \(1/\sqrt n\). Hence
+\(V_\theta(b)\geq1/\sqrt n\), proving the lower bound on regret.
+
+Conversely, if some \(\theta\) gives \(V_\theta(b)>0\), every clause
+has a literal with \(s_\ell\theta_{i_\ell}>0\). Assign the sign of
+each nonzero coordinate of \(\theta\) to its Boolean variable, and assign
+zero coordinates arbitrarily. The strictly positive literal in each
+clause becomes true, so the formula is satisfiable. For an unsatisfiable
+formula this is impossible: \(V_\theta(b)\leq0\) for all \(\theta\),
+and \(R_C(a)=\max_{\theta\in B_2}\max(0,V_\theta(b))=0\).
+
+The construction uses only integer feature coefficients and an ordinary
+unit ball. The gap satisfies \(1/\sqrt n\geq1/n\), so the rational
+threshold \(1/(2n)\) separates the two cases. An additive error
+\(1/(4n)\) still separates them by that threshold. NP-hardness follows
+from Boolean satisfiability's standard hardness~\cite{cook}; applying
+the construction to the complement gives coNP-hardness of certification.
+The reduction also works on 3-CNF instances.
+\end{proof}
+
+\begin{remark}[What the reduction does and does not say]
+Each \emph{fixed} winning--blocking pair has a tractable conic problem.
+The hard part is maximizing over the combinatorial family of pairs. The
+theorem does not prove that every instance needs exponentially many pairs,
+nor that every practical lazy method is slow. It rules out a general
+polynomial-time exact violation or certification oracle under standard
+complexity assumptions. It also shows that shallow graph depth alone does
+not remove the obstruction.
+\end{remark}
+
+The family-size issue is already visible without complexity assumptions:
+take a MIN node over \(m\) MAX nodes with disjoint two-leaf child sets
+\(\{x_i,y_i\}\). Its minimal winning sets are exactly the \(2^m\) choices
+of one terminal from each pair. Indeed, the recursion generates these
+sets, they all have size \(m\), and none contains another. Thus explicit
+winning-family enumeration may be exponential for a graph of linear size.
+
+\section{A tractable regime: fixed feature dimension}
+The hardness reduction uses unbounded \(d=n\). An exact alternative to
+enumerating winning and blocking sets is available when \(d\) is fixed.
+This method is a theoretical baseline, not a claim of an efficient
+high-dimensional implementation.
+
+Let \(M=|Z|\). For distinct feature vectors introduce the hyperplanes
+\[
+ (\phi_z-\phi_y)^\top\theta=0.
+\]
+Delete duplicate hyperplanes and identically zero differences. Let their
+number be \(J\leq M(M-1)/2\). They partition \(\R^d\) into open
+full-dimensional chambers; use their closures \(K_1,\ldots,K_s\).
+Identical feature vectors are tied everywhere and can be ordered by a
+fixed label rule.
+
+\begin{theorem}[Exact chamber algorithm]\label{thm:chambers}
+Assume \(d\geq1\) and the DAG, terminal features, and ellipsoid are
+given explicitly. There are at most
+\[
+ B(J,d)=\sum_{j=0}^d\binom{J}{j}
+\]
+full-dimensional chambers. For each chamber \(K_i\), there exist terminal
+indices \(z_i\) and \(y_{i,a}\) such that throughout \(K_i\),
+\[
+ \max_{b\in\A}V_\theta(b)=\phi_{z_i}^\top\theta,
+ \qquad V_\theta(a)=\phi_{y_{i,a}}^\top\theta.
+\]
+Consequently,
+\begin{equation}\label{eq:chamberopt}
+ R_C(a)=\max_{i:C\cap K_i\ne\varnothing}
+      \max_{\theta\in C\cap K_i}
+                 (\phi_{z_i}-\phi_{y_{i,a}})^\top\theta.
+\end{equation}
+Each inner problem is an SOCP for ellipsoidal \(C\). Chambers and their
+terminal labels can be found using at most \(2J B(J,d)\) linear-feasibility
+calls with \(d\) variables and at most \(J\) inequalities, followed by
+\(O(s(|E|+|N|+|\A|))\) arithmetic comparisons for the DAG evaluations.
+There are at most \(|\A|s\) final SOCPs for all actions. Thus for fixed
+\(d\), the number and size of these oracle calls are polynomial in the
+explicit graph and terminal description sizes.
+\end{theorem}
+\begin{proof}
+First bound the number of chambers of any arrangement of \(J\)
+hyperplanes in \(\R^d\). Adding the last hyperplane splits only chambers
+whose intersections with that hyperplane have nonempty relative interior.
+The number split is at most the number of regions cut out on that
+\((d-1)\)-dimensional hyperplane by the preceding hyperplanes. If
+\(b(J,d)\) is the maximal number, this gives
+\(b(J,d)\leq b(J-1,d)+b(J-1,d-1)\), with
+\(b(0,d)=1\) and \(b(J,0)=1\). Induction using Pascal's identity gives
+the claimed \(B(J,d)\) bound. The bound is deliberately nonsharp for
+central arrangements.
+
+Inside one open chamber, every nonidentical terminal pair has a fixed
+strict order. Backward induction therefore selects the same terminal
+label at each MIN or MAX node throughout the chamber, after fixing ties
+between identical features. The overall MAX over actions does too.
+These selected linear functions equal the corresponding values on the
+open chamber. Both are continuous, so equality extends to its closure.
+The closures cover \(\R^d\), including all tie boundaries. Maximizing
+over their intersections with \(C\) proves \eqref{eq:chamberopt}, even
+when \(C\) is lower-dimensional or meets some chambers only on their
+boundaries.
+
+For an explicit enumeration, insert the hyperplanes one at a time.
+Represent an open chamber by its homogeneous strict sign inequalities
+\(A\theta>0\). Each proposed split tests the two augmented systems
+\(A\theta>0,\ \pm h^\top\theta>0\). A finite homogeneous strict system
+is feasible if and only if the same inequalities with right-hand side
+one are feasible: scale any strict solution by the reciprocal of its
+smallest positive slack. Thus ordinary linear feasibility supplies a
+representative or rejects the split. At most two tests per current
+chamber are needed at each insertion. There are at most \(B(J,d)\)
+chambers at each stage, giving the stated bound. When \(J=0\), there is
+one chamber and no feasibility tests. Evaluate the DAG at each resulting
+representative to find its labels.
+
+Finally write \(\theta=m+Lu\), impose \(\|u\|_2\leq\beta\), and
+impose the linear weak sign inequalities describing \(K_i\). The
+objective is linear in \(u\), so each problem is an SOCP. Empty
+intersections are omitted. These facts establish the claimed oracle
+counts.
+\end{proof}
+
+\begin{remark}[Precision and parameterization]
+The theorem counts exact optimization/feasibility oracles; it does not
+claim exact real-number arithmetic in a fixed number of bit operations.
+Numerical implementations need certified feasibility and outward upper
+bounds, especially for nearly tied chambers and boundary-only
+intersections. The bound is \(M^{O(d)}\), polynomial for each fixed \(d\),
+not fixed-parameter tractability of the form \(f(d)M^c\) with a universal
+exponent \(c\). No treewidth-based result is asserted here.
+\end{remark}
+
+\section{Independent executable checks}
+The companion script \texttt{program\_D\_checks.py} imports NumPy and
+SciPy and does not import \texttt{dagcert}. Run it from the repository root:
+\begin{verbatim}
+python temp_latex_notes/program_D_checks.py
+\end{verbatim}
+It writes \texttt{program\_D\_checks\_V1.json}. With seed \(271828\), the
+completed run produced the following results:
+\begin{center}
+\begin{tabular}{lr}
+Check & Count or maximum error\\\hline
+Nonempty antichains of nonempty subsets of four terminals &166\\
+Exhaustive blocker values on \(\{-1,0,1\}^4\)&13,446\\
+Random DAGs with transpositions&180\\
+Winning/blocking versus backward-induction values&43,740\\
+Pairwise regret identities&131,220\\
+Cancellation identities&43,740\\
+Independent primal/dual numerical problems&45\\
+Largest primal--dual discrepancy&\(6.07\times10^{-7}\)\\
+Largest numerical feasibility residual&\(1.87\times10^{-11}\)\\
+Joint-support elimination checks&100\\
+Largest preserved-vector error&\(1.00\times10^{-15}\)\\
+Exhaustive nonempty two-variable CNF subfamilies&255\\
+Unsatisfiable formulas among those subfamilies&161
+\end{tabular}
+\end{center}
+Every check passed. The lattice and DAG checks use exact integer payoffs,
+including ties. Numerical duality compares a direct parameter-space
+max--min optimization against the independent two-simplex problem. The
+CNF checks enumerate all assignments and additionally sample 4,096 points
+on the unit circle for each unsatisfiable formula. This finite sampling
+does not certify the continuous hardness claim; Theorem~\ref{thm:hard}
+is its proof. The support-compression checks validate preservation of
+the two simplex masses and the transformed contrast. The chamber theorem
+is proved above but no general chamber enumerator is implemented in this
+iteration.
+
+\section{What this iteration establishes and what remains open}
+The exact mathematical extension requested in Program D is obtained for
+finite deterministic perfect-information MIN--MAX DAGs with linear
+terminal rewards and compact convex parameter uncertainty. It includes
+the correct shared-outcome cancellation object, the two-mixture
+ellipsoidal certificate, and a sharp combined sparsity bound. Soundness
+at adaptive stopping follows from a separate simultaneous confidence
+guarantee. The computational investigation produces both an explicit
+hardness obstruction and an exact fixed-dimension alternative.
+
+The following are research targets, not proved conclusions:
+\begin{enumerate}
+\item An output-sensitive lazy algorithm with certified upper bounds on
+all ungenerated winning--blocking pairs. Theorem~\ref{thm:hard} requires
+restrictions or worst-case exponential work.
+\item A tractability theorem for useful bounded-width circuit or graph
+classes. A treewidth claim must track feature correlations, not only
+graph combinatorics.
+\item A nonasymptotic acquisition bound exploiting these sparse opposing
+mixtures, including changes in the active winning--blocking pair.
+\item Extension to chance nodes, unknown transitions, imperfect
+information, or structural discovery without unsound pruning.
+\item A literature audit of related robust lattice-polynomial
+optimization before claiming novelty for the reduction or chamber method.
+\end{enumerate}
+An immediate next implementation target is the fixed-dimension chamber
+oracle with certified conic upper bounds, followed by comparison against
+full winning--blocking enumeration on small adversarial DAGs. The
+proofs here specify exactly which quantities such a checker must bound.
+
+\begin{thebibliography}{9}
+\bibitem{manuscript}
+A. P\'elissier.
+\emph{Certify the Decision, Not the Outcome: Bayesian Experimental Design
+on Search Graphs}. Repository manuscript, commit \texttt{c9b11c0},
+28 November 2026.
+\url{https://github.com/AI-MathPhys/dag-cert/blob/c9b11c0674b467cdda32a23ef57d558551675095/manuscript/joint_cert_manuscript.tex}.
+
+\bibitem{sion}
+M. Sion. On general minimax theorems.
+\emph{Pacific Journal of Mathematics} 8(1):171--176, 1958.
+\url{https://doi.org/10.2140/pjm.1958.8.171}.
+
+\bibitem{huang}
+R. Huang, M. M. Ajallooeian, C. Szepesv\'ari, and M. M\"uller.
+Structured best arm identification with fixed confidence.
+\emph{Proceedings of ALT}, PMLR 76:593--616, 2017.
+\url{https://proceedings.mlr.press/v76/huang17a.html}.
+
+\bibitem{cook}
+S. A. Cook. The complexity of theorem-proving procedures.
+\emph{Proceedings of the Third Annual ACM Symposium on Theory of
+Computing}, pp.\ 151--158, 1971.
+\url{https://doi.org/10.1145/800157.805047}.
+Author-hosted scan:
+\url{https://www.cs.toronto.edu/~sacook/homepage/1971.pdf}.
+\end{thebibliography}
+
+% Appended iteration V2; all prior text preserved.
+\clearpage
+\section{Iteration V2: an exact rational certificate oracle}
+\label{sec:v2-oracle}
+\noindent\textbf{Appended on 28 November 2026.}
+This iteration implements the fixed-dimension computational milestone left
+open in Version 1. It provides an exact oracle for rational two-dimensional
+polytope uncertainty, a separately implemented certificate checker, and an
+independent exhaustive winning--blocking reference. Every reported regret
+is a rational number obtained without floating-point predicates or
+numerical optimization tolerances. The previous version is retained
+unchanged above; its hardness result remains applicable in unbounded
+dimension.
+
+The implemented model has \(d=2\), explicitly given rational terminal
+features, and a known finite MIN--MAX DAG in topological order. Its
+uncertainty domain is
+\begin{equation}\label{eq:v2-domain}
+ C=\{\theta\in\R^2:\ell_j\leq\theta_j\leq u_j\ (j=1,2),\quad
+                         a_i^\top\theta\leq b_i\ (1\leq i\leq k_0)\},
+\end{equation}
+where all coefficients are rational and \(\ell_j\leq u_j\). The enclosing
+box is part of the input, so boundedness is guaranteed. We reject an
+empty domain and allow all three nonempty cases: a point, a segment, or
+a full-dimensional polygon. In particular, the implementation does not
+rely on strict feasibility or on nonsingular uncertainty.
+
+Let \(K=4+k_0\) denote the input inequality count, including the four box
+constraints. Rational numbers are encoded as integer strings or quotient
+strings, for example \texttt{"-7/12"}; integer JSON values are also allowed.
+Floating-point JSON values are rejected. The code uses Python's standard
+library \texttt{fractions.Fraction}; no scientific-computing dependency
+is required. A numerical posterior or ellipsoid is \emph{not} silently
+converted into this rational model. A sound containing rational polytope
+would be needed to use the resulting bounds for such a source model.
+
+\subsection{The artifact and its independent verification contract}
+\label{subsec:v2-format}
+The producer writes a JSON object containing the intended input, a finite
+binary split tree, one claimed exact regret per root action, and one
+attaining rational parameter per action. An internal tree node records a
+nonzero terminal-order normal \(h\) and has both children:
+\[
+ Q^- =Q\cap\{\theta:h^\top\theta\leq0\},\qquad
+ Q^+ =Q\cap\{\theta:h^\top\theta\geq0\}.
+\]
+The root region is \(C\). A leaf records its rational vertices, a selected
+child for every internal DAG node, and a selected globally best root
+action on that region. The selected children constitute a claim that
+every node value is one fixed terminal linear function throughout the
+entire leaf region. The checker verifies this claim at every region
+vertex; it does not trust values evaluated only at a representative point.
+
+The checker receives the intended problem separately and first requires
+exact agreement with the input embedded in the certificate. It verifies
+each leaf's vertices by enumerating active constraint-line intersections
+from the original domain inequalities and all cuts on that tree path.
+This geometric algorithm is distinct from the producer's clipping and
+convex-hull algorithm. It then validates all local DAG inequalities,
+computes the global maximum of the resulting affine regrets, and directly
+evaluates the original DAG at every claimed attainment witness. No
+reported producer work statistic is used as mathematical evidence.
+
+\subsection{Exact planar clipping, including degenerate domains}
+\label{subsec:v2-clipping}
+For a point, segment, or convex polygon \(Q\), let \(\operatorname{vert}Q\)
+mean its extreme points: one for a point, two for a nontrivial segment,
+and the usual polygon vertices otherwise.
+
+\begin{lemma}[Exact clipping formula]\label{lem:v2-clip}
+Let \(Q\subset\R^2\) be a nonempty compact polytope and let
+\(H=\{x:a^\top x\leq b\}\). Every vertex of \(Q\cap H\) is either
+an original vertex of \(Q\) lying in \(H\), or the intersection of the
+line \(a^\top x=b\) with an edge of \(Q\) having endpoints on strictly
+opposite sides. Empty intersections are permitted. For a segment, its
+single edge suffices; for a point, no edge test is needed. Consequently
+the convex hull of these retained and intersection points is exactly
+\(Q\cap H\).
+\end{lemma}
+\begin{proof}
+For a point this is immediate. For a segment, the intersection with one
+closed halfspace is empty, the original segment, one endpoint, or a
+subsegment whose new endpoint is the unique crossing of its edge with
+the line. For a full-dimensional polygon, clipping either preserves an
+old boundary vertex or creates a new vertex where the clipping line
+meets an old edge. A point in the relative interior of an old edge that
+does not lie on the clipping line cannot become a vertex of the
+intersection. A point in the interior of the polygon cannot be a vertex
+after imposing only one nontrivial halfspace: if it lies on the line it
+can move a little in both directions along that line, and otherwise it
+is interior to the intersection. A preexisting vertex on the line is
+already included in the retained list. An edge lying on the line has
+retained endpoints, so no extra intersection is needed. These cases
+exhaust the possibilities, also when the intersection is only a segment
+or point. Finally a compact polytope is the convex hull of its vertices.
+\end{proof}
+
+If an edge has endpoints \(p,q\), and
+\(f_p=a^\top p-b\), \(f_q=a^\top q-b\) have opposite signs, the exact
+crossing is
+\begin{equation}\label{eq:v2-intersection}
+ p-\frac{f_p}{f_q-f_p}(q-p).
+\end{equation}
+All coordinates remain rational. The implementation uses exact cross
+products in a monotone-chain convex-hull routine to remove duplicates
+and collinear interior points. It starts from the enclosing rectangle,
+which itself may already be a segment or point, and clips it by the
+remaining input halfspaces. Lemma~\ref{lem:v2-clip} proves that this
+constructs \(C\) exactly.
+
+\subsection{Complete order refinement and stable node labels}
+Form every nonzero difference \(\phi_z-\phi_y\). Normalize each rational
+normal to a primitive integer normal whose first nonzero coordinate is
+positive, and remove duplicates. This identifies identical
+\emph{unoriented} order lines; let \(J\) be their number. Thus
+\(J\leq M(M-1)/2\), where \(M=|Z|\). Identical terminal features produce
+no line.
+
+Starting with \(C\), process these lines in a fixed order. On a current
+region \(Q\), evaluate \(h^\top x\) at all its vertices. Split and retain
+both closed halves if
+\begin{equation}\label{eq:v2-strictsplit}
+ \min_{x\in\operatorname{vert}Q}h^\top x<0<
+ \max_{x\in\operatorname{vert}Q}h^\top x.
+\end{equation}
+Otherwise retain \(Q\) unchanged and continue. Skipping a nonsplitting
+line does not discard its zero set. Each child continues with subsequent
+lines only; hence no path processes a line twice. The binary certificate
+tree stores actual splits only, not skipped tests.
+
+\begin{lemma}[Coverage and weak order on final regions]
+\label{lem:v2-ordercoverage}
+The final regions are nonempty compact rational polytopes whose union is
+\(C\). All have the same affine dimension as \(C\). For every final
+region \(Q\) and terminal pair \(z,y\), at least one of the following
+weak descriptions applies: \((\phi_z-\phi_y)^\top\theta\geq0\) on
+\(Q\), \((\phi_z-\phi_y)^\top\theta\leq0\) on \(Q\), or the
+difference is identically zero there. The first two descriptions may
+both apply precisely in the zero case.
+\end{lemma}
+\begin{proof}
+At a split, \(Q^-\cup Q^+=Q\), and each half is compact and convex.
+Condition~\eqref{eq:v2-strictsplit} supplies points strictly on both
+sides, so neither half is empty and each has nonempty relative interior
+in the affine hull of \(Q\). Thus the affine dimension is preserved.
+Skipped lines leave the set intact. Induction proves coverage and
+nonemptiness; rationality follows from the clipping formula. A linear
+functional's minimum and maximum over a compact polytope occur at
+vertices. If a line did not split \(Q\), its sign is already weakly
+constant. If it did split, each child has one weak sign, and subsequent
+intersections preserve it. All terminal-difference lines are eventually
+processed, proving the order statement. The dimension-zero case simply
+has no splits.
+\end{proof}
+
+\begin{lemma}[A single exact representative suffices for label selection]
+\label{lem:v2-representative}
+On a final region \(Q\), evaluate the DAG at
+\(\bar\theta=|\operatorname{vert}Q|^{-1}
+\sum_{v\in\operatorname{vert}Q}v\), using a fixed tie rule. The selected
+terminal label at every node represents that node's value throughout
+\(Q\). The action maximizing the root value at \(\bar\theta\) is also
+a maximizing action throughout \(Q\), with its selected terminal label.
+\end{lemma}
+\begin{proof}
+For any terminal difference with a weak sign on \(Q\), if its value at
+\(\bar\theta\) is zero, its values at all vertices are zero: their
+arithmetic mean is zero and they are all nonnegative, or all
+nonpositive. The difference is then identically zero on their convex
+hull \(Q\). If its value at \(\bar\theta\) is strictly positive or
+negative, the corresponding weak order holds throughout \(Q\).
+Thus comparisons and tie choices at the representative cannot reverse
+anywhere in \(Q\). Induct through the topological order of the DAG.
+Each child is already represented by a fixed terminal label, and the
+chosen MIN or MAX child has the appropriate weak order against every
+other child everywhere in \(Q\). The same argument applies to the
+final MAX over root actions.
+\end{proof}
+
+\begin{theorem}[Exact rational robust regret and an attaining witness]
+\label{thm:v2-oracle}
+Let \(z_Q\) be the global terminal label selected on \(Q\), and let
+\(y_{Q,a}\) be the selected label for action \(a\). Then
+\begin{equation}\label{eq:v2-exactmax}
+ R_C(a)=\max_Q\max_{v\in\operatorname{vert}Q}
+                    (\phi_{z_Q}-\phi_{y_{Q,a}})^\top v.
+\end{equation}
+The algorithm returns this rational value and an attaining rational
+vertex for every action. Its bound is exact for the specified polytope,
+including all ties, segment domains, and point domains.
+\end{theorem}
+\begin{proof}
+By Lemma~\ref{lem:v2-representative}, the regret is exactly the displayed
+linear functional on \(Q\). A linear functional attains its maximum over
+a compact polytope at a vertex. Lemma~\ref{lem:v2-ordercoverage} supplies
+complete coverage of \(C\), so maximizing over all final regions gives
+the global robust regret. A finite maximum over the recorded vertices
+has an attaining vertex, and all arithmetic is rational. Overlapping
+region boundaries cause no conflict: the underlying DAG value is the
+same on both sides, and tied selected terminal functions agree on the
+boundary.
+\end{proof}
+
+\paragraph{Why the original domain's vertices are insufficient.}
+Let \(C=[-1,1]\times\{1\}\), let action \(a\) be MAX over terminal
+features \((1,0)\) and \((-1,0)\), and let action \(b\) have feature
+\((0,1)\). Then
+\[
+ r_\theta(a)=1-|\theta_1|,\qquad R_C(a)=1.
+\]
+Both original domain vertices \((\pm1,1)\) have regret zero. Splitting
+at the terminal-order line \(\theta_1=0\) creates the attaining vertex
+\((0,1)\). The accompanying example artifact realizes exactly this case;
+it returns regrets \((1,0)\). Thus the refinement is essential even when
+the uncertainty domain is one-dimensional.
+
+\subsection{An independently checkable global upper certificate}
+\label{subsec:v2-independent}
+The verifier never invokes the producer's clipping, hull, representative
+selection, or optimization code. Its geometry rests on the following
+elementary planar active-set fact.
+
+\begin{lemma}[Exact vertex enumeration by active pairs]
+\label{lem:v2-activepairs}
+Let \(P=\{x\in\R^2:A x\leq b\}\) be bounded. Its vertices are
+exactly the feasible intersections of two boundary lines whose normals
+are linearly independent. If \(P\) is nonempty, it is the convex hull of
+those vertices. These assertions remain true for segments and points.
+\end{lemma}
+\begin{proof}
+At a vertex \(x\), the active constraint normals must span \(\R^2\).
+Otherwise choose a nonzero vector orthogonal to every active normal.
+The finitely many inactive constraints have positive slack, so both
+\(x+tv\) and \(x-tv\) remain feasible for sufficiently small \(t>0\).
+This contradicts extremality. Thus two independent active normals exist.
+Conversely, if a feasible point lies on two such lines and were a
+nontrivial convex combination of feasible points, equality in both
+active inequalities would force both points onto the same two lines,
+whose unique intersection is the original point. It is therefore a
+vertex. A bounded nonempty planar polyhedron is a compact polygon,
+segment, or point, hence is the convex hull of its vertices. For a
+segment the two endpoints are extreme points in \(\R^2\), and for a
+singleton its only point is extreme, so the same active-normal argument
+covers those cases without any interior assumption.
+\end{proof}
+
+For a leaf path, the verifier constructs its full inequality system from
+\eqref{eq:v2-domain} and the path's signed cuts. It enumerates every pair
+of distinct nonparallel boundary lines, computes their intersection by
+the rational two-by-two determinant formula, and retains it exactly when
+all inequalities hold. Duplicate points are removed. The certificate's
+vertex list must equal this independently computed list. Because all
+regions retain the input box constraints, boundedness is automatic. An
+empty enumerated list therefore means an empty leaf; such a certificate
+is rejected.
+
+For every internal DAG node \(v\), let \(c_v\) be the child recorded in
+the certificate. The verifier derives terminal labels in topological
+order and checks, at every leaf-region vertex \(x\),
+\begin{equation}\label{eq:v2-dominance}
+ \begin{cases}
+ (\phi_{\lambda(c_v)}-\phi_{\lambda(u)})^\top x\geq0,
+                        &v\text{ MAX},\\
+ (\phi_{\lambda(c_v)}-\phi_{\lambda(u)})^\top x\leq0,
+                        &v\text{ MIN},
+ \end{cases}\qquad u\in\mathrm{ch}(v).
+\end{equation}
+It also checks the proposed global action against every action. The
+checker does not require a canonical tie choice; any child satisfying
+these weak inequalities is valid.
+
+\begin{theorem}[Soundness of the independent verifier]
+\label{thm:v2-checker}
+Suppose the verifier accepts a finite certificate for the separately
+specified model. Let its claimed values be \(U_a\) and its claimed
+witnesses be \(\theta_a\). Then for every action,
+\[
+ \theta_a\in C,\qquad r_{\theta_a}(a)=U_a=R_C(a).
+\]
+In particular, \(U_a\leq\varepsilon\) is a verifiable global upper
+certificate, while \(U_a>\varepsilon\), together with \(\theta_a\),
+is a verifiable positive-regret witness. No correctness assumption about
+the certificate producer is needed.
+\end{theorem}
+\begin{proof}
+Each internal tree node has both closed halfspace children, so its two
+regions cover its parent's region. Starting at any \(\theta\in C\),
+follow a child with the appropriate weak sign at every split. If equality
+holds, either child suffices. Finiteness reaches a leaf whose path
+inequalities contain \(\theta\). Thus the accepted tree covers all of
+\(C\); no behavior of the producer is needed for this conclusion.
+
+By Lemma~\ref{lem:v2-activepairs}, the verifier's exact leaf vertices
+describe its entire region. All comparisons in
+\eqref{eq:v2-dominance} are linear, so vertex validity implies validity
+throughout that region. Induction over the DAG proves the claimed
+terminal label at every node, including the global root maximum.
+Consequently each action's regret is the checked affine function on
+that leaf, and its maximum is the maximum over the verified vertices.
+The checker computes the largest such value over every leaf and requires
+it to equal \(U_a\). Complete coverage proves \(R_C(a)\leq U_a\).
+
+Independently, the verifier checks \(\theta_a\) against every original
+domain inequality and performs exact backward induction on the original
+DAG at that point. It requires the resulting regret to equal \(U_a\).
+Therefore \(R_C(a)\geq r_{\theta_a}(a)=U_a\). Both inequalities give
+the conclusion. The same argument shows why altering a witness, omitting
+a region, or understating a bound cannot produce an accepted certificate
+unless all mathematical obligations are still satisfied.
+\end{proof}
+
+The proof permits certificates that stop refining before all order lines
+have been processed, provided the vertex dominance checks already hold.
+The current producer takes the simpler complete-order route. Thus the
+checker can also support future adaptive refinements without weakening
+its acceptance criterion.
+
+\subsection{Explicit operation counts and a planar complexity theorem}
+\label{subsec:v2-complexity}
+Let \(s\) be the number of final regions, and let \(q=K+J\). A leaf path
+has at most \(J\) order inequalities. Its region has at most \(q\)
+vertices when full-dimensional and at most two otherwise. A binary tree
+with \(s\) leaves has exactly \(s-1\) actual splits.
+
+\begin{theorem}[Polynomial exact work in the implemented two-dimensional model]
+\label{thm:v2-work}
+For the rational model \eqref{eq:v2-domain},
+\[
+ s\leq\begin{cases}1,&J=0,\\2J,&J\geq1.\end{cases}
+\]
+The producer performs at most \(Js\) line tests on current regions.
+Using the implemented hull reconstruction, refinement uses
+\(O(Js\,q\log q)\) exact arithmetic comparisons/operations, in addition
+to initial-domain construction, terminal-line generation, and
+\(O(s(|N|+|E|)+s|\A|q)\) label and regret work. The independent verifier
+uses at most
+\[
+ O\bigl(s q^3+s q(|E|+|N|+|\A|)\bigr)
+\]
+rational arithmetic operations. Its vertex lists and node-choice records
+have size \(O(s(q+|N|))\), aside from the input and scalar claims.
+The producer, and the verifier applied to its output, have polynomial bit
+complexity in the explicit rational problem size. For an arbitrary
+supplied certificate, verifier work also depends on that certificate's
+encoded size; the region-count bound here concerns the stated producer.
+\end{theorem}
+\begin{proof}
+For \(J\geq1\), \(J\) distinct lines through the origin cut the full
+plane into \(2J\) open sectors. Intersecting a sector closure with convex
+\(C\) cannot create two disconnected full-dimensional regions. If
+\(C\) has dimension two, the actual splits retain only regions of that
+dimension, each belonging to one sector closure, so \(s\leq2J\).
+If \(C\) is a segment, the restrictions of the \(J\) lines have at most
+\(J\) distinct intersection points unless a line contains the segment,
+in which case that line does not split it. Hence \(s\leq J+1\leq2J\).
+For a point, \(s=1\). The case \(J=0\) is immediate.
+
+At any fixed line index the current regions are ancestors of distinct
+final leaves, so there are at most \(s\) such regions. This gives at most
+\(Js\) tests over all line indices. Clipping a region enumerates its
+\(O(q)\) vertices and edges, and the exact hull routine sorts
+\(O(q)\) candidate points, giving \(O(q\log q)\) work per operation.
+Topological evaluation at one representative takes
+\(O(|N|+|E|)\) comparisons, and evaluating all action regret functionals
+at all region vertices takes \(O(|\A|q)\) arithmetic operations.
+
+At a leaf, the verifier enumerates at most \(\binom q2\) active pairs
+and checks each candidate against at most \(q\) inequalities, for
+\(O(q^3)\) arithmetic. The DAG dominance and action checks require at
+most \(O(q(|E|+|N|+|\A|))\) operations. Summing over leaves proves
+the stated count; tree checks are smaller. Recorded vertex lists and one
+child choice per DAG node give the size bound.
+
+For bit complexity, terminal-order coefficients are differences of two
+input rational feature vectors and can be normalized with polynomial
+bit length. Each retained geometric vertex is an intersection of two
+input-domain or terminal-order lines, so its coordinates are ratios of
+two-by-two determinants of rational coefficients of polynomial bit
+length. This bounds the bit lengths of their reduced fractions
+polynomially in the input size. Representative averages use at most
+\(q\) such coordinates, still with polynomial bit length. Terminal
+evaluation involves only two products and an addition, while MIN and
+MAX nodes select existing values rather than repeatedly summing them.
+All operation counts above, as well as initial clipping and
+\(O(M^2)\) line construction, are polynomial. Standard exact integer
+arithmetic therefore yields polynomial total bit complexity.
+\end{proof}
+
+This is a fixed \(d=2\) theorem for linear terminal rewards and explicitly
+given rational polytope uncertainty. It makes no polynomial claim in
+variable dimension, for implicit feature lists, or for the number of
+leaves hidden behind a structural oracle. The refined central-arrangement
+bound also relies on rewards being linear in \(\theta\); arbitrary
+affine rewards would produce affine order lines, whose number of cells
+is instead quadratic in \(J\) in the plane.
+
+\subsection{Exact exhaustive reference without chamber decomposition}
+The reference implementation constructs every minimal winning and
+blocking set for each supplied small DAG, using the recursions proved in
+Version 1. For every noncancelled pair \((W,H)\), it solves
+\begin{equation}\label{eq:v2-pairlp}
+ \begin{aligned}
+ \max_{\theta_1,\theta_2,t}\quad&t\\
+ \text{subject to}\quad&\theta\in C,\\
+ &t\leq(\phi_z-\phi_y)^\top\theta
+                          &&(z\in W,\ y\in H).
+ \end{aligned}
+\end{equation}
+It enumerates triples of active inequalities, solves their rational
+three-by-three systems by Gaussian elimination, checks feasibility
+against every inequality, and maximizes the resulting \(t\) values.
+It shares no geometry or label-selection code with the chamber producer
+or checker.
+
+\begin{lemma}[Completeness of the active-triple reference]
+\label{lem:v2-reference}
+For every nonempty compact domain \(C\) in \eqref{eq:v2-domain} and
+nonempty \(W,H\), the active-triple procedure returns exactly the optimum
+of \eqref{eq:v2-pairlp}, also when \(C\) is a segment or point.
+\end{lemma}
+\begin{proof}
+The objective is the maximum over compact \(C\) of the continuous
+function \(\min_{z,y}(\phi_z-\phi_y)^\top\theta\), so it has a finite
+attained optimum \(t_*\). The optimal face of the feasible polyhedron
+at \(t=t_*\) is nonempty and compact because its \(\theta\) coordinates
+lie in \(C\). It therefore has an extreme point. An extreme point of
+this exposed face is an extreme point of the full feasible polyhedron:
+if it were a nontrivial feasible convex combination, optimality of its
+objective would force both constituent points to lie in the same face.
+At a vertex in \(\R^3\), active normals span \(\R^3\), by the same
+two-sided perturbation argument as in Lemma~\ref{lem:v2-activepairs}.
+Thus an optimal vertex is specified by three independent active
+constraints, and the enumeration includes it. Every enumerated retained
+point is feasible, so none has value above the optimum. These two facts
+prove exactness without a full-dimensional-domain assumption.
+\end{proof}
+
+The reference takes the maximum of zero and all such pair values, as in
+Version 1. It is deliberately exponential in the winning--blocking
+families and is used only for independent checks on small problems.
+
+\subsection{Completed exact checks and portable examples}
+\label{subsec:v2-results}
+The completed suite contains six targeted problems and eighteen rational
+transposition DAGs generated with fixed seed \(20261128\). The targeted
+problems exercise the interior-of-segment regret maximum, changes of the
+global maximizing action, singleton uncertainty, a segment enforced by
+opposite halfspaces, a point enforced by four halfspaces, and identical
+features with ties everywhere. On each of these 24 problems, the full
+winning--blocking reference is exhaustive for that problem; the suite
+does not enumerate all possible DAGs.
+
+\begin{center}
+\begin{tabular}{lr}
+Exact comparison or verification & Completed count\\\hline
+Problems matching the exhaustive pair reference &24\\
+Verified closed regions &144\\
+Verified binary splits &120\\
+Exact vertex-level DAG dominance comparisons &6,378\\
+Independent winning--blocking pair LPs &158\\
+Independent active constraint triples examined &5,235\\
+Maximum final regions in a reference-tested problem &12\\
+Deliberately corrupted certificates rejected &11
+\end{tabular}
+\end{center}
+Every equality comparison is exact rational equality. There is no
+reported numerical error tolerance. The malformed-certificate tests
+include an understated global bound, an incorrect exact upper value,
+an outside witness, a nonattaining witness, an omitted cell vertex, a
+wrong global winner, a missing halfspace branch, an invalid order line,
+a changed input, an unavailable chosen child, and a dropped region with
+a forged full-domain vertex list. An empty input domain is also rejected.
+
+The saved general example has four rational features, ten DAG nodes,
+three actions, and a box clipped by two additional halfspaces. Its
+independently verified regret vector, in the supplied action order, is
+\[
+ \left(\frac{119}{48},\ 0,\ \frac{137}{144}\right).
+\]
+The certificate has 12 regions, 11 splits, 40 recorded vertices in total,
+and 600 vertex-level DAG dominance checks. The small interior-maximum
+example has two closed segment regions and returns \((1,0)\).
+
+\paragraph{A family that avoids explicit exponential winning sets.}
+For \(m\geq1\), make the rival action a MIN node over \(m\) MAX nodes,
+the \(i\)-th MAX node having two distinct terminals \(x_i,y_i\) with
+features \((-1,0)\), \((1,0)\). Let the candidate action be a terminal
+of feature zero, and use \(C=[-1,1]^2\). The distinct labels yield exactly
+\(2^m\) minimal winning sets for the rival: one terminal chosen from
+each pair, with no inclusion redundancies. Nonetheless its numerical
+value is \(|\theta_1|\), the candidate value is zero, there is only one
+distinct order line, and the oracle needs exactly two regions. The
+candidate and rival regrets are \(1\) and \(0\), respectively. This
+proves the family claim, independently of any timing measurement.
+
+The suite verified this family at \(m=2,4,8,16,32\). At \(m=32\), the
+graph has 65 terminals, 98 nodes, and 96 edges, while the minimal winning
+family has \(2^{32}=4{,}294{,}967{,}296\) members. The certificate still
+has two regions, one split, eight recorded region vertices, and 768
+vertex-level DAG dominance comparisons. Those billions of sets were
+\emph{not} materialized. The speed of this constructed family relies on
+its repeated feature geometry; it is not an assertion that arbitrary
+large adversarial graphs have constant-size certificates.
+
+\paragraph{Files and commands.}
+All artifacts reside in \texttt{temp\_latex\_notes}. The roles are:
+\begin{itemize}
+\item \texttt{program\_D\_oracle\_V2.py}: exact rational producer;
+\item \texttt{program\_D\_verify\_V2.py}: independent exact checker;
+\item \texttt{program\_D\_reference\_V2.py}: exhaustive winning--blocking
+reference with rational active-triple LP solves;
+\item \texttt{program\_D\_checks\_V2.py}: comparison and tamper suite;
+\item \texttt{program\_D\_results\_V2.json}: complete recorded results;
+\item Segment example:\newline
+\path{program_D_example_input_V2.json}\newline
+\path{program_D_example_certificate_V2.json}.
+\item General example:\newline
+\path{program_D_general_input_V2.json}\newline
+\path{program_D_general_certificate_V2.json}.
+\end{itemize}
+Run the full suite from the notes directory:
+\begin{verbatim}
+python program_D_checks_V2.py
+\end{verbatim}
+Check the portable example independently:
+\begin{verbatim}
+python program_D_verify_V2.py program_D_example_input_V2.json \
+    program_D_example_certificate_V2.json
+\end{verbatim}
+The displayed line break is typographic; enter the command on one line
+in PowerShell. A new certificate can be created by
+\begin{verbatim}
+python program_D_oracle_V2.py INPUT.json OUTPUT.json
+\end{verbatim}
+and checked with the intended \texttt{INPUT.json} supplied separately to
+the checker. Both portable examples were also checked by separate CLI
+invocations after the suite completed.
+
+\subsection{Scope of the advance and the next proof obligation}
+Version 2 closes a concrete computational milestone: an executable
+fixed-dimension exact regret oracle now emits verifiable global upper
+bounds and attaining witnesses, rather than only solving some
+winning--blocking subproblems or trusting optimizer tolerances. Its
+correctness covers ties and lower-dimensional parameter domains, and
+its independent checker validates completeness of the region cover.
+Combined with Version 1's simultaneous-coverage theorem, a sound
+data-dependent rational polygon containing the true parameter at all
+times yields a valid adaptive stopping certificate.
+
+This iteration does not establish an exact ellipsoidal oracle, unknown
+graph discovery, confidence-set construction, or an observation-complexity
+bound. A rounded input must be enclosed soundly before applying the
+result to the unrounded problem. The mathematical proofs establish the
+algorithm and checker contract; the finite software checks and readable
+implementation do not constitute a machine-checked proof of the Python
+runtime or the whole program.
+
+The next useful refinement is adaptive region generation: skip an order
+line whenever a smaller collection of node-dominance certificates already
+determines the needed root regret bounds. The independent checker is
+already compatible with such abbreviated trees. A stronger theorem
+would bound the resulting certificate size using decision-relevant
+comparison geometry, rather than the entire set of terminal-order lines.
+For ellipsoids, exact algebraic boundary optimization or outward-certified
+polytope approximation would require separate proofs; neither is claimed
+here.
+
+
+% Appended iteration V3; all prior text preserved.
+\clearpage
+\section{Iteration V3: certified planar ellipsoidal regret intervals}
+\label{sec:v3-ellipse}
+\noindent\textbf{Appended on 28 November 2026.}
+Version 2 supplied an exact rational polytope oracle but explicitly left
+ellipsoids outside its scope. This iteration closes a useful part of that
+gap: it encloses a planar ellipsoid between nested rational polytopes,
+applies the unchanged exact oracle to both, and checks the resulting
+upper certificate and feasible lower witness against the
+\emph{original ellipsoid}. The result is a rigorously shrinking rational
+interval for ellipsoidal regret, not a claim that a polygon is an
+ellipsoid or that the algebraic optimum is computed exactly.
+
+The setting remains a finite known MIN--MAX DAG with terminal rewards
+\(\phi_z^\top\theta\), \(\phi_z\in\mathbb Q^2\). The uncertainty set is
+\begin{equation}\label{eq:v3-ellipse}
+ C=\{m+Lu:u\in\R^2,\ \|u\|_2\leq\beta\},\qquad
+ m\in\mathbb Q^2,\quad L\in\mathbb Q^{2\times2},\quad
+ \beta\in\mathbb Q_{\geq0}.
+\end{equation}
+The matrix may have rank zero, one, or two, and \(\beta=0\) is permitted.
+The code does not require an inverse covariance matrix. Inputs are exact
+rationals; any approximation of a real-valued source model needs its own
+sound enclosure before the results apply.
+
+\subsection{Nested rational approximations of the unit disk}
+Let \(B=\{u\in\R^2:\|u\|_2\leq1\}\). At level \(j\geq0\), put
+\(n=2^j\). Define
+\[
+ p(t)=\left(\frac{1-t^2}{1+t^2},\frac{2t}{1+t^2}\right),\qquad
+ \mathcal D_n=\bigcup_{k=0}^{n-1}
+       \{Q^r p(k/n):r=0,1,2,3\},
+\]
+where \(Q(x,y)=(-y,x)\) is a quarter turn. There are exactly \(4n\)
+distinct directions; each is rational and has unit norm. The four
+coordinate directions are always present. Set
+\begin{equation}\label{eq:v3-polygons}
+ P_n^- =\conv\mathcal D_n,\qquad
+ P_n^+ =\bigcap_{p\in\mathcal D_n}\{u:p^\top u\leq1\}.
+\end{equation}
+The inner polygon joins unit-circle points, and the outer polygon is
+formed from their tangent halfspaces. The coordinate tangents imply
+\(P_n^+\subseteq[-1,1]^2\), so the outer set is bounded even at the
+coarsest level.
+
+\begin{lemma}[Nested disk sandwiches]\label{lem:v3-disks}
+For dyadic \(n\),
+\[
+ P_n^-\subseteq P_{2n}^-\subseteq B\subseteq P_{2n}^+\subseteq P_n^+.
+\]
+Define the rational radii
+\[
+ r_n=1-\frac{1}{2n^2},\qquad \rho_n=\frac{1}{r_n}.
+\]
+Then
+\begin{equation}\label{eq:v3-radial}
+ r_n B\subseteq P_n^-\subseteq B\subseteq P_n^+\subseteq\rho_n B,
+ \qquad
+ \rho_n-r_n\leq\frac{3}{2n^2}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Direct algebra gives \(\|p(t)\|_2=1\). Every old value \(k/n\) equals
+\((2k)/(2n)\), so \(\mathcal D_n\subseteq\mathcal D_{2n}\). Convex
+hulls therefore grow, while intersections of the tangent halfspaces
+shrink. A convex hull of unit points lies in \(B\), and every unit
+direction \(p\) satisfies \(p^\top u\leq1\) on \(B\) by
+Cauchy--Schwarz. This proves the first display.
+
+The polar angle of \(p(t)\), for \(0\leq t\leq1\), is
+\(2\arctan t\). Consecutive directions, including the next coordinate
+axis at the quadrant boundary, have angular gap
+\[
+ \Delta=2\int_{k/n}^{(k+1)/n}\frac{dt}{1+t^2}\leq\frac{2}{n}.
+\]
+The inner edge joining two consecutive unit directions is at distance
+\(\cos(\Delta/2)\) from the origin. The corresponding two tangents
+intersect on their angular bisector at distance
+\(1/\cos(\Delta/2)\). These edges and tangent intersections enumerate
+the inner facets and outer vertices, respectively. Since the directions
+cover all four quadrants, the origin is interior to both polygons.
+The elementary bound \(\cos x\geq1-x^2/2\), applied at
+\(0\leq\Delta/2\leq1/n\), gives
+\(\cos(\Delta/2)\geq r_n>0\). Thus the disk of radius \(r_n\) lies
+inside every inner facet, while every outer vertex has norm at most
+\(\rho_n\). Convexity gives the radial inclusions. Finally,
+\[
+ \rho_n-r_n
+ =\frac{1}{2n^2-1}+\frac{1}{2n^2}
+ \leq\frac{1}{n^2}+\frac{1}{2n^2},
+\]
+because \(2n^2-1\geq n^2\) for \(n\geq1\).
+\end{proof}
+
+No trigonometric approximation is used by the executable verifier.
+Trigonometry in this proof supplies a uniform analytical rate; all
+constructed directions, tangency intersections, and checked predicates
+are rational. For adjacent directions \(p,q\) in counterclockwise
+order, the tangent intersection is exactly
+\[
+ \left(\frac{q_2-p_2}{p_1q_2-p_2q_1},
+       \frac{p_1-q_1}{p_1q_2-p_2q_1}\right).
+\]
+The denominator is positive since the angular gap is in \((0,\pi)\).
+
+\subsection{Affine images and singular matrices}
+Map the disk sandwich into parameter space:
+\begin{equation}\label{eq:v3-images}
+ C_n^- = m+\beta L P_n^-,\qquad C_n^+ = m+\beta L P_n^+.
+\end{equation}
+Both are compact rational polytopes. The producer computes their convex
+hulls and writes each in Version 2's format: a rational bounding box
+plus rational halfspaces. If the image is a segment, it adds opposite
+halfspaces describing the segment's affine line; if it is a point, its
+coordinate bounds are equal. No perturbation to create artificial
+interior is used.
+
+\begin{corollary}[Parameter-set containment for every rank]
+\label{cor:v3-images}
+For every admissible \(m,L,\beta\),
+\[
+ C_n^-\subseteq C_{2n}^-\subseteq C\subseteq C_{2n}^+\subseteq C_n^+.
+\]
+\end{corollary}
+\begin{proof}
+Apply the same affine map \(u\mapsto m+\beta Lu\) to every set in
+Lemma~\ref{lem:v3-disks}. Affine maps preserve inclusions regardless of
+rank. The middle image is precisely \eqref{eq:v3-ellipse}, also when
+\(\beta=0\).
+\end{proof}
+
+It would be unsound to use \(C_n^-\) for an upper certificate merely
+because it visually approximates the ellipsoid. The implementation uses
+\(C_n^+\) for upper bounds and \(C_n^-\) for lower witnesses, and its
+checker verifies both roles separately.
+
+\subsection{Depth-independent Lipschitz control}
+Define rational constants
+\[
+ F=\max_{z\in Z}(|\phi_{z,1}|+|\phi_{z,2}|),\qquad
+ S=\sum_{i=1}^2\sum_{k=1}^2|L_{ik}|,\qquad A=F S\beta.
+\]
+These convenient constants need not be sharp. They satisfy
+\(\max_z\|\phi_z\|_2\leq F\) and
+\(\|L\|_{2\to2}\leq\|L\|_{\mathrm F}\leq S\).
+
+\begin{lemma}[DAG values and regret are Lipschitz]
+\label{lem:v3-lipschitz}
+For every DAG node \(v\) and parameters \(\theta,\lambda\),
+\[
+ |V_\theta(v)-V_\lambda(v)|\leq F\|\theta-\lambda\|_2.
+\]
+Consequently, for every root action,
+\begin{equation}\label{eq:v3-regretlip}
+ |r_\theta(a)-r_\lambda(a)|\leq2F\|\theta-\lambda\|_2.
+\end{equation}
+Neither constant depends on the graph depth or its number of
+transpositions.
+\end{lemma}
+\begin{proof}
+The terminal inequality follows from Cauchy--Schwarz and the definition
+of \(F\). For finite vectors \(x,y\),
+\[
+ |\max_i x_i-\max_i y_i|\leq\max_i|x_i-y_i|,
+ \qquad
+ |\min_i x_i-\min_i y_i|\leq\max_i|x_i-y_i|.
+\]
+For example, each \(x_i\leq y_i+\max_j|x_j-y_j|\); take maxima and
+then exchange \(x,y\). The MIN case follows by negation. Induction
+over the DAG therefore preserves the terminal Lipschitz constant at
+every node. The overall maximum over actions has the same constant.
+Subtracting the candidate action value and using the triangle inequality
+gives \eqref{eq:v3-regretlip}.
+\end{proof}
+
+\begin{theorem}[Monotone certified regret intervals and quantitative error]
+\label{thm:v3-brackets}
+Apply the exact Version 2 oracle to \(C_n^-\) and \(C_n^+\), and write
+\[
+ L_n(a)=R_{C_n^-}(a),\qquad U_n(a)=R_{C_n^+}(a).
+\]
+Then
+\begin{align}
+ 0\leq L_n(a)&\leq L_{2n}(a)\leq R_C(a)
+                    \leq U_{2n}(a)\leq U_n(a),\label{eq:v3-bracket}\\
+ R_C(a)-L_n(a)&\leq2A(1-r_n),\label{eq:v3-innererror}\\
+ U_n(a)-R_C(a)&\leq2A(\rho_n-1),\label{eq:v3-outererror}\\
+ U_n(a)-L_n(a)&\leq E_n:=2A(\rho_n-r_n)
+                                  \leq\frac{3A}{n^2}.\label{eq:v3-width}
+\end{align}
+Every lower endpoint is attained by a rational parameter in the original
+ellipsoid, with a verifiable rational preimage under \(u\mapsto m+Lu\).
+\end{theorem}
+\begin{proof}
+Nonnegativity of regret and Corollary~\ref{cor:v3-images} prove
+\eqref{eq:v3-bracket}. For any \(\theta=m+\beta L v\in C\), where
+\(\|v\|\leq1\), the point \(\theta^-=m+\beta L(r_n v)\) belongs to
+\(C_n^-\), and
+\(\|\theta-\theta^-\|\leq S\beta(1-r_n)\). Applying
+Lemma~\ref{lem:v3-lipschitz} and maximizing over \(\theta\in C\)
+gives \eqref{eq:v3-innererror}.
+
+For any \(\theta^+=m+\beta L v\in C_n^+\), we may take
+\(v\in P_n^+\), so \(\|v\|\leq\rho_n\). If \(\|v\|\leq1\),
+the point already lies in \(C\). Otherwise set
+\(v_0=v/\|v\|\). Then \(m+\beta L v_0\in C\) and
+\(\|\theta^+-(m+\beta L v_0)\|\leq S\beta(\rho_n-1)\).
+Lipschitz continuity and maximization give
+\eqref{eq:v3-outererror}. Add the two bounds and use
+Lemma~\ref{lem:v3-disks} for \eqref{eq:v3-width}.
+
+Version 2 returns a rational maximizer \(\theta^-\) of regret over
+\(C_n^-\). Since it lies in that affine image, it has some real
+preimage of norm at most \(\beta\) under \(L\). A rational feasible
+preimage can be constructed explicitly. If \(L\) is invertible, use
+\(u=L^{-1}(\theta^--m)\). If \(L=0\), use \(u=0\). In the rank-one
+case choose a nonzero row \(\ell\) of \(L\), with corresponding
+coordinate \(d_i\) of \(d=\theta^--m\), and set
+\[
+ u=\frac{d_i}{\|\ell\|_2^2}\ell.
+\]
+The other row equation holds because \(d\) is in the image of \(L\).
+This is the minimum-norm solution of the nonzero row equation:
+every solution is this vector plus a vector orthogonal to \(\ell\),
+so the Pythagorean theorem proves minimality. It consequently has norm
+no larger than a known feasible preimage. All formulas are rational;
+the checker verifies \(Lu=d\) and \(\|u\|^2\leq\beta^2\) directly.
+\end{proof}
+
+The uniform error bound can be conservative. The implementation reports
+both its exact rational value and the tighter computed width
+\(U_n(a)-L_n(a)\); stopping uses the computed interval. The separate
+one-sided estimates also imply
+\[
+ \max\{L_n(a),U_n(a)-2A(\rho_n-1)\}
+ \leq R_C(a)\leq
+ \min\{U_n(a),L_n(a)+2A(1-r_n)\},
+\]
+although this additional intersection is not used by the current code.
+
+\subsection{Independent checking against the original ellipsoid}
+The V3 checker imports only the V2 \emph{checker}; it does not import
+either version's producer. Its acceptance obligations are as follows.
+\begin{enumerate}
+\item Match the separately supplied original model, including
+\(m,L,\beta\), terminal features, DAG, and actions. Validate rational
+types, matrix dimensions, \(\beta\geq0\), and the dyadic level.
+\item Reconstruct the unit directions using the equivalent integer
+formula
+\[
+ \left(\frac{n^2-k^2}{n^2+k^2},
+       \frac{2kn}{n^2+k^2}\right)
+\]
+and quarter rotations. Check their unit norms and the presence of all
+four coordinate axes. Reconstruct the outer polygon by exact
+active-line intersection enumeration of all tangent inequalities, not
+by the producer's adjacent-tangent formula.
+\item Map the reconstructed inner and outer vertex sets through
+\(m+\beta L\). For \(\beta>0\) and invertible \(L\), all vertices
+remain vertices. For a singular image, retain the two lexicographic
+extremes, or the single point if they coincide. The lexicographic
+extremes of a collinear set are its segment endpoints. Independently
+enumerate the vertices of each submitted polytope input and require
+exact equality with these expected image vertices.
+\item Require unchanged rewards and DAG in both subproblems. Invoke
+the V2 checker on both complete polytope certificates, including their
+coverage trees, node-dominance inequalities, and attaining witnesses.
+Require the reported bracket to equal their checked regret values.
+\item Recompute all constants in \eqref{eq:v3-width}. For each lower
+witness \(\theta_a^-\), verify its submitted rational preimage by
+\[
+ \theta_a^-=m+Lu_a,\qquad u_a^\top u_a\leq\beta^2.
+\]
+Finally verify any claimed stopping conclusion from the checked bounds.
+\end{enumerate}
+
+\begin{theorem}[Soundness of an accepted V3 certificate]
+\label{thm:v3-verifier}
+If these checks accept, then for every action the reported interval
+\([L_n(a),U_n(a)]\) contains the true robust regret on the original
+ellipsoid \eqref{eq:v3-ellipse}. Its reported lower witness belongs to
+that ellipsoid and has regret exactly \(L_n(a)\). Thus
+\(U_n(a)\leq\varepsilon\) certifies the original ellipsoidal problem,
+and \(L_n(a)>\varepsilon\) provides a feasible counterexample to that
+certificate. The conclusion applies to all ranks of \(L\).
+\end{theorem}
+\begin{proof}
+The reconstructed directions are the specified unit vectors.
+Lemma~\ref{lem:v3-disks} gives the disk sandwich.
+Exact vertex comparison establishes equality between the
+submitted bounded polytope domains and the corresponding affine images:
+compact polytopes are convex hulls of their vertices. Invertible affine
+maps preserve vertices, while a rank-one image is the interval between
+its extreme image points and a rank-zero image is a singleton. Hence
+the domains are precisely \(C_n^-\) and \(C_n^+\), without silently
+replacing the original ellipsoid by an approximation of unknown sign.
+
+The V2 checker theorem proves exactness of the two polytope regrets and
+their witnesses. Corollary~\ref{cor:v3-images} brackets the ellipsoidal
+regret between them. The explicit preimage check additionally verifies
+original-ellipsoid feasibility of every lower witness, independently of
+the geometric containment argument. Direct V2 witness evaluation gives
+its exact regret. The threshold conclusions follow immediately.
+\end{proof}
+
+\subsection{Refinement, tolerance, and strict decision termination}
+For a selected action, the executable routine visits levels
+\(j=0,1,\ldots\), with \(n=2^j\). It uses the following ordered tests:
+\begin{enumerate}
+\item If \(U_n(a)\leq\varepsilon\), return \texttt{certified}.
+\item If \(L_n(a)>\varepsilon\), return \texttt{violation} and the
+original-ellipsoid witness.
+\item In tolerance mode, if
+\(U_n(a)-L_n(a)\leq\eta\), return \texttt{interval}.
+\item If the requested maximum level has been reached, return
+\texttt{undecided}; otherwise double \(n\).
+\end{enumerate}
+Here \(\eta>0\) is rational. The optional \texttt{--decision-only}
+mode disables step 3. The finite cap is always honored. An
+\texttt{interval} result is an accuracy guarantee and does not assert
+either side of the threshold. A capped \texttt{undecided} result still
+contains a valid bracket.
+
+\begin{theorem}[Finite accuracy and strict decision guarantees]
+\label{thm:v3-termination}
+Let \(A=FS\beta\).
+\begin{enumerate}
+\item For every \(\eta>0\), an uncapped tolerance run terminates no
+later than a dyadic \(n\) with \(3A/n^2\leq\eta\), either with a
+threshold decision or with an interval of width at most \(\eta\).
+\item If \(\Delta=|R_C(a)-\varepsilon|>0\), an uncapped
+decision-only run terminates by any dyadic \(n\) with
+\(3A/n^2<\Delta\). A capped run has the same guarantee if its allowed
+level reaches such an \(n\).
+\item No finite decision guarantee is asserted when
+\(R_C(a)=\varepsilon\). A tolerance run may also stop with an interval
+when the gap is nonzero but smaller than the requested accuracy.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+The first statement is immediate from \eqref{eq:v3-width}. For the
+second, if \(R_C(a)<\varepsilon\), then
+\(U_n(a)\leq R_C(a)+E_n<\varepsilon\) once \(E_n<\Delta\), so step
+1 fires. If \(R_C(a)>\varepsilon\), then
+\(L_n(a)\geq R_C(a)-E_n>\varepsilon\), so step 2 fires. In
+decision-only mode no tolerance stop interrupts refinement. If \(A=0\),
+the width is already zero at the first level and these conclusions hold
+immediately. The third statement follows because a strict separation
+argument supplies no finite level when \(\Delta=0\), while step 3
+explicitly allows an unresolved narrow interval.
+\end{proof}
+
+\begin{proposition}[A rational threshold requiring indefinite exact refinement]
+\label{prop:v3-equality}
+Take \(m=0\), \(L=I_2\), \(\beta=1\), and two terminal actions with
+features \(0\) and \(g=(5,12)\). For the zero-feature action,
+\(R_C(a)=13\), but for every finite dyadic \(n\),
+\[
+ L_n(a)<13<U_n(a).
+\]
+Thus at the rational threshold \(\varepsilon=13\), the decision-only
+procedure does not terminate without a cap. Tolerance mode still returns
+arbitrarily narrow certified intervals.
+\end{proposition}
+\begin{proof}
+The regret is \(\max\{0,g^\top\theta\}\), whose disk maximum is
+\(\|g\|_2=13\), uniquely attained by
+\(v_*=(5/13,12/13)\). In the first quadrant its rational circle
+parameter is
+\(t=v_{*,2}/(1+v_{*,1})=2/3\), which is not dyadic. It is therefore
+absent from every \(\mathcal D_n\). A linear functional over the inner
+polygon attains its maximum at one of its vertices, all different from
+the unique disk maximizer; hence \(L_n(a)<13\). For every sampled
+direction \(p\ne v_*\), the strict inequality \(p^\top v_*<1\)
+holds. Since there are finitely many tangent constraints, a sufficiently
+small outward displacement of \(v_*\) in direction \(v_*\) remains
+inside \(P_n^+\). Its payoff exceeds 13, proving \(U_n(a)>13\).
+The convergence and tolerance claim follows from
+Theorem~\ref{thm:v3-brackets}.
+\end{proof}
+
+\subsection{Enclosure accuracy and computational work}
+At one level the construction uses \(4n\) directions and makes two
+exact Version 2 oracle calls. Let \(J\) be the number of distinct
+terminal-order lines in parameter space. This number depends on the
+original terminal features and does not grow with \(n\). For a
+full-rank image, each submitted polytope has at most \(4n+4\)
+inequalities including its bounding box. A singular image uses at most
+six. Put \(s=\max\{1,2J\}\), an upper bound on either number of order
+regions, and \(q=4n+4+J\).
+
+\begin{corollary}[Explicit accuracy cost]\label{cor:v3-work}
+For certificates emitted by the stated producer, at a given level all
+enclosure and certificate checks use at most
+\[
+ O\bigl(n^3+s q^3+s q(|E|+|N|+|\A|)+M^2\bigr)
+\]
+exact rational arithmetic operations. A sufficient dyadic choice for
+width \(\eta\) is the smallest \(n\geq\max\{1,\sqrt{3A/\eta}\}\),
+so the number of enclosure directions is
+\(O(1+\sqrt{A/\eta})\). The number of refinement levels is
+\(O(1+\log_+(A/\eta))\), where
+\(\log_+(x)=\max\{0,\log x\}\). The analogous strict-decision
+bound uses \(\Delta\) in place of \(\eta\), with a strict inequality
+in its choice of \(n\).
+\end{corollary}
+\begin{proof}
+The checker reconstructs outer disk vertices by enumerating pairs of
+\(4n\) tangent lines and testing each candidate against all tangents;
+this costs \(O(n^3)\) arithmetic. Independent verification of each
+mapped polytope's input vertices has the same order. The two full
+polytope checks obey Version 2's bound with at most \(s\) regions and
+at most \(q\) constraints per region, giving the remaining terms up to
+constant factors. Preimage checks and scalar error computations are
+smaller. The direction and level bounds follow from
+\eqref{eq:v3-width} and dyadic rounding, which increases a required
+positive \(n\) by less than a factor of two, except for the harmless
+minimum \(n=1\). For \(A=0\), one level suffices.
+\end{proof}
+
+The rational circle coefficients have bit length \(O(\log n)\), and
+all affine maps and fixed-dimensional intersection formulas retain
+polynomial bit length in the original input size and \(n\), as in
+Version 2. This is a polynomial dependence on the inverse square root
+of the accuracy, not a claim of polynomial dependence only on
+\(\log(1/\eta)\). The statement concerns geometric computation and
+certificate checking, not statistical observation complexity. It gives
+no arbitrary-dimensional polynomial algorithm and does not weaken the
+Version 1 hardness result.
+
+\subsection{Completed checks and quantitative examples}
+\label{subsec:v3-checks}
+The V3 suite completed the following checks:
+\begin{center}
+\begin{tabular}{lr}
+Check category & Count\\\hline
+Analytic two-action bracket certificates &20\\
+Singular-ellipse interior-maximum certificates &4\\
+General MIN--MAX DAG bracket certificates &4\\
+Adaptive stopping cases, including decision-only mode &6\\
+Deliberately corrupted certificates rejected &11
+\end{tabular}
+\end{center}
+The analytic cases include the unit circle, a translated sheared
+ellipse, a rank-one matrix, a zero matrix, and zero radius, each at four
+levels. For two terminal actions their exact values have the form
+\[
+ \max\{0,c+\sqrt{s}\},\qquad
+ c=g^\top m,\quad s=\beta^2\|L^\top g\|_2^2\in\mathbb Q_{\geq0}.
+\]
+The test checks interval inclusion by rational sign tests and squaring,
+without computing a floating-point square root. For example,
+\(c+\sqrt{s}\leq u\) is checked as \(u-c\geq0\) and
+\(s\leq(u-c)^2\), together with the positive-part condition.
+
+The singular interior-maximum case uses
+\(m=(0,1)\), \(L=\begin{pmatrix}1&2\\0&0\end{pmatrix}\),
+\(\beta=1\), and actions \(\max(\theta_1,-\theta_1)\) and
+\(\theta_2\). The first action's robust regret is exactly 1, attained
+at \((0,1)\), and the second's is \(\sqrt5-1\). All four levels
+verify these claims, including original-ellipse membership of their
+lower witnesses.
+
+For the equality example in Proposition~\ref{prop:v3-equality}, the
+observed exact brackets were:
+\begin{center}
+\begin{tabular}{rccc}
+Directions & Lower bound & Upper bound & Width\\\hline
+4 & \(12\) & \(17\) & \(5\)\\
+8 & \(63/5\) & \(41/3\) & \(16/15\)\\
+16 & \(323/25\) & \(145/11\) & \(72/275\)\\
+32 & \(1155/89\) & \(613/47\) & \(272/4183\)\\
+64 & \(4899/377\) & \(2381/183\) & \(1120/68991\)
+\end{tabular}
+\end{center}
+The width contracts by approximately a factor of four on doubling the
+directions in this example. This observed rate is consistent with, but
+does not replace, the uniform theorem. The implementation certified
+\(R_C(a)\leq13.1\) at 32 directions, produced a feasible witness
+with regret above \(12.9\) at 16 directions, and returned a width
+below \(1/20\) at 64 directions for the unresolved threshold 13.
+A coarsest-level cap returned \texttt{undecided} with bracket \([12,17]\).
+Decision-only tests used tolerance 10 to confirm that an otherwise early
+interval stop was bypassed until a rigorous decision was obtained.
+
+For a ten-node general MIN--MAX DAG with three actions, a translated
+correlated ellipse gave, at 32 directions, the checked intervals
+\[
+ \left[\frac{809}{525},\frac{25792}{16695}\right],\qquad
+ [0,0],\qquad
+ \left[\frac{1133}{1050},\frac{36161}{33390}\right].
+\]
+Both polygons had 12 order regions. The sum of recorded region vertices
+in each certificate increased from 40 at four directions to 68 at 32
+directions, while the number of order regions stayed fixed. A separate
+dense diagnostic evaluated the original ellipse at 2,048 angles on each
+of four nonzero radii plus the center, obtaining sampled maxima of
+approximately \(1.5419914,0,1.0800867\). These floating-point samples
+were used only as diagnostics against the certified upper bounds;
+they are not a proof of the continuum optimum.
+
+The tamper tests rejected using the inner polygon as an outer enclosure,
+using the outer polygon as an inner enclosure, infeasible witness
+preimages, incorrect preimage equations, understated upper bounds,
+false transfer constants, an incorrect inscribed radius, mismatched
+refinement geometry, a false threshold decision, a changed center
+without updated enclosures, and altered terminal features inside a
+subcertificate. All certificate predicates, domain containment checks,
+and analytic interval checks used exact rational arithmetic.
+
+\subsection{Artifacts, reproduction, and remaining boundary}
+The new files, all in \texttt{temp\_latex\_notes}, are:
+\begin{itemize}
+\item \texttt{program\_D\_ellipse\_oracle\_V3.py}: enclosure construction,
+two exact polytope solves, and adaptive refinement;
+\item \texttt{program\_D\_ellipse\_verify\_V3.py}: independent ellipse
+enclosure and witness checker, composed with the unchanged V2 checker;
+\item \texttt{program\_D\_ellipse\_checks\_V3.py}: analytic, singular,
+general-DAG, stopping, and tamper checks;
+\item \texttt{program\_D\_ellipse\_results\_V3.json}: recorded results;
+\item Equality-interval example, with 64 directions:\newline
+\path{program_D_ellipse_example_input_V3.json}\newline
+\path{program_D_ellipse_example_certificate_V3.json}.
+\item General MIN--MAX example, with 32 directions:\newline
+\path{program_D_ellipse_general_input_V3.json}\newline
+\path{program_D_ellipse_general_certificate_V3.json}.
+\end{itemize}
+From the notes directory, run
+\begin{verbatim}
+python program_D_ellipse_checks_V3.py
+python program_D_ellipse_oracle_V3.py INPUT.json OUTPUT.json
+python program_D_ellipse_verify_V3.py INPUT.json OUTPUT.json
+\end{verbatim}
+The producer accepts \texttt{--candidate}, \texttt{--epsilon},
+\texttt{--tolerance}, \texttt{--max-level}, and
+\texttt{--decision-only}. The separately supplied intended input is
+mandatory for verification. The final certificate is checked independently;
+printed refinement history is diagnostic logging, not an additional
+unchecked premise of the guarantee.
+
+V3 supplies a sound planar ellipsoid certification procedure with
+quantitative approximation error, feasible original-model witnesses,
+and finite strict-gap decision guarantees. It does not supply an exact
+quadratic-algebraic optimizer, unrestricted-dimensional tractability,
+new confidence-set coverage guarantees, unknown-DAG discovery, or a
+statistical acquisition bound. Confidence coverage remains the separate
+premise of Version 1's adaptive-stopping theorem. The finite test suite
+and independently structured checker support the implementation but
+are not a machine-checked proof of the Python runtime.
+
+An immediate improvement would replace uniform circle refinement by
+selective insertion of tangent directions where a currently active
+regret cell has the largest enclosure error. Its soundness can reuse
+the same containment and membership checks, but an adaptive complexity
+bound would need to charge both geometry refinement and changes of the
+active MIN--MAX comparison. No such bound is asserted in this iteration.
+
+
+% Appended iteration V4; all prior text preserved.
+\clearpage
+\section{Iteration V4: exact planar ellipsoid regret}
+\label{sec:v4-exact}
+\noindent\textbf{Appended on 28 November 2026.}
+This iteration replaces V3's convergent polygon approximation by an exact
+finite candidate theorem for the same planar, linear-terminal model. The
+algorithm evaluates the original MIN--MAX DAG at at most
+\(1+2M(M-1)\) explicitly represented algebraic points, where \(M\) is
+the number of listed terminal features. It returns the exact robust
+regret, an attaining original-ellipsoid witness, and an exact comparison
+with a rational tolerance, including equality. No winning--blocking
+families, arrangement cells, numerical root isolation, or polygon
+refinement are needed.
+
+The supplied coordinating brief suggested boundary intersections and
+stationary directions. The proofs below validate that route, address
+rank-one interior maxima, and give an independently implemented checker.
+All prior versions are retained above unchanged. V3's nontermination
+example remains a correct statement about its polygon-refinement
+procedure; it is not an impossibility theorem for exact algebraic
+certification. V4 resolves that example directly.
+
+The input remains
+\[
+ \phi_z\in\mathbb Q^2,\qquad
+ C=\{m+Lw:\|w\|_2\leq\beta\},\qquad
+ m\in\mathbb Q^2,\ L\in\mathbb Q^{2\times2},\
+ \beta\in\mathbb Q_{\geq0}.
+\]
+The factor \(L\) itself is part of the rational input. A general real
+factor or an approximate factorization of a covariance matrix is not
+silently treated as exact. The DAG is finite, explicitly given, and
+contains only terminal, MIN, and MAX nodes. Terminal payoffs are linear
+in \(\theta\), with no additional terminal-specific affine constants.
+The ellipse center \(m\) may be arbitrary; uncertainty need not be
+centered at the origin. All ranks of \(L\) and \(\beta=0\) are covered.
+
+\subsection{Why a preimage circle contains a maximizer}
+Let \(r_\theta(a)=\max_b V_\theta(b)-V_\theta(a)\) denote the root
+regret, as above. Define the image of the preimage circle by
+\[
+ \Gamma=\{m+Lw:\|w\|_2=\beta\}.
+\]
+For a nonsingular ellipse \(\Gamma\) is its boundary; for a singular
+ellipse it can be the entire parameter set.
+
+\begin{lemma}[Positive homogeneity and continuity]\label{lem:v4-homogeneous}
+For every node \(v\), \(V_\theta(v)\) is continuous and satisfies
+\(V_{t\theta}(v)=tV_\theta(v)\) for every \(t\geq0\). Accordingly,
+\(r_\theta(a)\) is continuous, nonnegative, positively homogeneous,
+and satisfies \(r_0(a)=0\).
+\end{lemma}
+\begin{proof}
+Terminal linear functions have the stated properties. Finite minima and
+maxima preserve continuity and positive homogeneity for nonnegative
+scalars, so induction along the DAG proves the node claims. The maximum
+over root actions has the same properties. Its difference with one
+action value is continuous and positively homogeneous; it is
+nonnegative because that action is among the maximized choices. All
+node values vanish at zero.
+\end{proof}
+
+\begin{theorem}[Reduction to the preimage circle for all ranks]
+\label{thm:v4-circle}
+For every action,
+\begin{equation}\label{eq:v4-circlemax}
+ R_C(a)=\max_{\|w\|_2=\beta}r_{m+Lw}(a).
+\end{equation}
+If \(\beta=0\), this is the singleton evaluation at \(m\).
+\end{theorem}
+\begin{proof}
+Assume first that \(\beta>0\) and \(L\) is invertible. The compact
+set \(C\) has nonempty interior, and \(\Gamma\) is its boundary.
+If the maximum regret is zero, nonnegativity implies that every point
+of \(C\), including every boundary point, attains it. If the maximum
+is positive and attained at an interior point \(\theta_*\), then
+\(\theta_*\ne0\). Because \(\theta_*\) is interior, \(t\theta_*\)
+remains in \(C\) for some \(t>1\). Positive homogeneity gives
+\(r_{t\theta_*}(a)=t r_{\theta_*}(a)>R_C(a)\), a contradiction.
+Thus a maximum occurs on \(\Gamma\). This argument does not assume
+that the origin belongs to \(C\).
+
+If \(L\) is singular, choose a nonzero \(v\in\ker L\). For any
+\(\theta=m+Lw_0\in C\) with \(\|w_0\|\leq\beta\), continuity and
+unbounded growth of \(\|w_0+t v\|\) as \(t\to\infty\) provide
+some \(t\geq0\) for which \(\|w_0+t v\|=\beta\). The image is
+still \(\theta\). Hence \(\Gamma=C\), proving the result without
+even needing the homogeneity argument in this case. Finally,
+\(\beta=0\) gives \(C=\Gamma=\{m\}\).
+\end{proof}
+
+\paragraph{Rank-one endpoints alone would be insufficient.}
+The V3 example with \(m=(0,1)\),
+\(L=\begin{pmatrix}1&2\\0&0\end{pmatrix}\), and actions
+\(\max(\theta_1,-\theta_1)\), \(\theta_2\) has a worst case at the
+interior point \((0,1)\) of its uncertainty segment. Theorem
+\ref{thm:v4-circle} retains this point because the preimage circle maps
+onto the entire segment. Replacing the singular ellipse by only its
+two parameter-space endpoints would fail.
+
+\subsection{A quadratic-size exact candidate set}
+Let \(J_0(x_1,x_2)=(-x_2,x_1)\). For each unordered terminal pair
+\(i<j\), define
+\begin{equation}\label{eq:v4-pairdata}
+ g_{ij}=\phi_i-\phi_j,\qquad
+ a_{ij}=L^\top g_{ij},\qquad
+ c_{ij}=-m^\top g_{ij},\qquad s_{ij}=\|a_{ij}\|_2^2.
+\end{equation}
+The terminal comparison line becomes
+\(a_{ij}^\top w=c_{ij}\) on the preimage disk.
+When \(\beta>0\), construct a list \(\mathcal K\) as follows.
+\begin{enumerate}
+\item Include the fallback point \(w_0=(\beta,0)\).
+\item If \(s_{ij}>0\) and
+\(D_{ij}=\beta^2s_{ij}-c_{ij}^2\geq0\), include both crossing points
+\begin{equation}\label{eq:v4-crossings}
+ w_{ij}^{\pm}=\frac{c_{ij}}{s_{ij}}a_{ij}
+                \ \pm\ \frac{\sqrt{D_{ij}}}{s_{ij}}J_0a_{ij}.
+\end{equation}
+They coincide when \(D_{ij}=0\); keeping both descriptions is harmless.
+\item If \(s_{ij}>0\), include both stationary points
+\begin{equation}\label{eq:v4-stationary}
+ v_{ij}^{\pm}=\pm\frac{\beta}{\sqrt{s_{ij}}}a_{ij}
+             =\pm\frac{\beta a_{ij}}{s_{ij}}\sqrt{s_{ij}}.
+\end{equation}
+\end{enumerate}
+Pairs with \(s_{ij}=0\) contribute no crossing or stationary points.
+Their payoff difference is constant on the entire preimage circle:
+it is either never zero or identically zero. For \(\beta=0\), use only
+the fallback point \(w_0=0\).
+
+\begin{lemma}[Validity and completeness of pairwise circle intersections]
+\label{lem:v4-intersections}
+When \(s_{ij}>0\), the solutions of
+\(a_{ij}^\top w=c_{ij}\), \(\|w\|_2=\beta\) are exactly
+\eqref{eq:v4-crossings} if \(D_{ij}\geq0\), and there are no
+solutions if \(D_{ij}<0\). Every stationary point in
+\eqref{eq:v4-stationary} belongs to the same circle. Every listed point
+has the form \(p+q\sqrt r\), with \(p,q\in\mathbb Q^2\) and
+\(r\in\mathbb Q_{\geq0}\).
+\end{lemma}
+\begin{proof}
+Write \(a=a_{ij}\), \(s=\|a\|^2>0\), and \(c=c_{ij}\). Every
+solution of \(a^\top w=c\) is
+\(w=(c/s)a+tJ_0a\), since \(a\) and \(J_0a\) form an orthogonal
+basis. Its squared norm is \(c^2/s+t^2s\). Setting this to
+\(\beta^2\) gives \(t^2=(\beta^2s-c^2)/s^2\), proving the crossing
+claim. The stationary points have squared norm
+\(\beta^2\|a\|^2/s=\beta^2\). All coefficients in the formulas
+are rational, and the displayed radicands are nonnegative whenever
+used. The fallback is rational.
+\end{proof}
+
+\begin{theorem}[Exact finite-candidate ellipsoid theorem]
+\label{thm:v4-finite}
+For every action,
+\begin{equation}\label{eq:v4-finite}
+ R_C(a)=\max_{w\in\mathcal K}r_{m+Lw}(a),\qquad
+ |\mathcal K|\leq1+4\binom M2=1+2M(M-1).
+\end{equation}
+The count is for a list and permits coincident points. No arrangement
+enumeration or winning--blocking enumeration is required: evaluate the
+original DAG at each listed point.
+\end{theorem}
+\begin{proof}
+The case \(\beta=0\) is immediate. Assume \(\beta>0\). By
+Theorem~\ref{thm:v4-circle}, it suffices to maximize on the preimage
+circle. Remove all finitely many isolated terminal-comparison zeros
+from that circle. Lemma~\ref{lem:v4-intersections} shows that these
+removed points are all among the listed crossing points. A comparison
+identically zero on the circle imposes a permanent tie and creates no
+additional cut.
+
+On each remaining open arc, every nonidentically-zero terminal
+comparison has a constant strict sign. Fix a deterministic tie rule.
+Topological induction then shows that every DAG node, and the global
+root maximum, selects one fixed terminal label throughout that arc.
+Consequently the candidate action's regret there equals
+\[
+ g^\top(m+Lw)
+\]
+for some difference \(g\) of two terminal features, or \(g=0\).
+Continuity extends the same numerical expression to an arc endpoint.
+
+A global circle maximum attained at a removed point is already included
+in the candidate list. If it is attained inside an arc and
+\(L^\top g\ne0\), the restriction of this differentiable linear
+functional to the circle has zero tangential derivative there. Writing
+\(w=\beta(\cos t,\sin t)\), this implies that \(w\) is parallel to
+\(L^\top g\), and hence it equals one of
+\(\pm\beta L^\top g/\|L^\top g\|\). Both signs occur in
+\eqref{eq:v4-stationary}, even if \(g\) is the negative of the chosen
+unordered-pair difference. If \(L^\top g=0\), the regret is constant
+on that arc. When there are any removed points, an arc endpoint attains
+the same value and is in the crossing list. When there are no removed
+points, the entire circle has fixed terminal order and the same linear
+description; a constant objective is attained at the fallback point.
+The nonconstant whole-circle case is covered by its stationary points.
+Thus some listed point attains the circle maximum in every case.
+Each pair contributes at most two crossings and two stationary points,
+proving the count.
+\end{proof}
+
+\begin{remark}[Why terminal linearity matters]
+The full-rank boundary reduction uses positive homogeneity. It does not
+automatically extend to arbitrary affine terminal payoffs. For example,
+on the unit disk let action \(a\) have value
+\(\max(x,-x,y,-y)=\|(x,y)\|_\infty\), and let its rival have constant
+value 1. Their root regret for \(a\) is
+\(1-\|(x,y)\|_\infty\), maximized at the interior point zero with
+value 1; its maximum on the circle is \(1-1/\sqrt2<1\).
+The proposed boundary candidates alone would miss the answer. This
+example is outside the implemented linear-terminal model. A translated
+uncertainty ellipse, in contrast, stays within that model and is
+explicitly covered above.
+\end{remark}
+
+\subsection{Exact comparisons of quadratic surds}
+Every candidate parameter has the form
+\(\theta=p+q\sqrt r\), with rational vectors \(p,q\) and a single
+nonnegative rational radicand. Every terminal value and every node value
+at that point therefore has the form \(a+b\sqrt r\); a MIN or MAX
+selects an existing value rather than creating a new field extension.
+The regret has the same form. Across different candidates the radicands
+can differ, so exact global maximization requires comparison of two
+possibly different quadratic surds.
+
+\begin{lemma}[Single-radical sign test]\label{lem:v4-signone}
+For \(r\geq0\), the sign of \(a+b\sqrt r\) is determined by rational
+arithmetic as follows. If \(b=0\) or \(r=0\), use the sign of \(a\).
+If \(a=0\), use the sign of \(b\) when \(r>0\). If \(a,b\) have
+the same nonzero sign, use that sign. In the remaining case they have
+opposite signs: compare \(a^2\) with \(b^2r\); equality gives zero,
+and otherwise the term of larger squared magnitude determines the sign.
+\end{lemma}
+\begin{proof}
+Only the opposite-sign case needs explanation. Both magnitudes are
+nonnegative, and squaring preserves their order. Equal magnitudes
+cancel exactly, while the larger magnitude contributes its own sign.
+The other cases have no cancellation.
+\end{proof}
+
+\begin{theorem}[Constant-operation exact comparison across candidates]
+\label{thm:v4-signboth}
+The sign of
+\[
+ A+B\sqrt r+C\sqrt s,\qquad A,B,C\in\mathbb Q,\quad r,s\geq0,
+\]
+can be determined by a constant number of rational operations and
+single-radical sign tests. Two independently useful reductions are:
+\begin{enumerate}
+\item Put \(X=A+B\sqrt r\), \(Y=C\sqrt s\). Find their signs. If
+both are nonzero and opposite, compare their magnitudes by the sign of
+\[
+ X^2-Y^2=A^2+B^2r-C^2s+2AB\sqrt r.
+\]
+If this sign is zero, the sum is zero; otherwise the larger-magnitude
+term supplies the sign. Zero or like-signed terms are immediate.
+\item Put \(T=B\sqrt r+C\sqrt s\). Its sign is immediate when its
+terms have like signs or one vanishes. For opposite signs, compare the
+rational squared magnitudes \(B^2r\) and \(C^2s\). Then compare
+\(A\) and \(T\). If their nonzero signs are opposite, use
+\[
+ T^2-A^2=B^2r+C^2s-A^2+2BC\sqrt{rs}
+\]
+to decide the larger magnitude, with exact cancellation when it is zero.
+\end{enumerate}
+No integer factorization, squarefree normalization, floating-point
+approximation, or root-isolation loop is needed.
+\end{theorem}
+\begin{proof}
+Each first-stage sign in the two procedures is either rational or is
+covered by Lemma~\ref{lem:v4-signone}. Once signs are known to be
+opposite, the sign of their sum is determined by their relative
+magnitudes. Squaring is safe at this stage precisely because magnitude
+comparison is intended and the signs have already been checked. The
+displayed identities reduce each squared comparison to one radical.
+For the second identity, \(\sqrt r\sqrt s=\sqrt{rs}\) since both
+radicands are nonnegative. All zero cases are handled before the
+opposite-sign branch. This proves correctness, including exact equality
+between different representations, such as \(\sqrt8=2\sqrt2\).
+\end{proof}
+
+The producer implements the first reduction; the checker implements the
+second and imports none of the producer's code. Cross-candidate
+differences may live in a degree-four extension, but these formulas
+decide their sign without building that extension. A returned optimum
+itself is still one quadratic surd, because it is selected from a finite
+list of candidate regrets.
+
+\subsection{Exact certificates and independent completeness checking}
+\label{subsec:v4-checker}
+A certificate contains the intended input, the ordered list of candidate
+descriptors and quadratic coordinates, one exact surd regret per action,
+and the index of an attaining candidate. An optional rational threshold
+adds the relations \texttt{below}, \texttt{equal}, or \texttt{above},
+and the corresponding certification or violation conclusion.
+
+The checker reconstructs which descriptors are required from the input:
+one fallback, both oriented crossings for each pair with
+\(s>0,D\geq0\), and both stationary orientations whenever \(s>0\).
+It requires exactly this list, so dropping a candidate cannot hide a
+larger value. Crucially, it does not import or trust the producer's
+coordinate formulas. It verifies each point geometrically.
+
+Write a submitted preimage as \(w=p+q\sqrt r\). The squared norm is
+\[
+ \|w\|^2=\|p\|^2+r\|q\|^2+2p^\top q\sqrt r,
+\]
+so the checker verifies \(\|w\|^2=\beta^2\) by an exact single-radical
+zero test. It also verifies the rational affine-image coefficients for
+\(\theta=m+Lw\). The fallback must equal \((\beta,0)\). A crossing
+descriptor with normal \(a\) and level \(c\) must satisfy
+\[
+ a^\top w=c,\qquad
+ \operatorname{sgn}\det(a,w)=
+ \begin{cases}+1&\text{positive crossing, }D>0,\\
+ -1&\text{negative crossing, }D>0,\\
+ 0& D=0.
+ \end{cases}
+\]
+A stationary descriptor must satisfy
+\(\det(a,w)=0\) and
+\(\operatorname{sgn}(a^\top w)=+1\) or \(-1\) as specified.
+
+\begin{lemma}[The geometric descriptor checks determine the required points]
+\label{lem:v4-descriptors}
+For \(\beta>0\) and \(s=\|a\|^2>0\), each oriented crossing or
+stationary descriptor has exactly the point required by
+\eqref{eq:v4-crossings} or \eqref{eq:v4-stationary}. At tangency the
+two crossing descriptors legitimately determine the same point.
+\end{lemma}
+\begin{proof}
+For a crossing,
+\[
+ (a^\top w)^2+\det(a,w)^2=\|a\|^2\|w\|^2
+\]
+implies \(\det(a,w)^2=\beta^2s-c^2=D\). Its required sign selects
+\(\det(a,w)=\pm\sqrt D\), or zero at tangency. The two linear
+coordinates \(a^\top w\) and \(\det(a,w)\) determine \(w\)
+uniquely because \(a\ne0\); they give exactly the formula in
+Lemma~\ref{lem:v4-intersections}. For a stationary point,
+\(\det(a,w)=0\) makes \(w\) parallel to \(a\). Its prescribed norm
+and the nonzero prescribed sign of \(a^\top w\) then select exactly
+one of \(\pm\beta a/\sqrt s\).
+\end{proof}
+
+After these checks, the verifier evaluates the original DAG at every
+candidate, using its separately implemented surd comparator. It computes
+the maximum regret over the entire verified list, requires equality
+with each claimed value, and verifies that the cited candidate index
+attains that value. Producer statistics are diagnostic fields and are
+not used to establish a bound.
+
+\begin{theorem}[Sound exact certificate, feasible witness, and equality decision]
+\label{thm:v4-verify}
+If the independent checker accepts a certificate for the separately
+specified model, every claimed regret equals \(R_C(a)\), and its
+cited candidate is a feasible original-ellipsoid maximizer. Every
+accepted threshold relation to rational \(\varepsilon\) is exact.
+In particular, equality \(R_C(a)=\varepsilon\) is decided and correctly
+treated as certification for the condition \(R_C(a)\leq\varepsilon\).
+\end{theorem}
+\begin{proof}
+The descriptor reconstruction and Lemma~\ref{lem:v4-descriptors} ensure
+that the checked list contains every point required by the finite
+candidate theorem, with valid original-circle preimages. Exact
+affine-image checking places every point in \(C\). The independent
+single- and two-radical comparisons are exact by Lemma
+\ref{lem:v4-signone} and Theorem~\ref{thm:v4-signboth}, so topological
+MIN--MAX evaluation and the final finite maximum are exact. Theorem
+\ref{thm:v4-finite} identifies this maximum with the continuum robust
+regret. The separately checked witness index attains the same value.
+Finally, comparison with \(\varepsilon+0\sqrt0\) uses the same exact
+procedure, which explicitly detects cancellation and equality.
+\end{proof}
+
+\subsection{Charged arithmetic, storage, and bit complexity}
+Let \(P=\binom M2\), \(K=|\mathcal K|\leq1+4P\), and let
+\(|N|,|E|\) denote the explicitly supplied DAG sizes. The input must
+list the terminal features; the theorem is not a sublinear guarantee
+for an implicit terminal oracle.
+
+For the bit-complexity claims, rational strings use this explicit grammar:
+\begin{center}
+\texttt{[+-]?[0-9]+(?:/[0-9]+)?}
+\end{center}
+The denominator must be strictly positive when a slash is present.
+Actual integer values are also accepted, but
+Boolean values are not. Both parsers validate this grammar before calling
+\texttt{Fraction}. Decimal and scientific-notation strings are rejected.
+This restriction matters: a short exponential encoding could otherwise
+request an integer with exponentially many digits, invalidating a
+polynomial bound in the length of its input encoding.
+
+\begin{theorem}[Polynomial exact planar complexity]\label{thm:v4-cost}
+The producer constructs candidates with \(O(M^2)\) rational arithmetic
+operations. It evaluates and maximizes all action regrets with
+\[
+ O\bigl(K(|N|+|E|+|\A|)\bigr)
+\]
+rational operations and constant-operation surd comparisons. The checker
+has the same order of arithmetic and comparison count, apart from
+reading the supplied certificate. It does not invoke an optimization
+oracle. With input rational coefficients of at most \(B\) bits, every
+producer-generated scalar has \(O(B)\) bits, up to universal constants,
+and both production and verification of such outputs have polynomial
+bit complexity in the input size.
+
+For an arbitrary submitted certificate, verification must additionally
+read its complete encoding. Its bit complexity is polynomial in the
+combined original-input and certificate encoding lengths; it is not
+bounded solely in terms of the producer's normal output size.
+\end{theorem}
+\begin{proof}
+Each pair uses a fixed number of two-dimensional products, sums,
+divisions, and rational sign comparisons to compute \(a,c,s,D\) and
+at most four coordinate descriptions. Each candidate's terminal values
+require constant-dimensional linear evaluation. A topological pass
+requires \(O(|N|+|E|)\) work, and the global root comparison and
+action-regret updates require \(O(|\A|)\) more. The sign algorithms
+have constant depth and a fixed number of rational operations, so no
+accuracy-dependent iteration is hidden in these counts. The verifier
+uses a fixed number of geometric equations per candidate and the same
+kind of DAG pass and exact comparison; this gives the stated order.
+
+Every generated coordinate or candidate terminal value results from a
+constant-size expression in input coefficients: all linear algebra is
+two-dimensional, and no covariance factorization is performed. Reduced
+rational numerators and denominators therefore have \(O(B)\) bits.
+DAG nodes select terminal labels or values rather than summing along
+paths, so depth does not enlarge coefficient size. Regret subtracts two
+selected terminal values. The cross-candidate sign algorithms square
+only a bounded number of times and likewise preserve a constant
+multiple of the coefficient bit length. Standard exact integer
+arithmetic yields polynomial total bit complexity.
+
+An external certificate may encode a mathematically simple value using
+very large rational coefficients or may contain very large irrelevant
+fields. Reading those bytes is unavoidable. On its parsed mathematical
+fields, the same fixed-depth arithmetic has polynomial cost in their
+bit lengths together with the original input lengths. Descriptor-count
+and input-matching checks reject incomplete or mismatched data; even
+early rejection does not remove the cost of reading the encoding.
+This proves the final qualification.
+\end{proof}
+
+The producer stores \(O(K)\) candidate coordinate records, the current
+\(O(|N|)\) node values, and \(O(|\A|)\) running maxima. Its output
+contains the original input, \(O(K)\) points, and one value and index per
+action. The present checker additionally retains all candidate-action
+regrets, using \(O(K|\A|+|N|)\) algebraic records; it could stream the
+maxima if memory became important. The result is specific to dimension
+two. The Version 1 reduction uses unbounded dimension, so there is no
+conflict with its hardness theorem.
+
+\subsection{Executable checks and exact results}
+\label{subsec:v4-tests}
+The completed V4 suite reports:
+\begin{center}
+\begin{tabular}{lr}
+Check & Count\\\hline
+Producer/checker comparisons of quadratic surds &15,625\\
+Nonzero comparisons additionally checked at 100 decimal digits &14,836\\
+Exact equalities across different radical representations &500\\
+Analytic models &9\\
+Random rational MIN--MAX DAGs &40\\
+Candidates checked across those random DAGs &686\\
+Exact inclusions in independently checked V3 intervals &120\\
+Models with separate dense numerical diagnostics &12\\
+Deliberately corrupted certificates rejected &20
+\end{tabular}
+\end{center}
+The scalar parsers additionally passed 14 valid-encoding checks and
+20 rejection checks, including both Boolean values, decimal/scientific
+strings, invalid denominators, whitespace, and digit separators. Large
+positive and negative exponent strings were rejected by the grammar
+before rational conversion; they were never expanded into numbers.
+
+The 15,625 comparisons exhaust all ordered pairs from 125 surds with
+\(a,b\in\{-2,-1,0,1,2\}\) and
+\(r\in\{0,1,2,3,1/2\}\). The additional exact equality tests use
+\[
+ a+b\sqrt r=a+(b/k)\sqrt{k^2r},\qquad k>0\text{ rational},
+\]
+with varied signs and rational coefficients. They verify that differing
+encodings do not conceal cancellation. A valid certificate whose
+\(\sqrt{169}\) regret claims were replaced by the rational encoding 13
+was also accepted. Decimal calculations and dense sampling were only
+diagnostics; certificate predicates and V3 interval comparisons were
+exact rational or algebraic operations.
+
+The analytic models cover a rational equality, an irrational circle
+optimum, a translated sheared ellipse, rank one, rank zero, zero radius,
+an ellipse far from the origin, the rank-one interior-maximum example,
+and a tangent comparison line. A tangent has discriminant zero and
+retains both coincident crossing descriptions without causing a false
+strict comparison. Random tests use fixed seed \(2026112804\), four
+terminals, ten DAG nodes, three actions, rational translations and
+matrices, and selected zero-radius and rank-one cases. For each random
+model, all three exact V4 answers were proved to lie within independently
+verified level-two V3 brackets by exact comparisons.
+
+\paragraph{The previous equality obstruction is removed.}
+For the V3 example with features \(0,(5,12)\), unit-circle uncertainty,
+and tolerance 13, the V4 list has just five entries: a fallback, two
+comparison crossings, and two stationary points. Both actions' exact
+regret is returned as
+\[
+ 0+1\sqrt{169}=13.
+\]
+The independent checker verifies \texttt{equal} and
+\texttt{certified} for both actions. V3 required arbitrarily fine
+polygons to approach that equality and could never decide it using its
+finite dyadic brackets; V4 checks the attaining stationary direction
+directly.
+
+\paragraph{The general correlated example is now exact.}
+The four-terminal, ten-node DAG carried through V2 and V3 has 15 edges.
+V4 uses 25 candidates, 250 node evaluations in the checker, and 225
+internal-node comparisons in the producer. Its exact regret vector is
+\[
+ \left(
+ \frac{97}{420}+\frac45\sqrt{\frac{27845}{10368}},\quad
+ 0,\quad
+ -\frac{97}{420}+\frac45\sqrt{\frac{27845}{10368}}
+ \right).
+\]
+The two nonzero entries agree with and sharpen the V3 intervals.
+The rank-one interior-maximum example uses 13 candidates and returns
+the exact values \(1\) and \(\sqrt5-1\), deciding equality for the
+first action at tolerance 1.
+
+Tamper tests rejected an omitted required candidate, an incorrect
+descriptor orientation, a point off the original circle, the opposite
+crossing point, a false stationary point, an incorrect affine image,
+an incorrect exact maximum, a nonattaining index, a false equality
+relation, a false equality decision, a negative radicand, a floating
+numeric encoding, an incorrect terminal-pair descriptor, a circle point
+missing its comparison line, a circle point not satisfying stationarity,
+and a changed ellipse without updated points. Four further corruptions
+used decimal/scientific strings, including large positive and negative
+exponent strings. The checker validates
+numeric and descriptor types, geometric equations, orientation,
+attainment, and the final threshold conclusion separately.
+
+\subsection{Files, reproduction, and remaining research questions}
+All new artifacts are in \texttt{temp\_latex\_notes}; no V1--V3 source,
+checker, or production-library file is changed. The core files are:
+\begin{itemize}
+\item \path{program_D_exact_ellipse_oracle_V4.py}: exact finite-candidate
+producer and its surd comparator;
+\item \path{program_D_exact_ellipse_verify_V4.py}: independent geometric
+and algebraic checker;
+\item \path{program_D_exact_ellipse_checks_V4.py}: the completed suite;
+\item \path{program_D_exact_ellipse_results_V4.json}: recorded results.
+\end{itemize}
+Portable input and certificate pairs are saved under the prefixes
+\path{program_D_exact_equality_}, \path{program_D_exact_general_}, and
+\path{program_D_exact_singular_}, with suffixes
+\path{input_V4.json} and \path{certificate_V4.json}.
+From the notes directory:
+\begin{verbatim}
+python program_D_exact_ellipse_checks_V4.py
+python program_D_exact_ellipse_oracle_V4.py INPUT.json OUTPUT.json
+python program_D_exact_ellipse_verify_V4.py INPUT.json OUTPUT.json
+\end{verbatim}
+The producer's optional \texttt{--epsilon} accepts a nonnegative rational
+tolerance. The independently supplied intended input remains mandatory
+for verification. All three programs use the Python standard library;
+the test suite additionally invokes the existing V3 modules for
+independent enclosure comparisons. Both the equality and general
+portable certificates were also checked by separate CLI invocations.
+
+V4 establishes an exact computational result for the planar ellipsoid
+model, including rank degeneracy and equality thresholds. It does not
+establish a higher-dimensional analogue with polynomial dependence on
+dimension, a terminal-oracle algorithm avoiding the listed features,
+an unknown-DAG discovery guarantee, or a near-optimal statistical
+acquisition policy. Nor does it claim that generic affine-terminal
+MIN--MAX problems satisfy the same boundary theorem. The mathematical
+proof and independent finite checks support the algorithmic contract;
+they are not a machine-checked verification of the Python runtime.
+
+A next substantive direction is to identify additional low-complexity
+uncertainty surfaces on which terminal-comparison intersections and
+piecewise stationary extrema admit similarly small complete candidate
+sets. A separate statistical question is whether the active exact
+attaining candidates can guide observation allocation while retaining
+the manuscript's confidence and termination guarantees. Neither target
+is assumed solved by the exact planar optimization result.
+
+\end{document}

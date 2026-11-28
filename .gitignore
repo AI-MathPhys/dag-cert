@@ -4,6 +4,7 @@ __pycache__/
 *.dylib
 *.dll
 *.egg-info/
+temp_latex_notes/
 .eggs/
 dist/
 .venv/

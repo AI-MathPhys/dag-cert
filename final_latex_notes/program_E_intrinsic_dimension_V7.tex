@@ -1,0 +1,3959 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prb}{\mathbb P}
+\newcommand{\norm}[1]{\lVert#1\rVert}
+\DeclareMathOperator{\range}{range}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\Ent}{Ent}
+\DeclareMathOperator{\conv}{conv}
+\title{Program E: Intrinsic decision dimension\\
+Version V1: witness-local posterior and sequential certificates}
+\author{Research notes for the \texttt{dag-cert} theory expansion}
+\date{28 November 2026}
+\begin{document}
+\maketitle
+
+\section*{Context, purpose, and status}
+The supplied Program E asks whether certification can use the complexity
+of the contrasts that invalidate a particular commitment, instead of the
+rank of the entire terminal-contrast covariance.  These notes establish
+two rigorous constructions: a conditional Gaussian posterior certificate
+for data-selected mixture witnesses, and an anytime fixed-parameter
+certificate using fresh validation epochs.  A margin-weighted Gaussian
+width gives a further refinement.  We also prove that only the selected
+contrasts need be identifiable by the validation design, and give an
+explicit counterexample to reusing scalar confidence bounds after
+frequentist contrast selection from the same data.
+
+The source is the supplied manuscript
+\emph{Certify the Decision, Not the Outcome: Bayesian Experimental Design
+on Search Graphs}, with repository commit
+\href{https://github.com/AI-MathPhys/dag-cert/tree/c9b11c0674b467cdda32a23ef57d558551675095}{\texttt{c9b11c0}}.
+The attached and repository mathematical texts agree.  The manuscript's
+Appendix on posterior calibration already distinguishes posterior risk
+from frequentist coverage and derives the full contrast-rank ellipsoid.
+Its action-local e-process is also an existing result.  The constructions
+here specialize classical Gaussian concentration and fresh-sample
+validation to mixture witnesses; they do not claim to invent those
+probability principles or to prove an optimal continuously adaptive
+localized confidence sequence.
+
+Every theorem below has a proof.  Numerical checks are supplementary,
+not machine-checked proofs.  The last section identifies remaining
+targets and the exact reproducibility files.  Future versions should
+preserve this V1 body and append dated results before the final
+\verb|\end{document}|; corrections should be explicit.
+
+\section{A finite witness family that suffices for a decision}
+Let $Z$ be finite, let $\phi_z\in\R^d$, and let a commitment $a$ retain
+a nonempty set $S(a)\subseteq Z$.  Terminal rewards are
+$\mu_z=\phi_z^\top\theta$; a common known additive baseline cancels.
+Write
+\[
+ r_\theta(a)=\max_{z\in Z}\phi_z^\top\theta
+                  -\max_{y\in S(a)}\phi_y^\top\theta .
+\]
+For every excluded terminal $z\notin S(a)$ choose one mixture
+$p_z\in\Delta(S(a))$ and set
+\[
+ g_z=\phi_z-\sum_{y\in S(a)}p_{z,y}\phi_y,\qquad
+ \mathcal G=\{g_z:z\notin S(a)\}.
+\]
+The mixtures can differ across excluded terminals.  They are mathematical
+upper-bound witnesses, not necessarily executed continuation policies.
+
+\begin{lemma}[Witness sufficiency]\label{lem:witness}
+For every parameter and every such witness family,
+\[
+ r_\theta(a)\le
+       \left[\max_{z\notin S(a)}g_z^\top\theta\right]_+.
+\]
+In particular, for $\varepsilon\ge0$, all inequalities
+$g_z^\top\theta\le\varepsilon$ imply $r_\theta(a)\le\varepsilon$.
+If $S(a)=Z$, the regret is identically zero.
+\end{lemma}
+\begin{proof}
+For each excluded $z$,
+$\max_{y\in S(a)}\phi_y^\top\theta
+\ge\sum_y p_{z,y}\phi_y^\top\theta$.
+Subtracting from $\phi_z^\top\theta$, maximizing over excluded terminals,
+and taking the positive part proves the claim.  Retained terminals
+contribute no positive regret.
+\end{proof}
+
+One mixture per excluded terminal is enough for soundness.  Screening an
+excluded terminal without such a witness needs an independently valid
+dominance or envelope argument.  Keeping only the empirically worst
+challengers is not, by itself, a certificate for the omitted terminals.
+
+\section{Gaussian width with a self-contained concentration proof}
+For a nonempty compact set $\mathcal V\subset\R^q$ define
+\[
+ w(\mathcal V)=\E\sup_{v\in\mathcal V}v^\top\xi,\quad
+ R(\mathcal V)=\sup_{v\in\mathcal V}\norm v_2,\qquad
+ \xi\sim N(0,I_q).
+\]
+Compactness makes the supremum measurable and finite.  The expected
+supremum is nonnegative since it dominates each centered linear form.
+
+\begin{lemma}[Gaussian Lipschitz concentration]\label{lem:gauss}
+If $F:\R^q\to\R$ is $L$-Lipschitz and $\xi\sim N(0,I_q)$, then
+\[
+ \Prb\{F(\xi)>\E F(\xi)+L\sqrt{2\log(1/\alpha)}\}\le\alpha
+ \quad(0<\alpha<1).
+\]
+Consequently
+\begin{equation}\label{eq:widthtail}
+ \Prb\left\{\sup_{v\in\mathcal V}v^\top\xi
+ >w(\mathcal V)+R(\mathcal V)\sqrt{2\log(1/\alpha)}\right\}
+ \le\alpha .
+\end{equation}
+\end{lemma}
+\begin{proof}
+We recall the Gaussian entropy argument to make the probabilistic
+ingredient explicit.  Let $\gamma$ be standard Gaussian measure and
+$P_t f(x)=\E f(e^{-t}x+\sqrt{1-e^{-2t}}\,\xi)$ its
+Ornstein--Uhlenbeck semigroup.  For smooth positive $f$ bounded above and
+away from zero, differentiation and Gaussian integration by parts give
+\[
+ \Ent_\gamma(f)
+ =\int_0^\infty
+    \int \frac{\norm{\nabla P_t f}_2^2}{P_t f}\,d\gamma\,dt .
+\]
+Indeed the derivative of $\int(P_t f)\log(P_t f)\,d\gamma$ is the
+negative displayed integrand, its value at zero is $\int f\log f$,
+and its limit is $(\int f)\log(\int f)$.
+The gradient identity $\nabla P_t f=e^{-t}P_t\nabla f$ and
+Cauchy--Schwarz under the transition kernel imply
+\[
+ \frac{\norm{\nabla P_t f}^2}{P_t f}
+ \le e^{-2t}P_t\!\left(\frac{\norm{\nabla f}^2}{f}\right).
+\]
+Invariance of $\gamma$ and integration in $t$ therefore give
+$\Ent_\gamma(f)\le\frac12\int\norm{\nabla f}^2/f\,d\gamma$.
+
+For smooth bounded $F$ with $\norm{\nabla F}\le L$, apply this to
+$f=e^{sF}$.  With $\Lambda(s)=\log\E e^{sF(\xi)}$ it yields
+$s\Lambda'(s)-\Lambda(s)\le s^2L^2/2$.  Integrating
+$(\Lambda(s)/s)'\le L^2/2$ from zero to $s>0$ proves
+$\Lambda(s)\le s\E F+s^2L^2/2$.  Chernoff's inequality and optimization
+over $s$ give $\Prb(F-\E F>t)\le e^{-t^2/(2L^2)}$.
+For a general Lipschitz $F$, clip its values and smooth by convolution;
+the Lipschitz constant does not increase.  Pass to the limit by dominated
+convergence, using $|F(x)|\le |F(0)|+L\norm x$ and Gaussian integrability
+of $e^{c\norm\xi}$ for each finite $c$.  This proves the first claim;
+the case $L=0$ is constant.  Finally $F(x)=\sup_v v^\top x$ is
+$R(\mathcal V)$-Lipschitz by Cauchy--Schwarz, proving
+\eqref{eq:widthtail}.
+\end{proof}
+
+\begin{lemma}[Computable width upper bounds]\label{lem:widthbounds}
+Let $\mathcal U=\{u_1,\ldots,u_M\}$ consist of unit vectors and
+$k=\dim\operatorname{span}(\mathcal U)$.  Then
+\[
+ 0\le w(\mathcal U)\le\min\{\sqrt{k},\sqrt{2\log M}\}.
+\]
+For any fixed vector $u_0$, if $\max_i\norm{u_i-u_0}\le\rho$, then
+\begin{equation}\label{eq:cap}
+ w(\mathcal U)\le \rho\sqrt{2\log M}.
+\end{equation}
+For $M=1$ all logarithmic bounds are interpreted as zero.
+\end{lemma}
+\begin{proof}
+Let $\Pi$ project onto the span of the directions.  The supremum is at
+most $\norm{\Pi\xi}$, whose expectation is at most
+$\sqrt{\E\norm{\Pi\xi}^2}=\sqrt{k}$.  For $t>0$,
+Jensen's inequality and the Gaussian moment-generating function give
+\[
+ t\,w(\mathcal U)
+ \le\log\E e^{t\max_i u_i^\top\xi}
+ \le\log\sum_i\E e^{tu_i^\top\xi}
+ =\log M+t^2/2.
+\]
+Minimization proves the cardinality bound.  Subtracting $u_0^\top\xi$
+from the supremum does not change its expectation.  Repeat the same
+argument for vectors $u_i-u_0$ of norm at most $\rho$ to obtain
+\eqref{eq:cap}.  A singleton has a centered Gaussian linear supremum
+and hence width zero.
+\end{proof}
+
+Nearly parallel witnesses may thus have small width even if there are
+many of them.  Small width is a geometric property, not merely a small
+linear span.  In particular, repeating one direction arbitrarily many
+times does not increase width.
+
+\section{Exact posterior certificates with data-selected witnesses}
+Let $\mathcal F$ be all observed information, and assume the
+\emph{exact conditional law}
+\[
+ \theta\mid\mathcal F\sim N(m,LL^\top),\qquad L\in\R^{d\times q}.
+\]
+The matrix may be singular.  The action, mixtures, $m$, and $L$ may all
+be $\mathcal F$-measurable.  Their randomness is frozen when conditioning
+on $\mathcal F$.  Put
+$s_z=\norm{L^\top g_z}$ and, for $s_z>0$,
+$u_z=L^\top g_z/s_z$.  Let $\mathcal U$ be the distinct such directions.
+If $\mathcal U$ is empty, all required contrasts are conditionally
+deterministic.
+
+\begin{theorem}[Witness-local posterior certificate]\label{thm:posterior}
+Suppose $\mathcal U$ is nonempty.  Each of the following choices is a
+valid simultaneous one-sided radius at posterior level $1-\delta$:
+\[
+ b_{\rm width}=w(\mathcal U)+\sqrt{2\log(1/\delta)},\qquad
+ b_{\rm union}=\sqrt{2\log(M/\delta)},\quad M=|\mathcal U|.
+\]
+Any deterministic upper bound on $w(\mathcal U)$ can replace its exact
+value.  In particular one may take the smaller of these two radii.
+If
+\begin{equation}\label{eq:posteriorcert}
+ g_z^\top m+b\,s_z\le\varepsilon
+       \qquad\text{for every }z\notin S(a),
+\end{equation}
+then $\Prb(r_\theta(a)>\varepsilon\mid\mathcal F)\le\delta$.
+The same holds in the empty-direction case with radius zero.
+\end{theorem}
+\begin{proof}
+Conditionally, the contrast vector has the law
+$g_z^\top(\theta-m)=(L^\top g_z)^\top\xi$ with a common standard
+Gaussian $\xi$.  Lemma~\ref{lem:gauss} gives
+$g_z^\top(\theta-m)\le b_{\rm width}s_z$ simultaneously with
+probability at least $1-\delta$.  For the other choice, Chernoff gives
+$\Prb(u_z^\top\xi>b)\le e^{-b^2/2}$; a union bound over distinct
+directions gives failure at most $M e^{-b_{\rm union}^2/2}=\delta$.
+Conditionally on $\mathcal F$ the smaller radius is one of two
+deterministic valid bounds for the same supremum, so it remains valid.
+Zero-variance contrasts equal their conditional means almost surely.
+Combine the resulting simultaneous inequalities with
+\eqref{eq:posteriorcert} and Lemma~\ref{lem:witness}.
+\end{proof}
+
+No extra penalty is necessary merely because the witness mixtures or
+the action were selected using $\mathcal F$.  They are fixed arguments
+of the exact conditional posterior.  This fact does not hold for an
+arbitrary plug-in Gaussian approximation to a misspecified model.
+Also, inspecting a posterior draw and then choosing a witness from that
+same draw changes the object being calibrated; it is not the selection
+allowed here.
+
+\begin{corollary}[Posterior stopping]\label{cor:poststop}
+At each integer check $t$ suppose Theorem~\ref{thm:posterior} applies to
+the exact posterior given $\mathcal F_t$, with the same $\delta$.
+For any stopping rule that returns its selected $A_t$ only when the
+certificate holds,
+\[
+ \Prb(\tau<\infty,\ r_\theta(A_\tau)>\varepsilon)
+ \le\delta\,\Prb(\tau<\infty).
+\]
+This is a prior-predictive statement; it requires no union over times or
+actions and does not assert uniform fixed-parameter correctness.
+\end{corollary}
+\begin{proof}
+The event $\{\tau=t\}$ is $\mathcal F_t$-measurable.  Its contribution
+to the error probability is
+\[
+ \E[\mathbf1_{\{\tau=t\}}\Prb(r_\theta(A_t)>\varepsilon\mid\mathcal F_t)]
+ \le \delta\Prb(\tau=t).
+\]
+Sum the nonnegative terms.
+\end{proof}
+
+\subsection{A margin-weighted refinement}
+Normalizing every direction to length one can discard useful
+differences in the margins.  The following version retains them.
+
+\begin{theorem}[Margin-weighted width]\label{thm:marginwidth}
+Assume the positive-variance contrasts have strictly positive margins
+$h_z=\varepsilon-g_z^\top m>0$, and every zero-variance contrast
+already satisfies $g_z^\top m\le\varepsilon$.  Define
+\[
+ \mathcal V=\left\{\frac{L^\top g_z}{h_z}:s_z>0\right\},\qquad
+ W=w(\mathcal V),\quad R=R(\mathcal V).
+\]
+If $\mathcal V$ is nonempty and
+\[
+ W+R\sqrt{2\log(1/\delta)}\le1,
+\]
+the selected action has conditional posterior error probability at most
+$\delta$.  More explicitly, when $W<1$ and $R>0$,
+\[
+ \Prb(r_\theta(a)>\varepsilon\mid\mathcal F)
+ \le \exp\!\left(-\frac{(1-W)^2}{2R^2}\right).
+\]
+\end{theorem}
+\begin{proof}
+By Lemma~\ref{lem:witness}, an error requires at least one
+$g_z^\top\theta>\varepsilon$.  For a positive-variance contrast this
+means $(L^\top g_z/h_z)^\top\xi>1$; deterministic contrasts cannot
+violate their inequalities.  Apply \eqref{eq:widthtail} to this
+finite set and the threshold one.
+\end{proof}
+
+Theorem~\ref{thm:marginwidth} is a sufficient risk bound, not an identity:
+mixture witnesses can be conservative, and Gaussian concentration need
+not give the exact supremum quantile.  Optimizing this joint width over
+all witness mixtures is a separate computational problem.
+
+\subsection{Certified numerical estimation of width at a fixed check}
+If deterministic bounds are too loose, width itself can be bounded by
+independent Gaussian simulation.  This must not be confused with using
+an uncorrected Monte Carlo mean as a rigorous radius.
+
+\begin{proposition}[One-check Monte Carlo correction]
+For fixed $\mathcal V$ let $\xi_1,\ldots,\xi_B$ be independent standard
+Gaussians, independent of the actual posterior parameter conditional on
+$\mathcal F$, and let
+$\widehat W=B^{-1}\sum_b\sup_{v\in\mathcal V}v^\top\xi_b$.
+Then, with auxiliary probability at least $1-\eta$,
+\[
+ w(\mathcal V)\le
+ \widehat W+R(\mathcal V)\sqrt{\frac{2\log(1/\eta)}{B}}.
+\]
+Substitution in the margin-width certificate with posterior budget
+$\delta$ has total one-check error at most $\delta+\eta$.
+\end{proposition}
+\begin{proof}
+As a function of the concatenated $Bq$ independent Gaussian coordinates,
+$\widehat W$ is $R(\mathcal V)/\sqrt B$-Lipschitz by
+Cauchy--Schwarz.  Apply Lemma~\ref{lem:gauss} to $-\widehat W$.
+On this auxiliary success event the asserted width upper bound is
+valid, so the conditional posterior error is at most $\delta$.
+The remaining auxiliary event has probability at most $\eta$.
+\end{proof}
+
+Repeated checks with fresh Monte Carlo upper bounds require an
+auxiliary error-spending schedule or another simultaneous simulation
+guarantee.  Corollary~\ref{cor:poststop} does not excuse uncontrolled
+repeated numerical underestimation of a width.
+
+\section{Why naive frequentist localization fails}
+\begin{proposition}[Exact same-data selection counterexample]
+Let the true parameter be $\theta=0\in\R^d$ and observe
+$X\sim N(\theta,I_d)$.  Let $c=\Phi^{-1}(1-\alpha)$.
+For every fixed contrast $g=-e_i$,
+$g^\top\theta\le g^\top X+c$ has coverage $1-\alpha$.
+Choose instead $I\in\arg\max_i X_i$ using any deterministic tie rule,
+and $g(X)=-e_I$.  Then the same claimed upper confidence bound fails
+with probability
+\[
+ \Prb\{g(X)^\top\theta>g(X)^\top X+c\}
+       =1-(1-\alpha)^d.
+\]
+\end{proposition}
+\begin{proof}
+For fixed $i$, failure is $X_i>c$, which has probability $\alpha$.
+After selection, failure is $\max_i X_i>c$.  Independence gives
+$\Prb(\max_i X_i\le c)=\Phi(c)^d=(1-\alpha)^d$.
+\end{proof}
+
+For $\alpha=.05$ and $d=20$ the failure probability is approximately
+$0.6415$.  The selected family has cardinality one, but it was chosen
+from the estimation noise.  Treating it as one fixed direction is
+incorrect.  The next construction avoids this problem while still
+allowing witnesses to evolve between epochs.
+
+\section{An anytime frequentist certificate from fresh epochs}
+Here $\theta\in\R^d$ is a fixed unknown parameter, not a random prior
+draw.  At the start of validation epoch $j$, condition on its past
+$\mathcal F_{j-1}$.  Select an action $a_j$, one mixture witness for
+every excluded terminal, a finite block length $n_j$, and query features
+$x_{j,1},\ldots,x_{j,n_j}$.  All of these are
+$\mathcal F_{j-1}$-measurable.  Noise variances are known and can be
+absorbed by whitening the features and observations.  During the
+epoch observe
+\[
+ Y_{j,\ell}=x_{j,\ell}^\top\theta+\eta_{j,\ell},
+ \qquad \eta_{j,\ell}\stackrel{\rm iid}{\sim}N(0,1),
+\]
+with the fresh noises independent of $\mathcal F_{j-1}$.
+The within-epoch design is frozen; this theorem does not permit it to
+depend on that epoch's observations.  Set
+\[
+ V_j=\sum_{\ell=1}^{n_j}x_{j,\ell}x_{j,\ell}^\top,\qquad
+ \widehat\theta_j=V_j^+\sum_{\ell=1}^{n_j}x_{j,\ell}Y_{j,\ell},
+\]
+where $+$ denotes the Moore--Penrose pseudoinverse.
+
+\begin{lemma}[Contrast-only identifiability]\label{lem:identify}
+Suppose every selected $g$ lies in $\range(V_j)$.  Conditional on the
+past, the vector of selected estimation errors has the exact Gaussian
+law
+\[
+ \{g^\top(\widehat\theta_j-\theta)\}_{g\in\mathcal G_j}
+ \ \stackrel{\rm law}{=}\
+ \{(V_j^{+1/2}g)^\top\xi\}_{g\in\mathcal G_j},
+ \qquad \xi\sim N(0,I_d).
+\]
+In particular $s_j(g)^2=g^\top V_j^+g$ is the correct variance.
+No identification of orthogonal nuisance coordinates is required.
+\end{lemma}
+\begin{proof}
+The conditional mean of $\widehat\theta_j$ is $V_j^+V_j\theta$,
+the orthogonal projection of $\theta$ onto $\range(V_j)$.
+For a selected contrast this has the same inner product with $g$ as
+$\theta$.  The covariance is
+$V_j^+V_jV_j^+=V_j^+$, because the noises are independent unit
+Gaussians.  Thus the joint Gaussian contrast mean is zero and its
+covariance entries are $g^\top V_j^+h$, exactly those of the displayed
+representation.
+\end{proof}
+
+\begin{theorem}[Anytime witness-local validation]\label{thm:frequentist}
+Fix $0<\delta<1$. At every epoch assume the model and measurability conditions above and
+$\mathcal G_j\subseteq\range(V_j)$.  Choose a positive predictable
+budget $\alpha_j$ with $\sum_{j\ge1}\alpha_j\le\delta$ almost surely.
+For example $\alpha_j=\delta/[j(j+1)]$ suffices.
+Let $\mathcal U_j$ contain the distinct unit vectors
+$V_j^{+1/2}g/s_j(g)$ for nonzero selected contrasts.
+Choose a radius $b_j$ using either
+\[
+ b_j=w(\mathcal U_j)+\sqrt{2\log(1/\alpha_j)}
+ \quad\hbox{or}\quad
+ b_j=\sqrt{2\log(|\mathcal U_j|/\alpha_j)},
+\]
+or valid predictable upper bounds and their minimum.
+If $\mathcal U_j$ is empty, take $b_j=0$; all selected contrasts are
+then zero under the span assumption, and an action with no excluded
+terminals is universally optimal.
+At the epoch's end return $a_j$ only if
+\begin{equation}\label{eq:epochcert}
+ g^\top\widehat\theta_j+b_j s_j(g)\le\varepsilon
+             \qquad\text{for every }g\in\mathcal G_j .
+\end{equation}
+Then for every fixed $\theta$,
+\[
+ \Prb_\theta\{\text{any returned action at any epoch has regret}
+                         >\varepsilon\}\le\delta .
+\]
+\end{theorem}
+\begin{proof}
+Conditional on $\mathcal F_{j-1}$, the chosen action, witnesses, and
+design are fixed.  Lemma~\ref{lem:identify} gives the joint noise law.
+The needed upper inequalities concern
+$g^\top(\theta-\widehat\theta_j)$, represented by $-\xi$.
+Symmetry of a standard Gaussian shows that their joint maximum has
+the same distribution as that for $\xi$.  The width or union bound
+therefore gives
+\[
+ \Prb_\theta\{\exists g\in\mathcal G_j:
+    g^\top\theta>g^\top\widehat\theta_j+b_j s_j(g)
+                 \mid\mathcal F_{j-1}\}\le\alpha_j .
+\]
+Zero contrasts are exact and cause no exception.  Taking expectations
+and a countable union bound gives total failure probability at most
+$\sum_j\E_\theta\alpha_j\le\delta$.  Off that failure event,
+\eqref{eq:epochcert} implies all true witness inequalities, and
+Lemma~\ref{lem:witness} proves correctness.  Stopping at an adaptively
+selected epoch is covered because the event already includes every
+epoch.  Epochs after termination may be defined arbitrarily with no
+return so the countable construction is formal.
+\end{proof}
+
+This is an anytime certificate at validation boundaries.  Holding the
+last valid certificate between boundaries also remains valid.  It is
+not a claim of exact Gaussian least-squares noise under arbitrary
+within-block adaptive designs.  If the final action is selected using
+validation data, rather than frozen beforehand, all its possible
+witnesses must already belong to the family covered in that epoch.
+In contrast, selection from earlier epochs is explicitly allowed.
+
+\begin{proposition}[Why the span condition is necessary]
+For a fixed finite Gaussian design $V$, suppose $g\notin\range(V)$.
+There is no almost surely finite observation-based upper confidence
+bound $U(Y)$ for $g^\top\theta$ with nonzero uniform coverage over
+all $\theta\in\R^d$.
+\end{proposition}
+\begin{proof}
+There exists $h\in\ker(V)$ with $g^\top h>0$, after changing its sign
+if necessary.  Since
+$h^\top Vh=\sum_\ell(x_\ell^\top h)^2=0$, every observation has
+the same distribution under $\theta_t=\theta_0+th$ for all $t$.
+Under that common distribution, the finite random variable $U(Y)$
+satisfies
+$\Prb(U(Y)\ge g^\top\theta_0+t\,g^\top h)\to0$ as $t\to\infty$.
+This is precisely the coverage probability under $\theta_t$.
+\end{proof}
+
+\subsection{Explicit information cost and a power guarantee}
+There is no automatic dimension-free observation complexity merely
+because the threshold avoids $\sqrt d$.
+
+\begin{proposition}[Finite validation cost under true margins]
+Fix one action and its witnesses before a validation block, with
+$g_z^\top\theta\le\varepsilon-\Delta_z$ and $\Delta_z>0$.
+Take a base finite query schedule with information matrix $V_0$ whose
+range contains every selected contrast.  Repeat this entire schedule
+$n$ times using fresh noise, so $V_n=nV_0$.
+Let $b=b(\alpha)$ be a width or union-bound radius as above; the
+normalized directions do not change with $n$.  If
+\begin{equation}\label{eq:samplecost}
+ n\ge4b^2\max_z\frac{g_z^\top V_0^+g_z}{\Delta_z^2},
+\end{equation}
+then the witness-local validation certificate passes with probability
+at least $1-\alpha$.
+If the base schedule costs $C_0$, total validation cost is $nC_0$.
+\end{proposition}
+\begin{proof}
+By Lemma~\ref{lem:identify}, Gaussian concentration in the opposite
+one-sided direction gives simultaneously
+$g_z^\top\widehat\theta_n
+\le g_z^\top\theta+b\sqrt{g_z^\top V_0^+g_z/n}$
+with probability at least $1-\alpha$.
+On this event the upper endpoint used for certification is at most
+\[
+ \varepsilon-\Delta_z+
+       2b\sqrt{g_z^\top V_0^+g_z/n}\le\varepsilon
+\]
+by \eqref{eq:samplecost}.  Query-cost accounting is direct.
+\end{proof}
+
+The true margins in this proposition are analysis quantities, not
+assumed known to the algorithm.  A termination or expected-cost theorem
+for automatically choosing epochs requires a schedule and control of
+how witnesses stabilize; it does not follow merely by inserting
+unknown $\Delta_z$ into \eqref{eq:samplecost}.  Also,
+$n_j\ge\dim\operatorname{span}(\mathcal G_j)$ is necessary for
+identifiability by rank-one observations, and the measurement dictionary
+must span those contrasts.  Poorly aligned allowed queries can make the
+quadratic forms in \eqref{eq:samplecost} large.  These costs remain even
+when only a few normalized directions need simultaneous control.
+
+\section{Numerical verification, interpretation, and next targets}
+The standalone file \texttt{program\_E\_checks\_V1.py} uses NumPy and
+SciPy, seed $20261128$, and writes
+\texttt{program\_E\_checks\_V1.json}.  It checks 300 arbitrary finite
+mixture-witness inequalities and performs $100{,}000$ draws for each
+Gaussian diagnostic.  All checks passed.  The minimum deterministic
+upper-bound slack was zero.  A rank-two design in ambient dimension
+three gave standardized contrast error variance $1.00056$ and
+one-sided $5\%$ failure frequency $0.04948$, despite an entirely
+unobserved nuisance coordinate of magnitude $1000$.
+
+For the exact selection counterexample with 20 available coordinate
+contrasts, the failure probability is $0.641514$ and simulation gave
+$0.64184$.  Fresh independent validation after pilot selection gave
+$0.05052$, in agreement with the exact $0.05$ scalar probability.
+For 20 nearly parallel unit directions in a narrow cap, simulated width
+was $0.18483$, below the rigorous cap bound $0.24509$.
+Monte Carlo discrepancies are not proofs of coverage; the proofs above
+are independent of these numerical checks.
+
+At confidence $95\%$, the proposal's illustrative dimension comparison
+can be made more precise:
+\[
+\begin{array}{l|r}
+\text{Radius construction} & \text{Value}\\ \hline
+\sqrt{500}+\sqrt{2\log20} & 24.8084\\
+\sqrt{\chi^2_{500,.95}}\text{ (exact full-rank ellipsoid)} &23.5186\\
+\sqrt{2\log20}+\sqrt{2\log20}\text{ (width upper bound)}&4.8955\\
+\sqrt{2\log(20/.05)}\text{ (direct finite union bound)}&3.4616\\
+\Phi^{-1}(.95^{1/20})\text{ (20 independent directions only)}&2.7992
+\end{array}
+\]
+These are bounds for different specified uncertainty events; the last
+row requires independence and is not generally available for correlated
+witnesses.  In particular, using the generic cardinality upper bound
+on width is weaker than the direct union bound.  Width is valuable
+when the actual correlation geometry gives a substantially smaller
+expected supremum.  None of these numbers demonstrates an improvement
+on the measured protein campaigns without constructing sufficient
+witnesses and checking the statistical model on those campaigns.
+
+\paragraph{Established in V1.}
+We have posterior witness-local coverage, a margin-weighted refinement,
+a valid width-estimation correction, and an anytime frequentist
+fresh-epoch construction.  The latter identifies only required
+contrasts and has explicit power and measurement-span conditions.
+These are concrete intermediate mathematical results rather than
+an unproved replacement of the manuscript's confidence radius.
+
+\paragraph{Remaining targets.}
+A fully adaptive localized confidence sequence that reuses all past
+data without fresh-block validation remains open here.  So do
+oracle-efficient selection of jointly low-width mixtures, a general
+instance-optimal total-cost theorem, and guarantees under learned
+features, empirical-Bayes kernels, or misspecified rewards.
+For unknown variances the exact Gaussian validation calculation needs
+a replacement.  Approximate numerical width and optimization outputs
+must be enclosed with certified error bounds if used for formal stops.
+Growing implicit graphs additionally need sound coverage of every
+unmaterialized challenger; a small selected family alone does not
+establish this.
+
+\paragraph{Relation to prior work.}
+Gaussian-width experimental design is established in linear and
+combinatorial pure exploration \cite{katz2020}; no novelty claim is made
+for that principle.  The object used here is the family of
+outside--inside mixture witnesses sufficient for a root commitment,
+and the proofs state precisely when it may be chosen from data.
+The manuscript's posterior stopping argument and its action-local
+e-processes remain relevant foundations.  The fresh-epoch result is
+a deliberately transparent alternative, not a claim to dominate those
+existing methods.  A broader novelty audit is still needed.
+
+\begin{thebibliography}{9}
+\bibitem{manuscript}
+A. P\'elissier.
+\emph{Certify the Decision, Not the Outcome: Bayesian Experimental
+Design on Search Graphs}. Supplied manuscript and repository commit
+\texttt{c9b11c0674b467cdda32a23ef57d558551675095}.
+Relevant labels: \texttt{app:posterior-calibration},
+\texttt{eq:bay-posterior-risk}, and
+\texttt{thm:v34-action-local}.
+\url{https://github.com/AI-MathPhys/dag-cert}.
+\bibitem{katz2020}
+J. Katz-Samuels, L. Jain, Z. Karnin, and K. Jamieson.
+An Empirical Process Approach to the Union Bound:
+Practical Algorithms for Combinatorial and Linear Bandits.
+\emph{Advances in Neural Information Processing Systems} 33, 2020.
+\url{https://proceedings.neurips.cc/paper_files/paper/2020/hash/75800f73fa80f935216b8cfbedf77bfa-Abstract.html}.
+\end{thebibliography}
+
+% Appended iteration V2; all prior text preserved.
+\clearpage
+\part*{Appended iteration V2: reusing historical blocks with a witness catalog}
+\noindent\textbf{Iteration date: 28 November 2026.}
+The preceding V1 text is preserved. This iteration resolves a specified
+part of its data-reuse limitation: predeclared contrast targets can
+reuse all eligible historical blocks even when measurement designs adapt
+between blocks. Simultaneous catalog coverage permits later data-selected
+actions and witnesses with an explicit selection penalty. Signed
+combinations and support-function residual bounds extend this coverage
+to continuously selected contrasts. We do not assert optimality,
+unrestricted within-block adaptation, or validity of retrospective
+scalar intervals without a selection penalty.
+
+\section{A block filtration and identifiable catalog targets}
+\label{sec:E2model}
+Fix an unknown $\theta\in\R^d$. Let
+$\mathcal G_0=\{g_i:i\in I\}$ be a finite or countable catalog,
+$I\subseteq\mathbb N$, declared before the observations to be reused.
+Assign positive weights $\pi_i$ with $\sum_i\pi_i\le1$.
+Duplicates are harmless but waste weight. One may choose the catalog
+from an initial sigma-field $\mathcal F_0$ and condition on it, provided
+all reused observations follow that choice and obey the conditional
+noise law below. Selecting a catalog from a pilot does not authorize
+reusing that pilot in the following scalar proof.
+
+Let $\mathcal F_j$ contain the history through block $j$.
+Before block $j$, its finite length $n_j$ and every query feature
+$x_{j,1},\ldots,x_{j,n_j}$ are $\mathcal F_{j-1}$-measurable.
+Observe
+\[
+ Y_{j,\ell}=x_{j,\ell}^\top\theta+\eta_{j,\ell},\qquad
+ (\eta_{j,\ell})_{\ell=1}^{n_j}\mid\mathcal F_{j-1}
+       \sim N(0,I_{n_j}).
+\]
+Known positive noise standard deviations have been removed by whitening
+both observations and features. Designs may change arbitrarily between
+blocks, but are frozen within each block. Define
+\[
+ V_j=\sum_{\ell=1}^{n_j}x_{j,\ell}x_{j,\ell}^\top,\qquad
+ \widehat\theta_j=V_j^+\sum_{\ell=1}^{n_j}x_{j,\ell}Y_{j,\ell}.
+\]
+All choices and inclusion tests below are assumed measurable.
+
+For each fixed nonzero $g_i$, choose a predictable eligibility indicator
+$A_{i,j}\in\{0,1\}$, required to be zero unless
+$g_i\in\range(V_j)$. If $A_{i,j}=1$, write
+\[
+ Z_{i,j}=g_i^\top\widehat\theta_j,\qquad
+ \mu_i=g_i^\top\theta,\qquad v_{i,j}=g_i^\top V_j^+g_i>0.
+\]
+Positivity holds because $V_j^+$ is positive definite on its range
+and $g_i\ne0$. V1 Lemma~\ref{lem:identify} gives
+$Z_{i,j}-\mu_i\mid\mathcal F_{j-1}\sim N(0,v_{i,j})$
+on eligible blocks. Different catalog targets within a block can be
+correlated. When $A_{i,j}=0$, define that block's contributions below
+as zero without dividing by $v_{i,j}$ or treating an unidentifiable
+least-squares contrast as unbiased. The zero contrast is known exactly
+and receives the permanent interval $\{0\}$, without a stochastic update.
+
+Define accumulated information and observations by
+\begin{equation}\label{eq:E2aggregate}
+ W_{i,t}=\sum_{\substack{j\le t\\A_{i,j}=1}}v_{i,j}^{-1},\qquad
+ T_{i,t}=\sum_{\substack{j\le t\\A_{i,j}=1}}Z_{i,j}/v_{i,j},\qquad
+ S_{i,t}(u)=T_{i,t}-W_{i,t}u.
+\end{equation}
+For $W_{i,t}>0$, put $\overline Z_{i,t}=T_{i,t}/W_{i,t}$.
+The random weights are predictable. Every eligible block contributes
+permanently to the running statistics; a new block does not reset them.
+
+\begin{remark}[A conditional-normality trap]
+It is not asserted that $\overline Z_{i,t}-\mu_i$ is normal conditional
+on realized $W_{i,t}$. Past observations can affect future weights.
+The proof uses a conditional moment-generating-function identity at
+each new block, not a scalar fixed-design interval at a final random
+information value.
+\end{remark}
+
+\section{An exact mixture martingale and reusable confidence sequence}
+\begin{lemma}[Predictable information increments]\label{lem:E2mgf}
+For fixed $i$ and $\lambda\in\R$, with $S_{i,t}=S_{i,t}(\mu_i)$,
+\[
+ L_{i,t}(\lambda)
+ =\exp\{\lambda S_{i,t}-\lambda^2W_{i,t}/2\},\qquad t\ge0,
+\]
+is a nonnegative martingale of mean one for the block filtration.
+\end{lemma}
+\begin{proof}
+An ineligible block has both increments zero. On an eligible block,
+conditionally on $\mathcal F_{j-1}$,
+\[
+ \Delta S_{i,j}=(Z_{i,j}-\mu_i)/v_{i,j}
+       \sim N(0,v_{i,j}^{-1}),\qquad \Delta W_{i,j}=v_{i,j}^{-1}.
+\]
+Eligibility and variance are predictable. The Gaussian moment-generating
+function gives
+\[
+ \E_\theta[
+ e^{\lambda\Delta S_{i,j}-\lambda^2\Delta W_{i,j}/2}
+ \mid\mathcal F_{j-1}]=1 .
+\]
+Multiply by $L_{i,j-1}(\lambda)$ and induct from $L_{i,0}=1$.
+The same conditional equality gives integrability at each finite block.
+\end{proof}
+
+\begin{theorem}[Normal-mixture confidence sequence]\label{thm:E2cs}
+Fix $\rho_i>0$ before the reused observations. Then
+\begin{equation}\label{eq:E2eprocess}
+ E_{i,t}=\sqrt{\frac{\rho_i}{\rho_i+W_{i,t}}}
+ \exp\!\left\{\frac{S_{i,t}(\mu_i)^2}{2(\rho_i+W_{i,t})}\right\}
+\end{equation}
+is a nonnegative martingale starting at one. For $0<\alpha<1$, define
+\begin{equation}\label{eq:E2radius}
+ r_{\rho,\alpha}(W)
+ =\frac{\sqrt{(\rho+W)\log((1+W/\rho)/\alpha^2)}}{W},
+ \qquad W>0 .
+\end{equation}
+Then
+\[
+ \Prb_\theta\{\forall t: W_{i,t}>0\Longrightarrow
+ |\overline Z_{i,t}-\mu_i|
+ \le r_{\rho_i,\alpha}(W_{i,t})\}\ge1-\alpha .
+\]
+At zero information use the whole line as the confidence set.
+\end{theorem}
+\begin{proof}
+Mix Lemma~\ref{lem:E2mgf}'s martingales against
+$\lambda\sim N(0,\rho_i^{-1})$, chosen independently of the reused
+observations. Conditional Tonelli gives a nonnegative martingale of
+mean one. Completing the square evaluates the integral:
+\begin{align*}
+ &\sqrt{\frac{\rho_i}{2\pi}}
+ \int_\R e^{\lambda S_{i,t}-(\rho_i+W_{i,t})\lambda^2/2}\,d\lambda\\
+ &\hspace{10mm}
+ =\sqrt{\frac{\rho_i}{\rho_i+W_{i,t}}}
+   e^{S_{i,t}^2/[2(\rho_i+W_{i,t})]} .
+\end{align*}
+For completeness, let $N_t\ge0$ be a martingale starting at one and
+$\tau=\inf\{t:N_t\ge1/\alpha\}$. Bounded optional stopping yields
+$1=\E N_{\tau\wedge m}\ge\alpha^{-1}\Prb(\tau\le m)$.
+Let $m\to\infty$ to obtain
+$\Prb(\sup_tN_t\ge1/\alpha)\le\alpha$.
+For a nonnegative supermartingale, the same proof uses
+$\E N_{\tau\wedge m}\le1$.
+Off this crossing event, logarithms of \eqref{eq:E2eprocess} give
+\[
+ S_{i,t}^2<
+ (\rho_i+W_{i,t})\log((1+W_{i,t}/\rho_i)/\alpha^2).
+\]
+Divide by $W_{i,t}^2$ for positive information. Replacing strict by
+weak inequalities only enlarges the intervals. At zero information,
+$S=0$ and no restriction on the target scalar is inferred.
+\end{proof}
+
+\begin{theorem}[Catalog coverage and data-selected root certificates]
+\label{thm:E2catalog}
+Fix $0<\delta<1$ and use $\alpha_i=\delta\pi_i$.
+Write $[\ell_{i,t},u_{i,t}]$ for the interval of
+Theorem~\ref{thm:E2cs}, and use $[0,0]$ for zero contrasts. Then
+\begin{equation}\label{eq:E2all}
+ \Prb_\theta\{\forall i,\ \forall t:
+ g_i^\top\theta\in[\ell_{i,t},u_{i,t}]\}\ge1-\delta
+\end{equation}
+for every fixed $\theta$. At any block end, an action and its mixture
+witnesses may be selected using all accumulated observations. If each
+required witness is a catalog vector with upper endpoint at most
+$\varepsilon$, the action is correct except on one event of probability
+at most $\delta$, simultaneously over all selections and block ends.
+\end{theorem}
+\begin{proof}
+For index $i$, failure at any time has probability at most
+$\delta\pi_i$. A countable union bound gives \eqref{eq:E2all}.
+On this event every selected catalog inequality is true, regardless
+of how its index was chosen. V1 Lemma~\ref{lem:witness} proves each
+returned action correct. The event already covers every index and
+time; no further union over actions or checks is needed.
+\end{proof}
+
+For a finite uniform catalog of size $M$, the logarithm in the radius is
+$\log(1+W/\rho)+2\log(M/\delta)$.
+This is the explicit selection price. There is no separate time-union
+penalty, although a fixed normal mixture retains a $\log W$ term.
+A continuous witness class cannot be declared countable for free:
+a finite representation, approximation, or simultaneous geometric
+transfer must be supplied.
+
+\begin{corollary}[Conditionally sub-Gaussian block noise]
+\label{cor:E2subgaussian}
+The confidence and catalog conclusions remain valid if, conditional
+on $\mathcal F_{j-1}$, noises within a block are independent, mean zero,
+and unit-sub-Gaussian. The processes are then supermartingales.
+\end{corollary}
+\begin{proof}
+For an eligible contrast,
+$Z_{i,j}-\mu_i=\sum_\ell b_\ell\eta_{j,\ell}$ with
+$b_\ell=g_i^\top V_j^+x_{j,\ell}$. The span condition removes bias and
+$\sum_\ell b_\ell^2=g_i^\top V_j^+V_jV_j^+g_i=v_{i,j}$.
+Conditional independence gives
+$\E(e^{s(Z_{i,j}-\mu_i)}\mid\mathcal F_{j-1})
+\le e^{s^2v_{i,j}/2}$.
+Set $s=\lambda/v_{i,j}$ and repeat the preceding proofs with conditional
+inequalities. Here $v_{i,j}$ is a variance proxy, not necessarily the
+actual variance.
+\end{proof}
+The mean model and noise proxy must still be correct. This does not
+justify fitted kernels, unknown-variance plug-ins, or misspecified
+features.
+
+\section{Post-hoc scale selection and iterated-logarithm overhead}
+Selecting $\rho$ after seeing the same data is not covered by one
+fixed-$\rho$ theorem. A predetermined scale catalog makes it valid.
+
+\begin{theorem}[Simultaneous scales]\label{thm:E2scales}
+Fix positive scales $\rho_{i,k}$ and positive weights $\omega_k$
+with $\sum_k\omega_k\le1$ before reuse. For each pair $(i,k)$, use
+the same $T_{i,t},W_{i,t}$ with radius
+$r_{\rho_{i,k},\,\delta\pi_i\omega_k}(W_{i,t})$.
+With probability at least $1-\delta$ these intervals cover all targets
+simultaneously at all block ends. Their intersection, equivalently
+the smallest radius about $\overline Z_{i,t}$, is valid after
+data-dependent scale selection.
+
+Take $\rho_{i,k}=2^k\rho_{i,0}$ and
+$\omega_k=1/[(k+1)(k+2)]$ for $k\ge0$.
+For $W\ge\rho_{i,0}$, put
+$k(W)=\lfloor\log_2(W/\rho_{i,0})\rfloor$.
+The smallest radius is at most
+\begin{equation}\label{eq:E2LIL}
+ \sqrt{\frac{2}{W}\left[
+ \log3+2\log\frac1{\delta\pi_i}
+ +2\log\bigl((k(W)+1)(k(W)+2)\bigr)\right]}.
+\end{equation}
+Its intrinsic-time contribution is $O(\log\log W)$.
+\end{theorem}
+\begin{proof}
+Apply Theorem~\ref{thm:E2cs} to each pair with budget
+$\delta\pi_i\omega_k$, and union over the pairs. Their total budget
+is at most $\delta$. On simultaneous coverage, all intersections are
+valid. The dyadic weights sum to one by telescoping. For $k=k(W)$,
+$\rho_{i,k}\le W<2\rho_{i,k}$, so
+$\rho_{i,k}+W\le2W$ and $1+W/\rho_{i,k}<3$.
+Substitute into \eqref{eq:E2radius} using
+$1/\omega_k=(k+1)(k+2)$. The infimum over scales is no larger than
+this choice, and $k(W)=O(\log W)$.
+\end{proof}
+
+An implementation need not instantiate infinitely many scales. It may
+evaluate any finite subset of the predeclared catalog with original
+weights unchanged. To obtain \eqref{eq:E2LIL}, evaluating $k(W)$ alone
+suffices. Its validity follows from the predetermined simultaneous
+coverage, not from pretending the chosen scale was fixed all along.
+
+\section{Continuous contrast selection from covered targets}
+\label{sec:E2covers}
+The catalog need not contain the exact final mixture contrast if a
+deterministic transfer bound is supplied. Let $I_t$ be indices with
+finite intervals at block end $t$. Put
+$m_{i,t}=(u_{i,t}+\ell_{i,t})/2$ and
+$r_{i,t}=(u_{i,t}-\ell_{i,t})/2$.
+Suppose a known nonempty set $K$ contains $\theta$, with support
+function $h_K(v)=\sup_{\lambda\in K}v^\top\lambda$, allowing infinity.
+
+\begin{theorem}[Simultaneous extension to arbitrary contrasts]
+\label{thm:E2extension}
+On \eqref{eq:E2all}, every $g\in\R^d$ and every finitely supported
+real coefficient family $(c_i)_{i\in I_t}$ satisfy
+\begin{equation}\label{eq:E2linearcover}
+ g^\top\theta\le
+ \sum_i c_i m_{i,t}+\sum_i|c_i|r_{i,t}
+       +h_K\!\left(g-\sum_i c_i g_i\right).
+\end{equation}
+The infimum of the right side over all such coefficient families is
+a valid upper bound $U_t(g)$ simultaneously for every $g$ and block
+end. The vector, coefficients, action, and witness mixtures may all
+depend on the complete history. If each selected witness satisfies
+$U_t(g_z)\le\varepsilon$, its action is correct on the same event.
+\end{theorem}
+\begin{proof}
+On catalog coverage,
+$|g_i^\top\theta-m_{i,t}|\le r_{i,t}$ simultaneously. Hence
+$\left(\sum_i c_i g_i\right)^\top\theta
+\le\sum_i c_i m_{i,t}+\sum_i|c_i|r_{i,t}$.
+The residual is at most $h_K(g-\sum_i c_i g_i)$ because $\theta\in K$.
+Adding proves \eqref{eq:E2linearcover}. Every admissible right side
+is at least $g^\top\theta$, so the infimum remains an upper bound;
+attainment is unnecessary. The argument is pointwise for all vectors
+and finite coefficients on one event. Data-dependent selection
+therefore does not alter it. Apply V1 Lemma~\ref{lem:witness}.
+\end{proof}
+
+Without a parameter bound, use $K=\R^d$: its support is zero at zero
+and infinite elsewhere. A finite bound then requires an exact
+representation $g=\sum_i c_i g_i$. Thus arbitrary data-selected
+directions in the span of the finite-interval catalog are allowed,
+with propagated error $\sum_i|c_i|r_{i,t}$. This is not a free
+scalar radius: for a basis catalog the coefficient sum can grow
+with dimension. Bounding a new direction by covered coordinates
+is distinct from retroactively claiming it had a scalar martingale
+throughout all earlier observations.
+
+For $K=\{\theta:\norm\theta_2\le B\}$, choose only $c_i=1$ to get
+\begin{equation}\label{eq:E2nearest}
+ U_t(g)\le\inf_{i\in I_t}\{u_{i,t}+B\norm{g-g_i}_2\}.
+\end{equation}
+An $\eta$-cover therefore adds at most $B\eta$ to transferred upper
+bounds. The approximation term cannot be omitted.
+
+\begin{proposition}[An explicit finite-cover price]
+\label{prop:E2coverprice}
+If all possible selected contrasts lie in a radius-$R$ ball in a fixed
+$k$-dimensional Euclidean subspace, an $\eta$-net exists with at most
+$(1+2R/\eta)^k$ centers. If these targets are identifiable and covered,
+and $\norm\theta\le B$, their upper intervals bound all selected
+contrasts with additional error $B\eta$. Uniform prior weights cost
+$\log M\le k\log(1+2R/\eta)$.
+\end{proposition}
+\begin{proof}
+Choose a maximal collection of centers in the ball whose mutual
+distances exceed $\eta$. Compactness makes such a separated collection
+finite. Their radius-$\eta/2$ balls are disjoint and lie inside the
+radius-$R+\eta/2$ ball of the same subspace. For $k>0$, volume
+comparison gives $M(\eta/2)^k\le(R+\eta/2)^k$; for $k=0$ use the
+single zero vector. Maximality gives a cover. Apply
+\eqref{eq:E2nearest} and take logarithms.
+\end{proof}
+This charges statistical complexity but does not hide runtime:
+fine nets can be exponentially large in $k$. Identifiability and
+information accumulation must hold for the centers actually used.
+A sparse exact representation can be more practical than a large net.
+
+\section{Later target births and precise limits of reuse}
+\begin{proposition}[Predictably born targets]\label{prop:E2birth}
+At a block-end stopping time $\tau_i$, choose a contrast $g_i$,
+budget $\alpha_i>0$, and mixture scale measurably from
+$\mathcal F_{\tau_i}$. Start its statistics at zero and use only
+blocks strictly after $\tau_i$, obeying the previous eligibility and
+frozen-design conditions. Conditional on the birth history, its
+confidence sequence fails with probability at most $\alpha_i$.
+For countably many births with $\sum_i\alpha_i\le\delta$ almost
+surely, the total failure probability is at most $\delta$.
+\end{proposition}
+\begin{proof}
+Conditional on the birth history, the contrast, budget, and scale
+are fixed. Apply the conditional martingale and maximal-inequality
+proofs from $\tau_i$ in the shifted block filtration. Then take
+expectations and union over targets:
+$\Prb(\text{some failure})\le\sum_i\E\alpha_i\le\delta$.
+Targets never born have empty failure events.
+\end{proof}
+This does not authorize replaying pre-birth blocks into the new
+target's scalar martingale. Earlier data can still support the new
+contrast by Theorem~\ref{thm:E2extension}, using older simultaneously
+covered targets. These are distinct valid routes: post-birth scalar
+accumulation, or transfer from covered historical targets. The V1
+counterexample excludes uncharged retrospective target selection.
+
+\paragraph{Blockwise identifiability can lose information.}
+If one block queries only $e_1$ and another only $e_2$, neither
+separately identifies $g=e_1-e_2$. Direct scalar aggregation skips
+both for this target although their combined observations contain
+relevant information. A catalog containing $e_1,e_2$ still reuses
+both and bounds the difference with coefficients $1,-1$.
+Alternatively a predetermined paired schedule can be one full-rank
+block. We do not claim scalar aggregation dominates global least
+squares or is information-theoretically optimal.
+
+\paragraph{The time and selection boundaries.}
+All guarantees are uniform over block ends. Arbitrary stopping within
+a block based on its new data is not justified by its frozen-block
+calculation. Eligibility must be determined before the block noise
+is seen; discarding an inconvenient observed estimate is invalid.
+Unknown variances and empirical variance weights need additional
+arguments. Countable catalogs require measurable enumeration, and
+the data-selected infimum used in an implementation must be measurable;
+finite catalogs and finite numerical candidate sets satisfy this
+without an additional selection theorem.
+
+\section{Executable checks and the V2 milestone}
+The standalone \texttt{program\_E\_checks\_V2.py}, seed $2026112802$,
+writes \texttt{program\_E\_checks\_V2.json}. All checks passed:
+\begin{itemize}
+\item 100 direct Gaussian-integral comparisons with the closed-form
+mixture had maximum relative discrepancy $4.23\times10^{-16}$.
+Boundary inversion had maximum log-threshold discrepancy
+$1.78\times10^{-15}$.
+\item $30{,}000$ independent 80-block trajectories used three targets,
+adaptive between-block query counts, a full-rank block every fourth
+block, and singular single-coordinate blocks otherwise. Historical
+eligible blocks were reused in every later interval. Any catalog
+miscoverage across 80 checks occurred at frequency $0.03103$ for a
+fixed scale and $0.01450$ for a nine-scale catalog, below the total
+budget $0.1$.
+\item Fixed-exponential martingale means were checked at blocks
+$1,10,40,80$, and 500 deterministic support-function transfers were
+checked. The smallest transfer slack was approximately $0.04104$.
+\end{itemize}
+Simulation is diagnostic, not a proof of time-uniform coverage or
+unobserved-tail control. Floating-point checks are not an outward
+certificate for production software.
+
+\paragraph{Progress beyond V1.}
+Fresh validation need not discard every earlier block. A declared
+catalog supports continuing adaptively allocated blocks, confidence
+sequences without repeated time budgets, and data-selected witnesses.
+Exact linear representations and norm-controlled covers permit
+continuous contrast selection with explicit propagated uncertainty.
+A predetermined scale catalog supplies iterated-logarithm
+intrinsic-time overhead.
+
+\paragraph{Remaining target.}
+We have not established an optimal witness catalog, a sharp
+Gaussian-width confidence sequence for arbitrary retrospectively
+learned families, or an instance-optimal acquisition and discovery
+policy. Catalogs may be large; representation and cover bounds can
+be conservative. These costs must be compared with the manuscript's
+ellipsoids and action-local evidence rather than treated as free
+dimension reduction.
+
+\paragraph{Verified prior art.}
+Normal-mixture and scale-based time-uniform boundaries are established
+confidence-sequence tools. A primary reference is S. R. Howard,
+A. Ramdas, J. McAuliffe, and J. Sekhon,
+\emph{Time-uniform, nonparametric, nonasymptotic confidence sequences},
+\emph{The Annals of Statistics} 49(2), 1055--1080 (2021),
+\href{https://doi.org/10.1214/20-AOS1991}{doi:10.1214/20-AOS1991};
+the author manuscript is at
+\url{https://arxiv.org/abs/1810.08240}.
+The specialization here connects predictable contrast-only block
+estimates, reusable root-certificate mixture witnesses, and explicit
+post-selection catalog transfer. The source manuscript remains
+at commit \texttt{c9b11c0674b467cdda32a23ef57d558551675095}.
+
+
+% Appended iteration V3; all prior text preserved.
+\clearpage
+\part*{Appended iteration V3: fully adaptive score confidence sets}
+\noindent\textbf{Iteration date: 28 November 2026.}
+All preceding V1 and V2 text is preserved. V2 reused historical
+observations through fixed parameter-contrast estimates from blocks
+whose internal designs were frozen. This iteration removes that block
+restriction by changing the calibrated objects: a predeclared catalog
+now contains \emph{noise-score directions}, rather than parameter
+contrasts. Scalar martingales for those directions hold under arbitrary
+predictable query selection at every individual observation.
+Their simultaneous confidence set supports data-selected
+parameter contrasts and mixture witnesses by deterministic duality.
+
+The resulting construction has explicit selection costs and can be
+conservative. In particular, the loss of a coordinate-score box relative
+to ellipsoidal geometry can be arbitrarily large under correlated
+information. We prove that limitation, an approximation bound for
+fixed nets, and a concrete finite stopping guarantee. These are
+constructive intermediate results, not an instance-optimality claim.
+
+\section{Observation-level adaptation and a fixed score catalog}
+\label{sec:E3model}
+Let $\theta\in\R^d$ be fixed and unknown. At individual observation
+time $t$, a query $x_t\in\R^d$ is measurable with respect to the entire
+past $\mathcal F_{t-1}$. Observe
+\[
+ Y_t=x_t^\top\theta+\eta_t,\qquad
+ \E_\theta[e^{s\eta_t}\mid\mathcal F_{t-1}]\le e^{s^2/2}
+             \quad\text{for every }s\in\R.
+\]
+Thus conditionally standard Gaussian noise is allowed, as is
+conditionally mean-zero unit-sub-Gaussian noise. Known positive
+predictable standard deviations can be absorbed by whitening
+observations and features. Every $x_t$ is finite almost surely.
+No independence between the query and past observations is imposed,
+and there are no frozen blocks. Define
+\begin{equation}\label{eq:E3score}
+ V_t=\sum_{s=1}^t x_sx_s^\top,\qquad
+ b_t=\sum_{s=1}^t x_sY_s,\qquad
+ M_t=b_t-V_t\theta=\sum_{s=1}^t x_s\eta_s .
+\end{equation}
+Here $V_t$ is positive semidefinite and may be singular.
+The deterministic identity $b_t\in\range(V_t)$ holds because both
+$b_t$ and the range of $V_t$ are generated by the observed query
+vectors. More explicitly,
+$\ker(V_t)=\{h:x_s^\top h=0\ \forall s\le t\}$.
+
+Declare a finite or countable catalog $\{q_i:i\in I\}$ before the
+observations to be reused. Assign weights $\pi_i>0$ with
+$\sum_i\pi_i\le1$ and positive mixture scales $\rho_i$.
+These can be fixed conditional on initial information $\mathcal F_0$,
+but cannot be chosen retrospectively from observations being reused.
+The catalog directions $q_i$ are \emph{score probes}. They need not
+equal any terminal feature or outside--inside witness contrast.
+Write
+\[
+ S_{i,t}=q_i^\top M_t,\qquad W_{i,t}=q_i^\top V_tq_i
+                    =\sum_{s=1}^t(q_i^\top x_s)^2 .
+\]
+In contrast with V2, $S_{i,t}$ is not a weighted collection of
+estimates of one parameter contrast. It is a projection of the
+vector score error. Its variance is predictable incrementally even
+when the full query sequence is adaptively chosen.
+
+\section{Simultaneous score coverage at every observation time}
+\begin{theorem}[Fully adaptive score martingales]\label{thm:E3scores}
+For each fixed $i$ and $\lambda\in\R$,
+\[
+ L_{i,t}(\lambda)=
+ \exp\{\lambda S_{i,t}-\lambda^2W_{i,t}/2\}
+\]
+is a nonnegative supermartingale starting at one.
+Under conditionally standard Gaussian noise it is a martingale.
+Consequently
+\[
+ E_{i,t}=\sqrt{\frac{\rho_i}{\rho_i+W_{i,t}}}
+          \exp\!\left\{\frac{S_{i,t}^2}
+                              {2(\rho_i+W_{i,t})}\right\}
+\]
+is a nonnegative supermartingale. For $0<\delta<1$, define
+\begin{equation}\label{eq:E3boundary}
+ B_i(w)=
+ \begin{cases}
+ \sqrt{(\rho_i+w)\log((1+w/\rho_i)/(\delta\pi_i)^2)},&w>0,\\
+ 0,&w=0.
+ \end{cases}
+\end{equation}
+Then, for every fixed $\theta$,
+\begin{equation}\label{eq:E3event}
+ \Prb_\theta\{\forall t\ge0,\ \forall i:
+       |q_i^\top(b_t-V_t\theta)|\le B_i(W_{i,t})\}
+       \ge1-\delta .
+\end{equation}
+Every earlier observation contributes, including those preceding the
+current choice of root action or mixture witness.
+\end{theorem}
+\begin{proof}
+The increment $a_{i,t}=q_i^\top x_t$ is
+$\mathcal F_{t-1}$-measurable and
+$\Delta S_{i,t}=a_{i,t}\eta_t$, $\Delta W_{i,t}=a_{i,t}^2$.
+The conditional sub-Gaussian assumption therefore gives
+\[
+ \E_\theta[e^{\lambda a_{i,t}\eta_t
+                      -\lambda^2a_{i,t}^2/2}
+                      \mid\mathcal F_{t-1}]\le1 .
+\]
+This remains valid for the random predictable coefficient: apply the
+conditional noise inequality to its conditional distribution, or first
+to simple measurable coefficients and then use conditional Fatou's
+lemma. It is equality for conditional Gaussian noise.
+Multiplication by the previous process value proves the claim and
+finite-time integrability by induction.
+
+Mix against $N(0,\rho_i^{-1})$ in $\lambda$.
+Conditional Tonelli and the completed-square integral in
+V2 Theorem~\ref{thm:E2cs} yield the displayed $E_{i,t}$.
+The nonnegative-supermartingale maximal inequality gives
+$\Prb_\theta(\exists t:E_{i,t}\ge1/(\delta\pi_i))
+\le\delta\pi_i$.
+Logarithmic inversion gives \eqref{eq:E3boundary} whenever $W>0$.
+If $W_{i,t}=0$, every summand $(q_i^\top x_s)^2$ is zero, so
+$S_{i,t}=0$ identically. The sharpened zero boundary is thus exact.
+Union over the countable catalog proves \eqref{eq:E3event}.
+\end{proof}
+
+One may also use the V2 predeclared scale catalog
+$\rho_{i,k}$ and weights $\omega_k$, replacing the budget by
+$\delta\pi_i\omega_k$ and taking the smallest boundary at each time.
+The same countable-union proof applies to scores. In particular the
+dyadic-scale bound in V2 Theorem~\ref{thm:E2scales}, multiplied by
+$W$, yields a score boundary of order
+$\sqrt{W(\log(1/(\delta\pi_i))+\log\log W)}$.
+The scale selection may use current data because simultaneous
+coverage was proved beforehand.
+
+For a uniform finite catalog of size $m$, the fixed-scale boundary
+contains $2\log(m/\delta)$. This is its explicit selection cost.
+There is no additional union over observation times or root actions.
+Neither the realized matrix $V_t$ nor a selected score direction can
+be conditioned on as though an adaptively collected least-squares
+error were fixed-design Gaussian; the increment proof above is what
+licenses reuse.
+
+\section{A common confidence set and arbitrary selected contrasts}
+\label{sec:E3polytope}
+Let $K\subseteq\R^d$ be any known nonempty parameter set containing
+the true $\theta$. If no parameter restriction is known, take
+$K=\R^d$. On observed history define
+\begin{equation}\label{eq:E3polytope}
+ \mathcal C_t=\{\lambda\in K:
+ |q_i^\top(b_t-V_t\lambda)|\le B_i(W_{i,t})\quad\forall i\}.
+\end{equation}
+The event in \eqref{eq:E3event} says simultaneously
+$\theta\in\mathcal C_t$ at every observation time.
+For finite catalogs and convex $K$, this is a convex confidence set;
+when $K=\R^d$ it is a polyhedron, possibly unbounded.
+
+\begin{theorem}[A dual upper bound for any data-selected contrast]
+\label{thm:E3transfer}
+For arbitrary $g\in\R^d$ and finitely supported real coefficients
+$(c_i)_{i\in I}$, define
+\begin{align}
+ U_t(g;c)
+ &=\sum_i c_i q_i^\top b_t+\sum_i|c_i|B_i(W_{i,t})
+ \nonumber\\
+ &\quad+h_K\!\left(g-V_t\sum_i c_iq_i\right).
+ \label{eq:E3dual}
+\end{align}
+Then $g^\top\lambda\le U_t(g;c)$ for every
+$\lambda\in\mathcal C_t$. The infimum over such coefficient families
+is therefore a sound upper bound $U_t(g)$.
+On \eqref{eq:E3event}, this holds simultaneously for every contrast,
+every time, and every choice of coefficients.
+Thus $g$ and the coefficient family may be chosen using all current
+observations.
+\end{theorem}
+\begin{proof}
+For $\lambda\in\mathcal C_t$,
+\[
+ q_i^\top V_t\lambda
+ =q_i^\top b_t-q_i^\top(b_t-V_t\lambda).
+\]
+Multiply by $c_i$, sum, and use the absolute score bounds to obtain
+\[
+ \left(V_t\sum_i c_iq_i\right)^\top\lambda
+ \le\sum_i c_iq_i^\top b_t+\sum_i|c_i|B_i(W_{i,t}).
+\]
+The residual inner product is at most the support function in
+\eqref{eq:E3dual}, because $\lambda\in K$.
+Every admissible coefficient family gives an upper bound; their
+infimum does also, without assuming attainment.
+The inequalities are deterministic and simultaneous for all $g,c$
+on the same confidence event, so post-data selection costs nothing
+beyond that event. Measurable selection is required for an algorithm;
+finite catalogs and finite numerical candidate sets satisfy this
+directly.
+\end{proof}
+
+\begin{corollary}[Anytime root certification without frozen blocks]
+\label{cor:E3stop}
+At any observation time select an action $a_t$ and one inside
+mixture for each excluded terminal, using arbitrary functions of the
+observed history. Let their contrasts be $g_{t,z}$.
+Return $a_t$ only if
+$U_t(g_{t,z})\le\varepsilon$ for every excluded terminal, where
+the values used are sound upper bounds of the form
+\eqref{eq:E3dual} or their infimum.
+Then
+\[
+ \Prb_\theta\{\exists t:
+   \text{a returned action has }r_\theta(a_t)>\varepsilon\}
+ \le\delta .
+\]
+No frozen validation block is required.
+\end{corollary}
+\begin{proof}
+On \eqref{eq:E3event}, Theorem~\ref{thm:E3transfer} gives every true
+selected contrast at most its reported bound. V1
+Lemma~\ref{lem:witness} then makes every return correct.
+The exceptional event has probability at most $\delta$.
+\end{proof}
+
+For $K=\R^d$, a finite value in \eqref{eq:E3dual} requires the
+exact representation
+\begin{equation}\label{eq:E3representation}
+ g=V_t\sum_i c_iq_i .
+\end{equation}
+For a known Euclidean parameter ball of radius $B$, the residual cost
+is instead $B\norm{g-V_t\sum_i c_iq_i}_2$.
+These conditions explicitly expose unidentified directions.
+Computing a feasible coefficient family produces an upper bound;
+a numerically underestimated minimum does not certify anything.
+
+\section{Exact finite-catalog duality, including singular information}
+For this section the catalog is finite. Let $Q$ have the $q_i$ as
+columns and let $B_i=B_i(W_{i,t})$.
+No rank assumption on $Q$ or $V_t$ is initially needed.
+
+\begin{theorem}[Exact polyhedral support formula]\label{thm:E3LP}
+Take $K=\R^d$, $V=V_t$, $b=b_t$.
+The confidence polyhedron is nonempty.
+If $g\notin\range(VQ)$, its support in direction $g$ is $+\infty$.
+If $g\in\range(VQ)$, then
+\begin{equation}\label{eq:E3exactLP}
+ \sup_{\lambda:\,|Q^\top(b-V\lambda)|\le B}g^\top\lambda
+ =g^\top V^+b+
+      \min_{c:\,VQc=g}\sum_i B_i|c_i|.
+\end{equation}
+The minimum and finite supremum are attained.
+If the score catalog spans $\R^d$, the finite-support condition is
+exactly $g\in\range(V)$.
+\end{theorem}
+\begin{proof}
+Because $b\in\range(V)$, $\lambda_0=V^+b$ makes every residual
+score zero and is feasible. Let $A=Q^\top V$.
+If $g\notin\range(A^\top)$, linear algebra supplies
+$h\in\ker(A)$ with $g^\top h>0$, after changing its sign if needed.
+The line $\lambda_0+sh$ stays feasible and its objective diverges.
+
+If $g=A^\top c$ for some $c$, the constraints give a finite upper
+bound on $g^\top\lambda$, so the feasible linear program has a
+finite optimum. Its two inequality multipliers $u,v\ge0$ give the
+standard finite-dimensional linear-programming dual
+\[
+ \min_{u,v\ge0:\ A^\top(u-v)=g}
+      (u-v)^\top Q^\top b+(u+v)^\top B .
+\]
+Primal feasibility and finite objective permit strong LP duality
+and attainment. For a given $c=u-v$, replacing $u,v$ by its positive
+and negative parts preserves feasibility, changes $u+v$ to $|c|$,
+and cannot increase the objective since $B_i\ge0$.
+This reduces the dual to the coefficient expression in
+\eqref{eq:E3dual}. Finally, whenever $VQc=g$,
+\[
+ c^\top Q^\top b=(Qc)^\top VV^+b=g^\top V^+b.
+\]
+The center term is therefore independent of feasible $c$, proving
+\eqref{eq:E3exactLP}. These steps also verify all prerequisites of
+the LP-duality invocation. Rows with $W_i=0$ have $Vq_i=0$ and
+$q_i^\top b=0$, so their zero boundary imposes only $0=0$ and causes
+no degeneracy in the argument.
+If $Q$ spans the full space, $\range(VQ)=\range(V)$.
+\end{proof}
+
+This is an exact deterministic optimization statement. Solving its
+LPs to floating-point tolerances is not itself an outward numerical
+certificate. A feasible dual coefficient vector with a rigorously
+bounded residual, or a verified LP enclosure, is the safe implementation
+interface.
+
+\begin{corollary}[Basis formulas]\label{cor:E3basis}
+For the coordinate score catalog $q_i=e_i$, if $V_t\succ0$ then
+\[
+ U_t(g)=g^\top V_t^{-1}b_t+
+            \sum_{i=1}^d |(V_t^{-1}g)_i|B_i(V_{t,ii}).
+\]
+If $V_t$ is singular and $g\in\range(V_t)$, replacing $V_t^{-1}g$
+by $V_t^+g$ gives a valid upper bound. The exact minimum may improve
+it by adding a vector in $\ker(V_t)$ to that coefficient vector.
+\end{corollary}
+\begin{proof}
+For invertible $V_t$, $Vc=g$ has the unique solution $V^{-1}g$.
+For singular $V_t$ the vector $V^+g$ is feasible, and all solutions
+are obtained by adding $\ker(V_t)$. Apply Theorem~\ref{thm:E3LP}.
+\end{proof}
+
+For example, $V=\operatorname{diag}(n_1,n_2,0)$ and
+$g=(1,-1,0)$ have the valid radius
+$B_1(n_1)/n_1+B_2(n_2)/n_2$. The third coordinate of $\theta$
+can be arbitrarily large and remains irrelevant to this contrast.
+For $g=e_3$ and $K=\R^3$, the support is infinite, as it must be.
+
+\section{Quantifying basis and net conservatism}
+The score catalog allows full adaptivity, but it does not reproduce
+ellipsoidal geometry automatically.
+
+\begin{proposition}[Diagonal bound and an unbounded correlation loss]
+\label{prop:E3basisprice}
+For a deterministic positive definite information matrix $V$, suppose
+the coordinate-score widths have the common normalized form
+$B_i=\beta\sqrt{V_{ii}}$, with $\beta>0$.
+If $V$ is diagonal, the coordinate radius satisfies
+\[
+ \beta\sqrt{g^\top V^{-1}g}
+ \le \sum_i |(V^{-1}g)_i|B_i
+ \le \sqrt d\,\beta\sqrt{g^\top V^{-1}g}.
+\]
+The $\sqrt d$ upper factor is attained when the standardized
+coordinates $|g_i|/\sqrt{V_{ii}}$ are equal.
+There is no dimension-only upper factor for general positive definite
+$V$. In dimension two, for
+\[
+ V=\begin{pmatrix}1&r\\r&1\end{pmatrix},\quad
+ g=(1,-1)^\top,\quad0\le r<1,
+\]
+the coordinate radius divided by
+$\beta\sqrt{g^\top V^{-1}g}$ is
+$\sqrt{2/(1-r)}$.
+\end{proposition}
+\begin{proof}
+For diagonal $V$, the coordinate radius is the $\ell_1$ norm of
+the vector $\beta(g_i/\sqrt{V_{ii}})_i$, while the ellipsoidal
+radius is its $\ell_2$ norm. The elementary norm inequalities and
+their equality cases prove the first part.
+For the two-dimensional matrix,
+$V^{-1}g=(1-r)^{-1}(1,-1)^\top$.
+The coordinate radius is $2\beta/(1-r)$ and the ellipsoidal
+radius is $\beta\sqrt{2/(1-r)}$. Their ratio is the displayed
+quantity, which diverges as $r\uparrow1$.
+\end{proof}
+
+The common-$\beta$ normalization in this proposition isolates geometric
+conservatism; actual mixture boundaries may give different normalized
+widths. Taking their maximum supplies the same upper comparisons,
+but does not erase the correlation loss.
+
+A fixed net can recover ellipsoidal geometry up to an explicit
+condition-number-dependent factor, at the price of a larger catalog.
+
+\begin{proposition}[A fixed score net]\label{prop:E3net}
+Let $Q_0$ be an $\eta$-net of the Euclidean unit sphere:
+every unit vector is within Euclidean distance $\eta$ of a member.
+At a time with $V\succ0$, suppose
+$|q^\top M|\le\beta\sqrt{q^\top Vq}$ for every $q\in Q_0$.
+Let $\kappa=\lambda_{\max}(V)/\lambda_{\min}(V)$ and
+$a=\eta\sqrt\kappa<1$. Then
+\[
+ \norm{M}_{V^{-1}}\le
+       \beta\,\frac{1+a}{1-a}.
+\]
+Accordingly every contrast satisfies the ellipsoid-style upper bound
+\[
+ g^\top\theta\le g^\top V^{-1}b+
+       \beta\,\frac{1+a}{1-a}\sqrt{g^\top V^{-1}g}.
+\]
+A fixed net of size at most $(1+2/\eta)^d$ exists.
+When using score confidence boundaries, set
+$\beta=\max_{q\in Q_0}B_q(q^\top Vq)/\sqrt{q^\top Vq}$.
+\end{proposition}
+\begin{proof}
+The case $M=0$ is immediate. Otherwise set
+$D=\norm{M}_{V^{-1}}$ and
+$q_*=V^{-1}M/\norm{V^{-1}M}_2$.
+If $A=\sqrt{q_*^\top Vq_*}$, then $q_*^\top M=DA$ and
+$A\ge\sqrt{\lambda_{\min}(V)}$.
+Choose $q\in Q_0$ with $\norm{q-q_*}\le\eta$. Then
+\begin{align*}
+ DA&\le q^\top M+\eta\norm M_2\\
+   &\le\beta(A+\eta\sqrt{\lambda_{\max}(V)})
+       +\eta\sqrt{\lambda_{\max}(V)}D .
+\end{align*}
+Here the variance-norm triangle inequality bounds
+$\sqrt{q^\top Vq}$, and
+$\norm M_2\le\sqrt{\lambda_{\max}(V)}D$.
+Divide by $A$ to obtain $D\le\beta+a(\beta+D)$ and rearrange.
+Since $b-V\theta=M$, Cauchy--Schwarz in the $V^{-1}$ geometry
+gives the contrast bound.
+Finally a maximal $\eta$-separated subset of the unit sphere is a net.
+Disjoint radius-$\eta/2$ balls around its points fit in the radius
+$1+\eta/2$ ball; the volume argument of V2 gives the stated count.
+\end{proof}
+
+The net is selected before reuse. At a later time its deterministic
+geometric implication may use the realized condition number; that
+does not select new score directions. If $\eta\sqrt\kappa\ge1$,
+the net implication is unavailable, although the original confidence
+polyhedron remains valid. Fine nets can be exponentially large in
+dimension, and a uniform catalog incurs
+$\log |Q_0|\le d\log(1+2/\eta)$ in its selection cost.
+This is not free intrinsic dimension reduction.
+
+\section{Power and an explicit adaptive stopping guarantee}
+\begin{proposition}[A general on-coverage power condition]
+\label{prop:E3power}
+Let $K=\R^d$ and a finite catalog be used. For a contrast in
+$\range(V_tQ)$, define its exact radius
+\[
+ R_t(g)=\min_{c:\,V_tQc=g}\sum_i|c_i|B_i(W_{i,t}).
+\]
+On \eqref{eq:E3event},
+\[
+ |g^\top V_t^+b_t-g^\top\theta|\le R_t(g).
+\]
+Therefore, if a selected action has true witness margins
+$g_z^\top\theta\le\varepsilon-\Delta_z$ with $\Delta_z>0$,
+and $2R_t(g_z)\le\Delta_z$ for all its excluded terminals, its
+certificate passes at time $t$.
+\end{proposition}
+\begin{proof}
+The coefficient set for $-g$ is the negative of that for $g$, so
+the exact radii are equal. Apply the upper-support formula to
+$g$ and $-g$ on coverage to obtain the absolute inequality.
+The upper certificate is at most the true contrast plus $2R_t(g)$,
+which is at most $\varepsilon$ under the assumed margin condition.
+\end{proof}
+
+This is a deterministic power condition on the confidence event.
+An arbitrary adaptive sampler need not ever satisfy it. A finite
+stopping theorem requires a design rule that accumulates sufficient
+information. The following controlled example supplies one.
+
+\begin{theorem}[Explicit two-action stopping with adaptive intervening queries]
+\label{thm:E3explicitstop}
+Consider two commitments with terminal features $0$ and
+$g=e_1-e_2$, respectively, and tolerance $\varepsilon=0$.
+Let the true contrast be $g^\top\theta=-\Delta$ with
+$0<\Delta\le1$, so the zero-feature commitment is optimal.
+Observations obey Section~\ref{sec:E3model}.
+At times $4k+1$ query $e_1$, and at times $4k+3$ query $e_2$,
+for $k\ge0$. At every even time choose any of
+$\{\pm e_1,\pm e_2\}$ predictably from the whole past.
+Use score catalog $\{e_1,e_2\}$, weights $1/2$, fixed scales
+$\rho_1=\rho_2=1$, and stop when the zero-feature action is certified.
+Define
+\[
+ n_*=\left\lceil
+ \frac{64}{\Delta^2}
+       \log\!\left(\frac{512}{\Delta^2\delta^2}\right)
+       \right\rceil.
+\]
+The procedure is uniformly $\delta$-correct for all parameters
+whenever it returns. On the true instance above,
+\[
+ \Prb_\theta(\tau\le4n_*)\ge1-\delta .
+\]
+This is a high-probability stopping guarantee, not an expected-time
+bound.
+\end{theorem}
+\begin{proof}
+The anytime correctness statement is Corollary~\ref{cor:E3stop}.
+Let $N_j(t)$ count observations along $\pm e_j$.
+Then $V_t=\operatorname{diag}(N_1(t),N_2(t))$ and
+$N_1(4n),N_2(4n)\ge n$ regardless of the adaptive even-time choices.
+For positive counts the contrast radius is
+$r(N_1)+r(N_2)$, where
+\[
+ r(N)=\frac{\sqrt{(1+N)\log(4(1+N)/\delta^2)}}{N}.
+\]
+This is decreasing for $N>0$: the derivative of its square has
+the sign of
+$N-(N+2)\log(4(1+N)/\delta^2)$, which is negative since
+$\log(1+N)\ge N/(1+N)>N/(N+2)$.
+Thus at time $4n$ the contrast radius is at most $2r(n)$.
+On simultaneous score coverage, the upper certificate is at most
+$-\Delta+4r(n)$.
+
+For $n\ge1$,
+$r(n)^2\le(2/n)\log(8n/\delta^2)$.
+It suffices that
+$n\ge a\log(bn)$, with $a=32/\Delta^2$ and $b=8/\delta^2$.
+Put $L=\log(2ab)$ and $n_0=2aL$. Under the stated ranges,
+$L>1$ and $n_0>a$.
+Since $L\ge\log L$,
+$n_0/a=2L\ge L+\log L=\log(bn_0)$.
+The function $n-a\log(bn)$ is nondecreasing for $n\ge a$,
+so rounding up preserves the inequality. Its rounded value is
+exactly $n_*$. Hence $4r(n_*)\le\Delta$, making the certificate
+pass by $4n_*$ on the confidence event. That event has probability
+at least $1-\delta$.
+\end{proof}
+
+The dependence on unknown $\Delta$ is an analysis bound; the algorithm
+does not need it to run. It uses only the observed certificate.
+The constants are deliberately explicit and conservative, and do not
+claim sharp instance complexity. The even-time samples can depend on
+every past response, illustrating genuine observation-level reuse.
+
+\begin{corollary}[Positive tolerance gives a deterministic stopping cap]
+\label{cor:E3positiveepsilon}
+Keep the query schedule, score catalog, and scales of
+Theorem~\ref{thm:E3explicitstop}, but allow either of the two actions
+to be returned and let $\varepsilon>0$.
+At every time with both counts positive, form the gap interval
+$[L_t,U_t]=[\widehat\mu_t-R_t,\widehat\mu_t+R_t]$, where
+$\widehat\mu_t=g^\top V_t^{-1}b_t$ and
+$R_t=r(N_1(t))+r(N_2(t))$.
+Return the zero-feature action if $U_t\le\varepsilon$, or the
+$g$-feature action if $L_t\ge-\varepsilon$, using any fixed
+tie rule when both apply.
+Set $\bar\varepsilon=\min\{\varepsilon,1\}$ and
+\[
+ n_\varepsilon=\left\lceil
+ \frac{16}{\bar\varepsilon^2}
+ \log\!\left(\frac{128}{\bar\varepsilon^2\delta^2}\right)
+ \right\rceil.
+\]
+The procedure is uniformly $\delta$-correct, and on \emph{every}
+observation realization,
+\[
+ \tau\le4n_\varepsilon .
+\]
+In particular $\E_\theta\tau\le4n_\varepsilon$ for every $\theta$.
+This expectation bound follows from a deterministic cap, rather than
+from conditioning on a confidence event.
+\end{corollary}
+\begin{proof}
+On simultaneous coverage, the first condition gives
+$g^\top\theta\le\varepsilon$ and hence makes the zero-feature action
+$\varepsilon$-optimal. The second gives
+$g^\top\theta\ge-\varepsilon$ and makes the other action
+$\varepsilon$-optimal. Thus total error probability is at most $\delta$.
+
+For any real interval $[L,U]$ of width at most $2\varepsilon$,
+at least one of $U\le\varepsilon$ or $L\ge-\varepsilon$ holds:
+if the first fails, then
+$L\ge U-2\varepsilon>-\varepsilon$.
+This argument does not assume the interval covers the true gap.
+At time $4n$, both query counts are at least $n$, so its width
+$2R_t$ is at most $4r(n)$. It suffices that
+$2r(n)\le\bar\varepsilon$.
+Using the previous bound
+$r(n)^2\le(2/n)\log(8n/\delta^2)$, it suffices that
+$n\ge a\log(bn)$ with
+$a=8/\bar\varepsilon^2$ and $b=8/\delta^2$.
+The same elementary argument with $n=\lceil2a\log(2ab)\rceil$
+proves this inequality; this $n$ is $n_\varepsilon$.
+Thus the interval width forces a return by the displayed cap on
+every realization. Taking expectations preserves the cap.
+\end{proof}
+
+\section{Selection limits and independent numerical checks for V3}
+\paragraph{What remains fixed and what may adapt.}
+Queries, selected root actions, terminal-witness mixtures, dual
+coefficients, and the stopping time may all adapt at every observation.
+The score catalog and its error weights must be declared before the
+data they directly reuse. A new score probe chosen later may start a
+new post-birth martingale, or use previous data through the already
+simultaneous confidence set. It may not claim the scalar
+fixed-probe inequality retrospectively without that transfer.
+All invalidating terminals still need witnesses or valid envelope
+coverage; selecting only a few apparently active challengers does not
+by itself certify the root.
+
+\paragraph{Checks.}
+The standalone \href{run:program_E_checks_V3.py}{V3 check program},
+seed $2026112803$, writes its \href{run:program_E_checks_V3.json}{JSON results}.
+It performs:
+\begin{itemize}
+\item $20{,}000$ independent 160-observation trajectories with four
+score directions. Most query orientations depend nonlinearly on the
+current accumulated observations and the last response, with two
+fixed exploration observations every eight times. The frequency of
+any catalog crossing was $0.02275$ for total budget $0.1$.
+There were zero violations of the transferred data-selected-contrast
+bound on the current score-coverage events.
+\item 60 independent primal/dual linear-program comparisons, including
+30 singular information matrices. The maximum absolute gap was
+$8.66\times10^{-12}$.
+\item The basis-correlation example, with width ratios increasing from
+$1.4142$ at correlation zero to $141.4214$ at correlation $0.9999$;
+three singular examples with an entirely unidentified nuisance
+coordinate, 25 independent margin-sensitive stopping-count checks,
+and 25 positive-tolerance deterministic-cap checks over tolerance
+and confidence grids.
+\end{itemize}
+All checks passed. These simulations and floating-point comparisons
+are diagnostics, not substitutes for the proofs or verified arithmetic
+for deployed stopping rules.
+
+\paragraph{V3 result and remaining target.}
+We now have a valid path from fully adaptive single observations to a
+common confidence set, and from that set to arbitrary
+data-selected mixture-witness certificates. It reuses the full history
+without V2's frozen-block restriction. The price is explicit catalog
+selection complexity and possible geometric conservatism, especially
+for correlated information matrices. Finding small score catalogs or
+efficient mixture constructions that retain intrinsic decision
+geometry remains open; no general optimal acquisition theorem follows
+from this safety result.
+
+\paragraph{Relation to established tools.}
+The scalar exponential-supermartingale and normal-mixture arguments
+are standard time-uniform inference tools, as in the Howard--Ramdas--
+McAuliffe--Sekhon reference recorded in V2. Vector self-normalized
+confidence sets are already part of the source manuscript's framework.
+Finite-polyhedron support duality is standard linear programming.
+The contribution of this iteration is their explicit assembly for
+fully adaptive score catalogs, data-selected root witnesses,
+singular-design handling, and quantified catalog limitations.
+No claim of a new general martingale inequality is made.
+The repository source remains commit
+\href{https://github.com/AI-MathPhys/dag-cert/commit/c9b11c0674b467cdda32a23ef57d558551675095}{\texttt{c9b11c0}}.
+
+
+% Appended iteration V4; all prior text preserved.
+\clearpage
+\part*{Appended iteration V4: intrinsic dimension, nuisance coupling, and balanced designs}
+\noindent\textbf{Iteration date: 28 November 2026.}
+V1--V3 are preserved. This iteration addresses the geometric limitation
+exposed in V3, rather than proposing another scalar confidence
+inequality. We replace a finite direction catalog by a continuous
+mixture on a fixed decision subspace, derive the exact support of the
+\emph{resulting projected-score confidence set}, and identify precisely
+when unbounded nuisance parameters prevent certification from that
+subspace alone. A query-connectivity theorem characterizes the minimal
+fixed score subspace needed uniformly over a class of information
+matrices. Finally, balanced measurement pairs achieve decision-subspace
+dimension without estimating an arbitrarily large nuisance vector,
+with their observation and computation costs stated explicitly.
+
+The exact support formula concerns one constructed confidence set.
+It is not a claim that this set retains all information in the data,
+or that its nuisance penalty is a universal statistical lower bound.
+The fixed-subspace obstruction is sharp within the specified score
+representation, not a lower bound against all possible procedures.
+
+\section{Decision coordinates and the nuisance cross-information}
+\label{sec:E4coordinates}
+Fix in advance an $r$-dimensional subspace $\mathcal D\subseteq\R^d$,
+$1\le r\le d$. Let $U$ and $N$ have orthonormal columns spanning
+$\mathcal D$ and its orthogonal complement. Write
+\[
+ \theta=U\alpha+N\nu,\qquad x_t=Uu_t+Nv_t,
+\]
+where $\alpha\in\R^r$ is the decision parameter and
+$\nu\in\R^{d-r}$ is nuisance. A contrast in the decision subspace
+has the form $g=U\gamma$, with value $\gamma^\top\alpha$.
+We require only that each witness used by a certified decision lie
+in $\mathcal D$; omitted outside terminals still need a valid witness
+or separate envelope argument. The subspace must be fixed before
+the observations it reuses. The all-terminal contrast span is one
+possible choice, but a smaller predeclared witness family can sometimes
+suffice for a particular commitment.
+
+Use the fully adaptive observation model from
+Section~\ref{sec:E3model}. In these coordinates,
+\[
+ Y_t=u_t^\top\alpha+v_t^\top\nu+\eta_t ,
+\]
+where $u_t,v_t$ are predictable and $\eta_t$ is conditionally
+unit-sub-Gaussian. Define
+\begin{align*}
+ A_t&=\sum_{s\le t}u_su_s^\top,&
+ C_t&=\sum_{s\le t}v_su_s^\top,&
+ G_t&=\sum_{s\le t}v_sv_s^\top,\\
+ b_{D,t}&=\sum_{s\le t}u_sY_s,&
+ m_{D,t}&=b_{D,t}-A_t\alpha-C_t^\top\nu
+                =\sum_{s\le t}u_s\eta_s .
+\end{align*}
+The full information matrix in these coordinates is
+\[
+ \begin{pmatrix}A_t&C_t^\top\\C_t&G_t\end{pmatrix}\succeq0 .
+\]
+Keeping only $b_{D,t},A_t$ and pretending the model is
+$b_{D,t}=A_t\alpha+\text{noise}$ drops the term $C_t^\top\nu$.
+That omission is invalid unless the required contrasts cancel it
+or a justified bound is charged.
+
+\begin{lemma}[Kernel and range facts]\label{lem:E4kernel}
+At every time,
+\[
+ \ker(A_t)\subseteq\ker(C_t),\qquad
+ b_{D,t}\in\range(A_t),\qquad
+ \range(C_t^\top)\subseteq\range(A_t).
+\]
+Consequently, if $\gamma\in\range(A_t)$ and
+$q=A_t^+\gamma$, all solutions of $A_tq'=\gamma$ give the same
+values of $q'^\top b_{D,t}$ and $C_tq'$.
+\end{lemma}
+\begin{proof}
+For $h\in\ker(A_t)$,
+$0=h^\top A_th=\sum_{s\le t}(u_s^\top h)^2$, so every
+$u_s^\top h=0$. Hence
+$C_th=\sum_sv_s(u_s^\top h)=0$ and
+$h^\top b_{D,t}=\sum_s(h^\top u_s)Y_s=0$.
+Orthogonal complements give the two range statements.
+Any two solutions of $A_tq'=\gamma$ differ by $\ker(A_t)$,
+which is killed by both $C_t$ and $b_{D,t}^\top$.
+This also proves directly the cross-block kernel implication of
+positive semidefiniteness; no invertibility is assumed.
+\end{proof}
+
+\section{A continuous mixture in decision dimension}
+\begin{theorem}[Projected-score mixture under fully adaptive queries]
+\label{thm:E4projected}
+Fix $\rho>0$ before reuse and write $W_t=\rho I_r+A_t$.
+Then
+\[
+ E_t=\det(I_r+A_t/\rho)^{-1/2}
+       \exp\!\left\{\frac12 m_{D,t}^\top W_t^{-1}m_{D,t}\right\}
+\]
+is a nonnegative supermartingale starting at one. It is a martingale
+under conditionally standard Gaussian noise.
+For $0<\delta<1$, put
+\[
+ \beta_t^2=\log\det(I_r+A_t/\rho)+2\log(1/\delta).
+\]
+Then
+\begin{equation}\label{eq:E4coverage}
+ \Prb_\theta\{\forall t:
+      \norm{b_{D,t}-A_t\alpha-C_t^\top\nu}_{W_t^{-1}}
+          \le\beta_t\}\ge1-\delta .
+\end{equation}
+The statistical mixture dimension is $r$, independent of $d-r$.
+\end{theorem}
+\begin{proof}
+For fixed $\lambda\in\R^r$,
+\[
+ \exp\{\lambda^\top m_{D,t}-\lambda^\top A_t\lambda/2\}
+\]
+is a nonnegative supermartingale: its next multiplier is
+$\exp\{(\lambda^\top u_t)\eta_t-(\lambda^\top u_t)^2/2\}$,
+whose conditional expectation is at most one because $u_t$ is
+predictable. The equality case follows under conditional Gaussian
+noise. Mix against $\lambda\sim N(0,\rho^{-1}I_r)$.
+Conditional Tonelli and the multivariate Gaussian integral give
+\begin{align*}
+ &\left(\frac{\rho}{2\pi}\right)^{r/2}
+ \int_{\R^r}
+   e^{\lambda^\top m_{D,t}-\lambda^\top W_t\lambda/2}\,d\lambda\\
+ &\hspace{8mm}=
+ \rho^{r/2}\det(W_t)^{-1/2}
+    e^{m_{D,t}^\top W_t^{-1}m_{D,t}/2}.
+\end{align*}
+This is the stated process. The nonnegative-supermartingale maximal
+inequality proved in V2 bounds the probability that it ever exceeds
+$1/\delta$ by $\delta$. Taking logarithms proves
+\eqref{eq:E4coverage}.
+\end{proof}
+
+This is the standard vector-mixture construction specialized to a
+specified score subspace. Its role here is to eliminate the finite
+direction-catalog approximation inside that subspace. It does not
+eliminate nuisance cross-information. The determinant is
+$\sum_{j=1}^r\log(1+\lambda_j(A_t)/\rho)$, so zero eigenvalues add
+nothing. No inverse of $A_t$ is needed for validity.
+
+\section{Exact nuisance-aware support of the projected confidence set}
+\label{sec:E4support}
+Let $K_N\subseteq\R^{d-r}$ be a known nonempty set containing the
+true nuisance parameter. At time $t$, define the confidence set
+\begin{equation}\label{eq:E4set}
+ \mathcal P_t(K_N)=
+ \left\{(a,n):
+    n\in K_N,\
+    \norm{b_{D,t}-A_ta-C_t^\top n}_{W_t^{-1}}\le\beta_t
+ \right\}.
+\end{equation}
+The true $(\alpha,\nu)$ belongs to all these sets on
+\eqref{eq:E4coverage}. This set uses the projected score only.
+In particular, it does not use the nuisance score
+$\sum v_tY_t-G_t\nu-C_t\alpha$ to further localize $\nu$.
+
+\begin{theorem}[Exact projected-set support]\label{thm:E4support}
+Fix a time and omit the subscript $t$. If
+$\gamma\notin\range(A)$, then
+\[
+ \sup_{(a,n)\in\mathcal P(K_N)}\gamma^\top a=+\infty .
+\]
+If $\gamma\in\range(A)$ and $q=A^+\gamma$, then
+\begin{equation}\label{eq:E4exact}
+ \sup_{(a,n)\in\mathcal P(K_N)}\gamma^\top a
+ =q^\top b_D+
+    \beta\sqrt{q^\top(\rho I_r+A)q}
+    +h_{K_N}(-Cq).
+\end{equation}
+The equality holds in the extended reals. For compact $K_N$ the
+finite supremum is attained. In particular, for
+$K_N=\{n:\norm n_2\le B\}$,
+\begin{equation}\label{eq:E4ball}
+ U_t(U\gamma)=q^\top b_{D,t}
+   +\beta_t\sqrt{q^\top W_tq}+B\norm{C_tq}_2 .
+\end{equation}
+This is exact for \eqref{eq:E4set}, not necessarily for a confidence
+set using the full data.
+\end{theorem}
+\begin{proof}
+By Lemma~\ref{lem:E4kernel}, $b_D-C^\top n\in\range(A)$ for
+every $n$. Thus for every allowed $n$ there is an $a$ with
+zero residual, so $\mathcal P(K_N)$ is nonempty.
+If $\gamma\notin\range(A)$, choose $h\in\ker(A)$ with
+$\gamma^\top h>0$. Adding arbitrary positive multiples of $h$ to
+any feasible $a$ leaves the residual unchanged and makes the
+objective diverge.
+
+Now let $\gamma\in\range(A)$ and $q=A^+\gamma$.
+For a feasible point, set $e=b_D-Aa-C^\top n$.
+The kernel lemma gives $e\in\range(A)$, and
+\[
+ \gamma^\top a=q^\top b_D-(Cq)^\top n-q^\top e.
+\]
+Conversely, every $n\in K_N$ and every
+$e\in\range(A)$ satisfying $\norm e_{W^{-1}}\le\beta$ can be
+realized by some $a$, since $b_D-C^\top n-e\in\range(A)$.
+The nuisance and score-residual maximizations therefore separate.
+Their values are $h_{K_N}(-Cq)$ and
+$\beta\sqrt{q^\top Wq}$, respectively. For the latter, the upper
+bound is Cauchy--Schwarz; when $q\ne0$, the vector
+$e=-\beta Wq/\sqrt{q^\top Wq}$ attains it and belongs to
+$\range(A)$ because $q$ does and $W=\rho I+A$ preserves that
+range. If $q=0$, the value is zero. Taking a maximizing nuisance
+sequence proves the equality even when the support is infinite
+or not attained. Compactness supplies nuisance attainment.
+For the Euclidean ball its support is $B\norm{Cq}$.
+\end{proof}
+
+The use of the Moore--Penrose solution is therefore legitimate in
+singular cases. Adding a kernel vector cannot change the center or
+nuisance term. It can only add a nonnegative orthogonal
+$\rho\norm h^2$ to $q^\top Wq$, so the minimum-norm solution
+$A^+\gamma$ is the appropriate score coefficient.
+
+\begin{corollary}[Anytime certification in the decision subspace]
+\label{cor:E4safety}
+At any observation time, select root actions and mixture witnesses
+from all the data, requiring each used contrast to lie in the
+predeclared $\mathcal D$. If every required contrast upper bound
+\eqref{eq:E4exact} is at most $\varepsilon$, the returned action
+is $\varepsilon$-optimal except on a single event of probability
+at most $\delta$, simultaneously over all times.
+\end{corollary}
+\begin{proof}
+On \eqref{eq:E4coverage}, the true parameter belongs to every
+projected confidence set. Theorem~\ref{thm:E4support} then bounds
+each selected true contrast, and V1 Lemma~\ref{lem:witness}
+certifies the action. The common event covers continuous selection
+of contrasts within $\mathcal D$, with no finite direction net.
+\end{proof}
+
+\begin{corollary}[Exactly when unbounded nuisance permits a finite bound]
+\label{cor:E4unbounded}
+If $K_N=\R^{d-r}$, a contrast has finite projected-set support
+if and only if
+\[
+ \gamma\in\range(A_t)\quad\text{and}\quad C_tA_t^+\gamma=0.
+\]
+Every contrast in the entire decision subspace has finite support
+if and only if $A_t$ is positive definite and $C_t=0$.
+\end{corollary}
+\begin{proof}
+The support of all of $\R^{d-r}$ at a vector is finite exactly
+when that vector is zero. Apply Theorem~\ref{thm:E4support}.
+To cover every $\gamma\in\R^r$, $A_t$ must be invertible, after
+which $C_tA_t^{-1}\gamma=0$ for every $\gamma$ is equivalent
+to $C_t=0$. Conversely those two conditions suffice.
+\end{proof}
+
+\subsection{An exact nuisance floor and information discarded by projection}
+Take $r=1$ and repeatedly query $(1,\kappa)$ in a two-dimensional
+model, with $\kappa\ne0$. After $n$ such observations,
+$A=n$ and $C=n\kappa$. For target $\gamma=1$, $q=1/n$, so the
+known-nuisance-ball penalty in \eqref{eq:E4ball} is exactly
+$B|\kappa|$, independent of $n$.
+With unrestricted nuisance, the projected support is infinite:
+the line $a=-\kappa n_{\rm nuisance}+b_D/n$ has zero score
+residual while $a$ becomes arbitrarily large.
+The distinction between the sample count $n$ and the nuisance
+coordinate $n_{\rm nuisance}$ is intentional here.
+
+If one additionally takes $m$ observations at $(0,1)$, the projected
+statistics $A,C,b_D$ do not change, and the same projected-set floor
+persists. But for this fixed full-rank design, Gaussian least squares
+uses information
+\[
+ V=\begin{pmatrix}n&n\kappa\\n\kappa&n\kappa^2+m\end{pmatrix},
+ \qquad
+ (V^{-1})_{11}=\frac1n+\frac{\kappa^2}{m}.
+\]
+Thus the variance for the target decreases to zero when both counts
+grow. The formula follows by directly inverting the two-by-two
+matrix, whose determinant is $nm$.
+This proves that the projected nuisance floor can reflect discarded
+nuisance evidence, rather than an unavoidable statistical cost.
+
+\section{A sharp algebraic obstruction for universal fixed score spaces}
+\label{sec:E4closure}
+The previous corollary concerns the score space $\mathcal D$ itself.
+One may enlarge the score space to a fixed $H\supseteq\mathcal D$.
+The next theorem gives the smallest enlargement needed uniformly
+over a specified family of information matrices.
+
+Let $\mathcal X$ be a finite collection of nonzero query vectors.
+Consider the algebraic information family
+\[
+ V(w)=I_d+\sum_{x\in\mathcal X}w_xxx^\top,\qquad w_x\ge0 .
+\]
+The identity is a fixed positive definite background in this
+classification. If it represents actual observations, their cost
+must be charged; it is not free statistical information.
+A different positive definite background can be handled by a
+coordinate congruence transformation. This section is an exact
+geometric classification, not a sample-complexity lower bound.
+
+Call a fixed score subspace $H$ \emph{universally sufficient for
+finite support} if
+\begin{equation}\label{eq:E4universal}
+ \mathcal D\subseteq V(w)H\qquad\text{for every }w\ge0 .
+\end{equation}
+Indeed, bounded observations of the score on $H$ constrain
+$P_H(b-V(w)\theta)$. With unrestricted nuisance and bounded
+nonempty score error sets, a contrast has finite support only when
+it lies in $V(w)H$, by the same null-space argument as V3.
+Equivalently, \eqref{eq:E4universal} requires
+$V(w)^{-1}\mathcal D\subseteq H$.
+
+Construct a graph whose vertices are the query vectors and whose
+edges connect $x,y$ when $x^\top y\ne0$.
+Seed it with all queries not orthogonal to $\mathcal D$.
+Let $\mathcal X_{\rm reach}$ be the union of graph components
+meeting these seeds, and put
+\begin{equation}\label{eq:E4Hstar}
+ H_*=\operatorname{span}\bigl(\mathcal D\cup
+                                  \mathcal X_{\rm reach}\bigr).
+\end{equation}
+
+\begin{theorem}[Query-connectivity characterization]\label{thm:E4closure}
+The unique smallest universally sufficient fixed score subspace is
+$H_*$. More precisely,
+\[
+ \operatorname{span}\{V(w)^{-1}z:
+                    z\in\mathcal D,\ w\ge0\}=H_*.
+\]
+The subspace $H_*$ is invariant under every $xx^\top$ with
+$x\in\mathcal X$. Hence all matrices $V(w)$ and their inverses
+preserve $H_*$.
+The same inverse-image span and minimality statement hold when every
+weight $w_x$ is restricted to a nonnegative integer.
+\end{theorem}
+\begin{proof}
+Start with $H_0=\mathcal D$ and repeatedly adjoin any query $x$
+having nonzero projection on the current subspace. A query can be
+adjoined exactly when it is nonorthogonal to a vector in
+$\mathcal D$ or to a query adjoined earlier: the current subspace
+is the span of those vectors. Thus this process produces precisely
+\eqref{eq:E4Hstar}.
+At its fixed point, every query is either inside $H_*$ or
+orthogonal to it. Consequently $xx^\top H_*\subseteq H_*$.
+Symmetry also preserves the orthogonal complement, so $V(w)$ is
+block diagonal for this decomposition. Its inverse preserves
+$H_*$, proving that every inverse image of $\mathcal D$ lies
+inside $H_*$.
+
+For the reverse inclusion we prove an induction that also establishes
+minimality. For a set $S$ of queries already adjoined, let
+\[
+ R(S)=\operatorname{span}\left\{
+    \left(I+\sum_{s\in S}w_sss^\top\right)^{-1}z:
+          z\in\mathcal D,\ w_s\ge0\right\}.
+ \]
+Initially $R(\varnothing)=\mathcal D$.
+Suppose $R(S)=\operatorname{span}(\mathcal D,S)$ and a new query
+$x$ has nonzero projection on this space. There exist
+$V=I+\sum_{s\in S}w_sss^\top$ and $z\in\mathcal D$ with
+$x^\top V^{-1}z\ne0$; otherwise $x$ would be orthogonal to
+every spanning vector defining $R(S)$.
+For any $h>0$, the rank-one inverse identity gives
+\[
+ (V+hxx^\top)^{-1}z-V^{-1}z
+ =-\frac{h\,x^\top V^{-1}z}{1+h\,x^\top V^{-1}x}\,V^{-1}x .
+\]
+Both inverse-image vectors belong to $R(S\cup\{x\})$ and the
+coefficient is nonzero, hence $V^{-1}x$ belongs to it.
+Moreover
+\[
+ x=V^{-1}x+\sum_{s\in S}w_s\,s(s^\top V^{-1}x),
+\]
+and every $s\in S$ belongs to $R(S)\subseteq R(S\cup\{x\})$.
+Thus $x$ is included and
+$\operatorname{span}(\mathcal D,S,x)\subseteq R(S\cup\{x\})$.
+The reverse inclusion holds because that span is preserved by
+each rank-one summand with vector in $S\cup\{x\}$, and hence by
+all their positive definite inverses. This completes the induction.
+After the closure process, all of $H_*$ is generated by inverse
+images from the full query family. Any universally sufficient $H$
+must contain those images, so it contains $H_*$. The first part
+proved that $H_*$ itself suffices.
+For integer counts, repeat the entire induction with $R(S)$ defined
+using integer weights and choose $h=1$ in the rank-one update.
+All matrices then remain admissible, and the reconstruction of $x$
+uses only previously reached query vectors. Thus necessity does not
+rely on infinitesimal perturbations or fractional query counts.
+\end{proof}
+
+There is a direct finite construction: compute nonzero inner products,
+find the seeded graph components, and take the rank of their span
+with $\mathcal D$. For $M=|\mathcal X|$, forming all query inner
+products costs $O(M^2d)$ arithmetic operations; the remaining
+graph search and finite-dimensional rank computation are polynomial.
+This is an exact-zero classification. Arbitrarily weak nonzero
+couplings can change the answer, so replacing exact zeros by an
+unjustified numerical threshold does not preserve the theorem.
+
+\begin{corollary}[One decision dimension can force all fixed score dimensions]
+\label{cor:E4chain}
+Let $\mathcal D=\operatorname{span}(e_1)$ and take
+$x_j=e_j+c e_{j+1}$ for $j=1,\ldots,d-1$, with any $c\ne0$.
+Then $H_*=\R^d$.
+\end{corollary}
+\begin{proof}
+The first query is a seed, consecutive queries have inner product
+$c\ne0$, and therefore all are reached. The vectors
+$e_1,x_1,\ldots,x_{d-1}$ span $\R^d$, by solving successively
+for $e_2,\ldots,e_d$.
+\end{proof}
+
+This rules out an exact universal one-dimensional fixed-score
+representation for that information family, even for arbitrarily
+small $|c|$. It does not rule out using nuisance bounds,
+design restrictions, full-data profiling, or a different sequential
+method. In particular the next construction changes the information
+matrices that the protocol permits and thereby avoids the obstruction.
+
+\section{Balanced pairs recover decision-only geometry at explicit cost}
+\label{sec:E4balanced}
+Suppose the query dictionary allows pairs
+\[
+ x_j^+=U a_j+N n_j,\qquad x_j^-=U a_j-N n_j .
+\]
+Both labels $a_j,n_j$ and the commitment to take this pair are chosen
+before the first response in pair $j$. They may depend on every
+previous completed pair. The second label is the prescribed sign
+flip; it is not revised after seeing the first response.
+Every primitive observation still satisfies the adaptive model of
+Section~\ref{sec:E4coordinates}.
+
+\begin{theorem}[Exact nuisance cancellation by paired designs]
+\label{thm:E4pairs}
+At the end of $J$ completed pairs,
+\[
+ C_{2J}=0,\qquad
+ A_{2J}=2\sum_{j=1}^J a_ja_j^\top,\qquad
+ b_{D,2J}=\sum_{j=1}^J a_j(Y_j^++Y_j^-).
+\]
+Thus with unrestricted nuisance $\nu\in\R^{d-r}$, every
+$\gamma\in\range(A_{2J})$ has the valid anytime upper bound
+\[
+ q^\top b_{D,2J}
+      +\beta_{2J}\sqrt{q^\top(\rho I_r+A_{2J})q},
+ \qquad q=A_{2J}^+\gamma .
+\]
+All completed-pair certificates are simultaneously correct with
+probability at least $1-\delta$, independently of nuisance dimension
+or nuisance magnitude. Each pair costs two observations.
+\end{theorem}
+\begin{proof}
+The pair's cross-information contribution is
+$n_ja_j^\top+(-n_j)a_j^\top=0$.
+Its decision information and score contributions are exactly the
+displayed terms. Summing proves the identities.
+The projected-score martingale is valid at every primitive time,
+since both labels are predictable; no conditioning on the realized
+adaptive design is used. Restrict its simultaneous event to completed
+pairs and apply Corollary~\ref{cor:E4unbounded}, which removes the
+nuisance term because $C_{2J}=0$.
+\end{proof}
+
+During an unfinished pair, cross-information need not be zero.
+With unbounded nuisance the corresponding decision certificate can
+therefore be infinite. The protocol may defer a new certification
+decision until the second response, adding at most one observation
+of delay. It may also retain any earlier valid certificate.
+No observation is discarded: the first response is included in
+the completed-pair score. An aborted pair does not satisfy the
+balance claim and must be handled by the general nuisance-aware
+formula instead.
+
+\begin{proposition}[An explicit rank-one family and observation bound]
+\label{prop:E4scalarpairs}
+Let $r=1$ and $a_j=1$ for every pair, while $n_j$ may range
+adaptively over an arbitrarily high-dimensional nuisance space.
+Take $\rho=1$ and unrestricted nuisance.
+After $J$ pairs the estimator and confidence radius are
+\[
+ \widehat\alpha_J=\frac1{2J}\sum_{j=1}^J(Y_j^++Y_j^-),\qquad
+ r_J=\frac{\sqrt{(1+2J)
+              \log((1+2J)/\delta^2)}}{2J}.
+\]
+They have simultaneous coverage at all pair ends.
+For two actions with reward features $0$ and the decision feature,
+if $\alpha=-\Delta$ with $0<\Delta\le1$, the zero-feature action
+is certified by
+\[
+ J_*=\left\lceil
+ \frac8{\Delta^2}\log\!\left(\frac{32}{\Delta^2\delta^2}\right)
+ \right\rceil
+\]
+completed pairs on the confidence event.
+Thus the high-probability observation cost is at most $2J_*$,
+independent of nuisance dimension. The algorithm need not know
+$\Delta$; it checks the observed upper endpoint.
+\end{proposition}
+\begin{proof}
+The identities in Theorem~\ref{thm:E4pairs} give $A=2J$ and the
+displayed estimator and radius directly from
+Theorem~\ref{thm:E4projected}. On coverage the upper endpoint is
+at most $-\Delta+2r_J$.
+For $J\ge1$, $1+2J\le4J$, so
+$r_J^2\le J^{-1}\log(4J/\delta^2)$.
+It suffices that $J\ge a\log(bJ)$, with
+$a=4/\Delta^2$ and $b=4/\delta^2$.
+As proved in V3, when $L=\log(2ab)>1$,
+$J_0=2aL$ satisfies this inequality because
+$2L\ge L+\log L$, and rounding up preserves it for $J\ge a$.
+This yields $J_*$ and $2r_{J_*}\le\Delta$.
+The coverage event has probability at least $1-\delta$.
+\end{proof}
+
+For example take $d=m+1$ and the dictionary
+$\{e_1+c e_{j+1},\,e_1-c e_{j+1}:1\le j\le m\}$,
+$c\ne0$. Its unrestricted query family has $H_*=\R^d$:
+every query is seeded by the decision line and their span is full.
+Yet the balanced protocol always has $C=0$ at completed pairs
+and needs only a one-dimensional mixture, even while choosing the
+nuisance label $j$ adaptively.
+There is no contradiction: the closure theorem quantifies over
+all nonnegative query allocations, including unbalanced ones,
+whereas the paired protocol enforces a smaller design class.
+Intrinsic decision dimension therefore depends on the measurement
+protocol as well as on the reward contrasts.
+
+\section{Computation, scope, and independent V4 checks}
+\paragraph{Actual state and arithmetic costs.}
+For general queries, the projected mixture needs $A_t,b_{D,t}$
+and $\log\det(\rho I_r+A_t)$. Rank-one inverse and determinant
+updates cost $O(r^2)$ per observation and $O(r^2)$ memory,
+apart from reading/projecting the query features.
+The nuisance penalty additionally requires the cross block $C_t$,
+which costs $O((d-r)r)$ memory and that order of arithmetic per
+dense update or multiplication. A small statistical mixture
+dimension alone does not erase those costs.
+An arbitrary dense basis transformation also costs $O(dr)$
+per query.
+
+Evaluating the support also requires solving $A_tq=\gamma$ in its
+range. A dense recomputation of a pseudoinverse or eigendecomposition
+costs $O(r^3)$; appropriate maintained factorizations can reduce this
+when their rank conditions are satisfied. Once a factorization is
+available, each contrast needs $O(r^2)$ decision arithmetic and,
+for a general stored cross block, $O((d-r)r)$ nuisance arithmetic.
+The number of excluded-terminal witnesses evaluated is a separate
+cost and is not removed by the smaller statistical dimension.
+
+For a structurally guaranteed balanced-pair interface, cross blocks
+cancel exactly at decision times and need not be maintained densely.
+The statistical update is $O(r^2)$ per pair, with the nuisance
+label stored and processed as required to execute the sign-flipped
+query. Reading a dense nuisance label still costs $O(d-r)$.
+The two-observation contract is a real requirement on available
+experiments: if the required partner query is unavailable or has
+different uncontrolled noise or reward structure, the theorem does
+not apply. Known unequal noise variances require balancing in
+whitened information coordinates, rather than assuming an unweighted
+sign flip still cancels cross-information.
+
+\paragraph{Selecting a subspace from a declared collection.}
+One may run the projected mixtures for a predeclared finite or
+countable family $\mathcal D_j$ with budgets $\delta\pi_j$,
+$\sum_j\pi_j\le1$. A union bound gives simultaneous subspace
+coverage, after which the subspace may be selected from the data.
+Each mixture then pays $2\log(1/\pi_j)$ inside its squared radius,
+and all maintained projections and nuisance transfers must be
+computed. Choosing a new subspace retrospectively without this
+coverage or an existing-set transfer is not justified.
+
+\paragraph{Independent checks.}
+\nolinkurl{program_E_checks_V4.py}, seed $2026112804$, writes
+\nolinkurl{program_E_checks_V4.json}. Its checks all passed:
+\begin{itemize}
+\item 50 independent primal SOCP optimizations of
+\eqref{eq:E4set}, including 25 singular decision information
+matrices, matched \eqref{eq:E4ball} with maximum absolute gap
+$1.71\times10^{-9}$. The largest numerical
+$\norm{C(I-A^+A)}$ was $9.42\times10^{-15}$.
+\item $10{,}000$ trajectories of 100 strongly adaptive observations
+used decision dimension two and nuisance dimension three.
+Any projected-score coverage failure had frequency $0.0523$,
+below the total budget $0.1$.
+\item Query-chain cases of ambient dimensions $3,5,8$ had full
+closure dimension; independently sampled inverse images of the
+decision line spanned the same dimensions for real weights and
+for nonnegative integer counts.
+\item $4{,}000$ adaptive paired campaigns used one decision
+coordinate and 25 nuisance coordinates for 80 pairs.
+Cross-information was identically zero at every pair end.
+Any confidence failure frequency was $0.0375$ at total budget $0.1$.
+Explicit known-nuisance floors and full-data variances were also
+computed for three nonzero couplings.
+The paired stopping bound was checked on 25 gap/confidence cases.
+\end{itemize}
+Monte Carlo frequencies and floating-point optimization are
+diagnostics, not proofs or certified numerical enclosures.
+The subspace and support theorems are proved independently above.
+
+\paragraph{V4 conclusion and remaining work.}
+The decision subspace alone is statistically usable when its scores
+identify the target and either nuisance cross-information cancels or
+a justified nuisance support cost is paid. We have an exact formula
+for that cost in the projected confidence set, a sharp universal
+fixed-score-subspace classification, and a balanced protocol that
+achieves low dimension without estimating unrestricted nuisance.
+What remains open is a practical generally efficient strategy that
+chooses among balancing, nuisance learning, score-space enlargement,
+and approximate projection while approaching the joint information
+optimum. None of the results above claims such optimality.
+The vector mixture is classical; the progress is the nuisance-aware
+geometry and the conditions and costs of realizing intrinsic
+dimension. The source remains commit
+\href{https://github.com/AI-MathPhys/dag-cert/commit/c9b11c0674b467cdda32a23ef57d558551675095}{\texttt{c9b11c0}}.
+
+
+% Appended iteration V5; all prior text preserved.
+\clearpage
+\section{V5: complete protein campaigns and selected posterior witnesses}
+\label{sec:e5}
+\paragraph{Purpose and result of this iteration.}
+V1--V4 established ways to avoid paying for irrelevant directions,
+while identifying nuisance and query-access costs. This iteration
+asks a narrower practical question: on the manuscript campaign
+graphs and the same observation stream, does posterior calibration
+of selected witnesses materially improve stopping? In this small
+paired audit, seven of eight runs stopped with a directional
+certificate, compared with four of eight for the implemented
+full-ellipsoid certificate. The four TrpB observation ratios were
+$24$, $8$, $16/3$, and $8$. These are stopping comparisons on a
+shared acquisition tape, not improvements to acquisition or a
+calibration study. One matched-model GB1 run remained unresolved.
+
+The distinction between regimes is essential. Four runs use an
+exact Gaussian prior and known Gaussian likelihood on the complete
+protein campaign graphs; the theorem below applies. Four use the
+repository's measured landscapes and original assay simulators;
+their Gaussian posterior is only a working model. Good measured
+outcomes do not establish frequentist validity. All computations
+are double precision, with independent recomputation but without
+outward-rounded posterior arithmetic.
+
+\subsection{Exact conditional calibration and adaptive selection}
+Let the terminal set be $\{1,\ldots,M\}$ and $S_a\ne\varnothing$
+the retained set of action $a$. Put $O_a=\{1,\ldots,M\}\setminus S_a$
+and $R_a(\mu)=\max_j\mu_j-\max_{y\in S_a}\mu_y$.
+The filtration $\mathcal F_t$ includes observed responses, query
+indices, and algorithmic randomization. Assume the actual law is
+\begin{equation}
+ \mu\mid\mathcal F_t\sim N(m_t,\Sigma_t),\qquad\Sigma_t\succeq0.
+ \label{eq:e5-exact}
+\end{equation}
+For each $z\in O_a$, choose $p_z\in\Delta(S_a)$ and define
+\[
+ g_z=e_z-\sum_{y\in S_a}p_{zy}e_y,\quad
+ c_z=g_z^\top m_t,\quad s_z^2=g_z^\top\Sigma_tg_z.
+\]
+All choices may depend measurably on $\mathcal F_t$.
+Numerical optimization of the weights may reuse all observations;
+optimality is unnecessary.
+
+\begin{theorem}[Selected witnesses with exact normal tails]
+\label{thm:e5-directional}
+For $0<\delta<1/2$ and $n_a=|O_a|>0$, let
+\[
+ b_a=\Phi^{-1}(1-\delta/n_a),\quad
+ U_a=\max_{z\in O_a}(c_z+b_as_z),\quad B_a=\max(0,U_a).
+ \tag{E5.1}
+\]
+Under \eqref{eq:e5-exact},
+\[
+ \Prb\{R_a(\mu)>B_a\mid\mathcal F_t\}\le\delta
+ \quad\hbox{almost surely}.
+ \tag{E5.2}
+\]
+This holds for a data-selected action and data-selected witnesses.
+If $O_a=\varnothing$, take $B_a=0$, with zero risk.
+\end{theorem}
+\begin{proof}
+Condition on the realized $\mathcal F_t$. All sets, weights, and
+directions are fixed. Convexity gives
+\[
+ R_a(\mu)\le\max(0,\max_{z\in O_a}g_z^\top\mu).
+\]
+For $s_z>0$, $(g_z^\top\mu-c_z)/s_z$ is standard normal, so its
+probability of exceeding $b_a$ is $\delta/n_a$.
+For $s_z=0$ the contrast equals $c_z$ almost surely and its
+strict-exceedance probability is zero. The union bound over
+excluded terminals proves the assertion without independence
+between contrasts. The initial conditioning already fixes the
+selected action and weights, so their construction incurs no
+additional multiplicity factor.
+\end{proof}
+
+This uses a normal quantile of order $\sqrt{\log(n_a/\delta)}$ rather than
+the full contrast rank. It does not identify an optimal effective
+complexity: correlations and unequal margins can make the union
+bound conservative. Nor is the computation dimension free.
+Here the excluded-terminal count is between 454 and 579.
+
+\begin{theorem}[Pointwise posterior bounds may be selected and stopped]
+\label{thm:e5-select}
+At every deterministic time $t\in\{0,1,\ldots\}$, let
+$(A_{t,j},B_{t,j})$ be a finite or countable family of
+$\mathcal F_t$-measurable action/bound pairs with
+\[
+ \Prb\{R_{A_{t,j}}(\mu)>B_{t,j}\mid\mathcal F_t\}\le\delta
+ \quad\hbox{almost surely}.
+ \tag{E5.3}
+\]
+Any $\mathcal F_t$-measurable choice $J_t$ satisfies the same
+inequality. In particular, the minimum of finitely many such
+bounds for the same action is valid at the same level.
+If a stopping time $\tau$ stops only when
+$B_{\tau,J_\tau}\le\varepsilon$, then
+\[
+ \Prb\{R_{A_{\tau,J_\tau}}(\mu)>\varepsilon,\tau<\infty\}
+ \le\delta\Prb\{\tau<\infty\}.
+ \tag{E5.4}
+\]
+If stopping has positive probability, the prior-predictive
+error probability conditional on stopping is at most $\delta$.
+\end{theorem}
+\begin{proof}
+Outside a common null set, all countably many conditional
+inequalities hold. The partition $\{J_t=j\}$ yields
+\[
+ \Prb\{R_{A_{t,J_t}}(\mu)>B_{t,J_t}\mid\mathcal F_t\}
+ =\sum_j{\bf1}_{\{J_t=j\}}
+ \Prb\{R_{A_{t,j}}(\mu)>B_{t,j}\mid\mathcal F_t\}\le\delta.
+\]
+For each finite $t$, multiply the conditional error bound
+on stopping by $\mathbf1_{\{\tau=t\}}$, which is
+$\mathcal F_t$-measurable, and take expectations. Summing gives
+\[
+ \sum_t\Prb\{\tau=t,R_{A_{t,J_t}}(\mu)>\varepsilon\}
+ \le\sum_t\delta\Prb\{\tau=t\}.
+\]
+This is the assertion. No simultaneous-in-time coverage event
+was used. The conclusion is under the joint Bayesian law.
+\end{proof}
+
+Thus one may select between full and directional posterior
+bounds at the common risk level without splitting $\delta$.
+Marginal frequentist coverage is different. For independent
+$Y_j\sim N(0,1)$, each upper bound
+$Y_j+\Phi^{-1}(1-\delta)$ covers a fixed zero mean with probability
+$1-\delta$. Selecting the smallest $Y_j$ has failure probability
+$1-(1-\delta)^M$: failure is the union of the independent events
+$Y_j<-\Phi^{-1}(1-\delta)$. This proves that uncharged selection
+from marginal frequentist guarantees is invalid, without
+contradicting the pointwise posterior theorem.
+
+\begin{proposition}[Exactness of an adaptively queried GP]
+\label{prop:e5-gp}
+Assume $\mu\sim N(m_0,K)$ with known $K\succeq0$ and
+$Y_t=\mu_{I_t}+\eta_t$, where $I_t$ is predictable and the
+$\eta_t$ are independent $N(0,\sigma^2)$, independent of $\mu$
+and algorithmic randomization, with $\sigma>0$.
+Gaussian conditioning gives \eqref{eq:e5-exact} at every finite
+time, including singular $K$ on its affine support.
+\end{proposition}
+\begin{proof}
+At time zero this is the prior. Given $\mathcal F_{t-1}$ and the
+query, the next response is a fixed linear functional of the
+conditionally Gaussian vector plus independent Gaussian noise.
+Conditioning that joint Gaussian vector gives
+\[
+ \begin{split}
+ m_t&=m_{t-1}+
+ \frac{\Sigma_{t-1}e_{I_t}}{\sigma^2+\Sigma_{t-1,I_tI_t}}
+       (Y_t-m_{t-1,I_t}),\\
+ \Sigma_t&=\Sigma_{t-1}-
+ \frac{\Sigma_{t-1}e_{I_t}e_{I_t}^\top\Sigma_{t-1}}
+      {\sigma^2+\Sigma_{t-1,I_tI_t}} .
+ \end{split}
+ \tag{E5.5}
+\]
+Query randomization depends only on observed history and
+contributes no parameter-dependent likelihood factor.
+Induction proves the result. Positive observation variance
+makes the denominators positive even for singular priors.
+Stopping based on an observed prefix adds no information
+beyond that prefix.
+\end{proof}
+
+Estimating the kernel or noise variance from these observations
+and plugging in the estimate does not satisfy this proposition.
+An integrated hierarchical posterior would need its own
+conditional computation and is generally not the single Gaussian
+law used here. Fixed measured fitnesses with bounded heterogeneous
+assay noise also fail the assumptions.
+
+\subsection{A full-ellipsoid comparator with independent primal witnesses}
+Let $H=I-{\bf1}{\bf1}^\top/M$, $B=H\Sigma H$, and
+$r=\rank(B)$. For $r>0$ set
+$b_{\rm full}=\sqrt{\chi^2_{r,1-\delta}}$ and define
+\[
+ {\cal C}_{\rm full}=
+ \{u:H(u-m)\in\range(B),\
+ [H(u-m)]^\top B^+[H(u-m)]\le b_{\rm full}^2\}.
+ \tag{E5.6}
+\]
+The common-offset direction is unrestricted and cancels from
+every root regret. For $r=0$ the contrast posterior is
+deterministic and no radius is needed.
+
+\begin{proposition}[Feasible upper bounds and explicit lower witnesses]
+\label{prop:e5-primal}
+Under the conditional Gaussian law,
+$\Prb\{\mu\in{\cal C}_{\rm full}\mid\mathcal F_t\}=1-\delta$
+when $r>0$. For any action with $O_a\ne\varnothing$ and
+feasible mixture directions $g_z$,
+\[
+ \sup_{u\in{\cal C}_{\rm full}}R_a(u)
+ \le \max\bigl(0,\max_{z\in O_a}
+       \{g_z^\top m+b_{\rm full}\sqrt{g_z^\top\Sigma g_z}\}\bigr).
+ \tag{E5.7}
+\]
+Conversely, any $g$ with $\mathbf1^\top g=0$ and
+$s^2=g^\top\Sigma g>0$ gives a point
+\[
+ u_g=m+b_{\rm full}\Sigma g/s\in{\cal C}_{\rm full}.
+ \tag{E5.8}
+\]
+Thus $R_a(u_g)$ is a lower bound on exact full-ellipsoid
+robust regret. If this value exceeds $\varepsilon$, that
+ellipsoid cannot certify action $a$. These statements allow
+singular $\Sigma$.
+An action with $O_a=\varnothing$ has regret identically zero.
+\end{proposition}
+\begin{proof}
+Orthogonally diagonalize $B$ on its $r$-dimensional range.
+Its standardized nonzero posterior coordinates are independent
+standard normals, so the quadratic form has a $\chi^2_r$ law.
+For $h=H(u-m)$ in the ellipsoid, write $h=B^{1/2}v$ with
+$\|v\|\le b_{\rm full}$ on the range. Since $Hg_z=g_z$,
+\[
+ g_z^\top h\le b_{\rm full}\sqrt{g_z^\top Bg_z}
+             =b_{\rm full}\sqrt{g_z^\top\Sigma g_z}.
+\]
+Combining this with the mixture regret inequality proves (E5.7).
+For (E5.8), $Hg=g$ implies
+$H(u_g-m)=b_{\rm full}Bg/s\in\range(B)$.
+The identity $BB^+B=B$ gives
+\[
+ [H(u_g-m)]^\top B^+[H(u_g-m)]
+ =b_{\rm full}^2g^\top BB^+Bg/s^2=b_{\rm full}^2.
+\]
+Hence $u_g$ is feasible, proving the lower bound.
+For zero variance, the center $m$ is still a feasible
+lower-witness point.
+\end{proof}
+
+This distinction is needed for empirical attribution.
+A pool of 24 retained terminals and a finite convex-solver
+budget give valid upper bounds, but not necessarily exact
+ellipsoid regret. Failure of that implementation to stop
+alone does not establish failure of the exact ellipsoid.
+The primal construction addresses this issue. It evaluates
+$\max_j(u_g)_j-\max_{y\in S_a}(u_g)_y$ using the entire
+retained support. Different actions may use different points:
+to exclude every action, each action needs its own
+regret-maximization witness, not one common counterexample.
+
+\subsection{Frozen protocol and reproducible witness implementation}
+The source remains commit
+\href{https://github.com/AI-MathPhys/dag-cert/commit/c9b11c0674b467cdda32a23ef57d558551675095}{\texttt{c9b11c0}}.
+The inspected v14 archive contains aggregate run records
+without per-observation tapes. This is therefore a new replay
+audit using the repository's data, campaign builders, policy,
+and GP equations, not a recovery of the archived trajectories.
+
+Two template campaigns were fixed: GB1 \texttt{VDGV} and
+TrpB \texttt{VFVS}, both \texttt{panel5} with at most three edits.
+These are complete finite campaign graphs for those templates,
+not five-terminal subsets or the whole measured landscape.
+They contain respectively 539 terminals and 19 root actions,
+and 670 terminals and 20 root actions.
+The sequence kernel uses prior scale $0.22$, lengthscale $3$,
+and nugget $0.02$. Its positive nugget makes the covariance
+positive definite; finite noisy conditioning preserves this.
+The exact contrast ranks are therefore 538 and 669.
+Prior means are $0.28$ and $0.30$; assumed observation standard
+deviations are $0.16$ and $0.08/\sqrt3$.
+Both regimes use $\varepsilon=0.015$, $\delta=0.05$, seeds
+$5101,5102$, and a cap of $16\,384$ observations.
+
+In the \emph{matched GP} regime, a fresh terminal vector is
+drawn from that prior and observations use the assumed
+independent Gaussian noise. These synthetic landscapes need
+not lie in $[0,1]$ and are model controls, not measured fitnesses.
+In the \emph{measured assay} regime, means are the repository's
+transformed measured fitness values. GB1 uses its original
+calibrated mixture of a bounded symmetric term and a Bernoulli
+term with terminal-dependent parameters; TrpB uses its original
+bounded low-variance uniform assay. Neither is the assumed
+homoscedastic Gaussian likelihood. No exact-posterior or
+frequentist calibration is asserted in this regime.
+
+Every method sees the same query stream, selected by the v14
+GP-OS rule with $b_{\rm full}$. Its query choices depend on the
+posterior and this radius, not on the compared stopping verdicts.
+The stream continues after a local stop until all methods have
+stopped or the cap is reached. Checkpoints are
+\[
+\begin{split}
+ 0,32,64,128,256,512,768,1024,1536,2048,\\
+ 3072,4096,6144,8192,12288,16384.
+\end{split}
+\]
+Reported times are first successful checked times, with no
+claim about success between checkpoints. Two seeds and two
+templates are a small demonstration, not a representative
+benchmark distribution.
+
+The three methods are:
+\begin{enumerate}
+\item \emph{Full}: construct feasible mixtures at $b_{\rm full}$
+using at most 24 retained terminals per action, selected by
+decreasing $m_y+\tfrac12b_{\rm full}\sqrt{\Sigma_{yy}}$.
+Every excluded terminal initially receives its best vertex
+witness within this pool.
+\item \emph{Reuse}: reevaluate all Full mixtures at
+$b_a=\Phi^{-1}(1-\delta/|O_a|)$ without changing them.
+Their optimization at another radius does not affect
+Theorem~\ref{thm:e5-directional}.
+\item \emph{Refit}: keep the same pool and Full mixtures as
+candidates; also choose the best vertex at $b_a$ and refine
+threatening witnesses at $b_a$. This isolates calibration
+and witness fitting without enlarging the pool.
+\end{enumerate}
+The solver is the repository's safeguarded away-step
+Frank--Wolfe routine, with tolerance $10^{-6}$ and at most
+28 iterations per challenger. The wrapper may stop refining
+an action when a processed challenger remains above
+$\varepsilon$. Every unprocessed outsider still has an
+explicit feasible vertex witness. This can miss a certificate
+but cannot invalidate a reported feasible upper bound.
+Only actions with
+$\max_jm_j-\max_{y\in S_a}m_y\le\varepsilon$ need checking:
+for $b\ge0$ every mixture bound is at least this center regret.
+
+After each solver call, weights are made nonnegative and
+normalized, and the actual mixture mean and variance are
+recomputed. Solver-reported objective values are never
+substituted for feasible-witness evaluation. At stopping, the
+complete outside list, inside indices, all mixture weights,
+posterior, sufficient statistics, and true vector are stored.
+An independent checker reconstructs dense contrasts and
+verifies that every outsider is represented exactly once.
+These checks remain floating-point computations, not
+certified interval arithmetic.
+
+For these campaigns $b_a<b_{\rm full}$. Each fixed feasible
+mixture objective is nondecreasing in its nonnegative radius.
+Keeping every Full mixture among the Refit candidates gives
+\[
+ U_{\rm Refit}\le U_{\rm Reuse}\le U_{\rm Full}
+ \tag{E5.9}
+\]
+per action in exact arithmetic. Minimizing over the same
+candidate actions preserves this order.
+Theorem~\ref{thm:e5-select} permits choosing different actions
+under the exact posterior. All 113 paired checkpoints passed
+the numerical order check.
+
+\subsection{Observed radii, stopping, and the full-ellipsoid obstruction}
+The rank-radius reduction is substantial:
+\[
+\begin{array}{c|c|c|c}
+ \text{campaign}&r&b_{\rm full}&b_a\text{ range}\\ \hline
+ \text{GB1 VDGV}&538&24.35299&[3.69456,3.71800]\\
+ \text{TrpB VFVS}&669&27.02373&3.75591
+\end{array}
+\]
+The inside-pool size does not enter $b_a$; the union includes
+all excluded terminals, including those whose initial vertex
+witnesses were never refined.
+
+\begin{center}
+\small
+\begin{tabular}{llrrrr}
+Campaign&regime&seed&Full&Reuse&Refit\\ \hline
+GB1&matched GP&5101&$>16384$&$>16384$&$>16384$\\
+GB1&matched GP&5102&$>16384$&3072&2048\\
+GB1&measured assay&5101&$>16384$&6144&6144\\
+GB1&measured assay&5102&$>16384$&8192&6144\\
+TrpB&matched GP&5101&3072&256&128\\
+TrpB&matched GP&5102&8192&2048&1024\\
+TrpB&measured assay&5101&4096&768&768\\
+TrpB&measured assay&5102&4096&768&512
+\end{tabular}
+\end{center}
+The notation $>16384$ means censored without a successful
+checked certificate, not an assertion of eventual success.
+Within the matched-model regime, Refit completed three of four
+runs and Full two of four. Measured-assay outcomes are
+working-model results. Every selected action in the 18 successful
+method/run pairs had true regret zero on its stored terminal
+vector. This small selected collection cannot estimate an
+error probability near $0.05$.
+
+At each Refit stopping snapshot, the independent checker
+constructed full-ellipsoid primal points for every root action.
+It first used the center when its regret exceeded $\varepsilon$;
+otherwise it tried
+$g=e_z-|S_a|^{-1}\sum_{y\in S_a}e_y$ for up to eight leading
+outside terminals. No upper-bound optimization or 24-terminal
+restriction enters this calculation. The following is the
+minimum, over all actions, of the best lower-witness regret
+found for that action.
+\begin{center}
+\small
+\begin{tabular}{llrrr}
+Campaign&regime&seed&Refit time&minimum lower witness\\ \hline
+GB1&matched GP&5102&2048&0.103993\\
+GB1&measured assay&5101&6144&0.024436\\
+GB1&measured assay&5102&6144&0.078289\\
+TrpB&matched GP&5101&128&0.024048\\
+TrpB&matched GP&5102&1024&0.037975\\
+TrpB&measured assay&5101&768&0.118596\\
+TrpB&measured assay&5102&512&0.093410
+\end{tabular}
+\end{center}
+All values exceed $0.015$. All-action numerical exclusion also
+holds at every Reuse stopping snapshot; the minimum over all
+14 directional snapshots is $0.021476$.
+By Proposition~\ref{prop:e5-primal}, exact evaluations of these
+inequalities would exclude certification by the exact full
+ellipsoid, independently of the inside pool.
+Here these are independently recomputed numerical primal
+exclusions: no outward rounding turned the decimal inequalities
+and posterior feasibility into formal numerical certificates.
+Their margins and small reconstruction discrepancies make
+pool truncation an implausible explanation of the separation,
+but do not remove that numerical distinction.
+
+The difficult GB1 matched seed 5101 remains in the results.
+At the cap, its Full and Refit upper bounds are $0.283279$
+and $0.040018$, both above $0.015$.
+Large radius reductions do not by themselves solve acquisition
+or unfavorable gap configurations.
+
+\subsection{Cost, independent checks, and scope}
+Dense GP covariance storage and ordinary rank-one observation
+updates cost $O(M^2)$. Every 512 observations, the repository
+also recomputes the posterior from sufficient statistics.
+If $n\le M$ distinct terminals have been observed, its
+Cholesky factorization, solves with $M$ right-hand sides,
+and covariance matrix multiplication cost $O(n^3)$,
+$O(Mn^2)$, and $O(M^2n)$, respectively. Their sum is
+$O(n^3+Mn^2+M^2n)$, with worst case $O(M^3)$.
+Thus $T$ observations have the explicit
+worst-case posterior-update charge
+\[
+ O\!\left(TM^2+\left\lfloor T/512\right\rfloor M^3\right),
+\]
+in addition to initialization. In the matched-model regime,
+drawing the initial dense Gaussian vector includes an
+$O(M^3)$ Cholesky factorization.
+The implemented batch recomputation adds $10^{-13}I$ to its
+observed-index system before factorization; this numerical
+jitter is another reason to distinguish the exact conjugate
+model theorem from floating-point posterior calculations.
+With inside-pool size $k\le24$, storage for
+every witness costs $O(|O_a|k)$ and direct quadratic evaluation
+costs $O(|O_a|k^2)$. A challenger solver iteration costs $O(k^2)$.
+Thus posterior storage and outsider access still depend on
+campaign size, even though the statistical radius avoids rank.
+No dimension-free runtime claim follows.
+
+Across eight replays, 113 checkpoints used 499 Full and 430
+Refit challenger solves. Cumulative measured times were
+$31.24$ seconds for acquisition, $28.35$ for GP updates,
+$1.94$ for Full certification, $0.18$ for reuse evaluation,
+and $1.49$ for directional refitting.
+The complete experiment took about $88.1$ seconds including
+construction and output, with one requested BLAS thread.
+These local timings depend on hardware and concurrent load.
+
+Refit uses Full mixtures as seeds, so its charged certificate
+cost includes both passes. For the completed TrpB comparisons,
+acquisition plus GP updates plus the relevant certificate
+passes up to each method's own stop were:
+\[
+\begin{array}{c|cc}
+ \text{TrpB run}&\text{Full seconds}&\text{Refit seconds}\\ \hline
+ \text{matched }5101&2.894&0.369\\
+ \text{matched }5102&7.585&1.331\\
+ \text{measured }5101&3.904&0.963\\
+ \text{measured }5102&3.706&0.736
+\end{array}
+\]
+These exclude initialization, output, and independent audit.
+They are derived from the shared replay, not separate production
+deployments. Reuse sometimes has less wall time despite later
+stopping; refitting has no claimed uniform runtime advantage.
+
+The independent checker verifies:
+\begin{itemize}
+\item One hundred query choices on each campaign exactly match
+the repository's v14 GP-OS function, including ties.
+\item All 18 successful snapshots are recomputed from their
+saved tapes with a batch Gaussian posterior.
+Maximum online/batch discrepancies in mean and covariance
+are $1.27\times10^{-11}$ and $9.98\times10^{-14}$.
+The largest independently reconstructed mixture-bound
+discrepancy is $1.40\times10^{-9}$.
+Weights are nonnegative with zero observed row-sum error;
+inside membership and complete outsider coverage are checked.
+\item Each successful snapshot receives 4096 independent draws
+from its stored working posterior. No draw has selected-action
+regret above $\varepsilon$; the pointwise one-sided $95\%$
+Clopper--Pearson upper bound is $0.000732$.
+For simultaneous directional-inequality events, the largest
+pointwise $95\%$ upper bound is $0.04856$.
+These are diagnostics under each approximate posterior,
+with no simultaneous confidence claim over all snapshots
+and no calibration implication for the actual measured assays.
+\item A separate Gaussian quadrature diagnostic uses 500
+posteriors and selects the best of seven action bounds;
+its largest evaluated conditional risk is $0.02587$.
+This supplements the proved selection theorem.
+\item Every local stopping snapshot receives the independent
+all-action primal-witness audit above.
+\end{itemize}
+Posterior simulation does not enter the stopping rule,
+so there is no hidden Monte Carlo selection budget.
+Proofs justify ideal exact arithmetic under the stated model;
+code checks algebra, feasibility, and observed behavior to
+floating-point tolerances.
+
+\paragraph{Relation to Program C and remaining target.}
+Program C V5 studies small finite subsets with fixed measured
+means, synthetic Gaussian observations, and separately
+validated frequentist acquisition. E uses complete campaign
+graphs with a correlated GP and posterior stopping.
+Their counts cannot be pooled into one acquisition speedup.
+The progress here is evidence that selected posterior
+witnesses remove a large confidence-geometry cost on
+manuscript problems, together with independent numerical
+evidence that the full ellipsoid remains too large at local
+stops. An equally useful general frequentist method for the
+original heterogeneous assays, and an acquisition policy
+designed for the localized certificate, remain open.
+V4's nuisance analysis explains why neither follows by merely
+replacing a radius.
+
+\paragraph{Reproducibility and preserved versions.}
+All artifacts are in the requested \path{temp_latex_notes}.
+Run \path{program_E_replay_V5.py} followed by
+\path{program_E_checks_V5.py} using the repository dependencies.
+Aggregate outputs are \path{program_E_replay_results_V5.json}
+and \path{program_E_checks_V5.json}.
+Per-run \path{program_E_inputs_*_V5.json} files record every
+sequence and root support;
+\path{program_E_trace_*_V5.npz} files retain full query/reward
+tapes, true vectors, and prior kernels;
+\path{program_E_stop_*_V5.npz} files retain every selected
+witness and stopping posterior. Per-run result files and
+logs give timing and checkpoint details.
+V1--V4 remain byte-for-byte unchanged. This fragment is
+appended with \path{append_iteration.py};
+\path{program_E_version_integrity_V5.json} records exact
+prefix preservation and hashes.
+
+
+% Appended iteration V6; all prior text preserved.
+\clearpage
+\section{V6: unequal posterior risks, margin-optimal witnesses, and an observed error}
+\label{v6-e-scope}
+\paragraph{Result and limitation first.}
+V5 charged every excluded terminal the same posterior error
+budget. This iteration replaces that rule by a sum of exact
+Gaussian tail probabilities and derives a convex quadratic
+program for choosing a mixture with the best standardized
+margin. On the same eight saved tapes, summed tails stop
+earlier in six of the seven previously successful cases and
+at the same checkpoint in the seventh.
+\emph{The remaining case, previously censored, now returns an
+incorrect action.} Its true regret is $0.030063>0.015$.
+Both new rules make this error on the same matched-GP GB1
+realization. The QP rule's only additional stopping-time gain
+over simple tail summation occurs on that erroneous run.
+Thus completion alone is not an accuracy improvement.
+
+The results are pointwise conditional-posterior guarantees
+under the same exact Gaussian model as V5. They permit a
+realized erroneous action with probability at most the chosen
+risk level; they do not assert samplewise correctness.
+We independently regenerated the erroneous run's prior draw
+and all observations, checked the graph and support mapping,
+and performed a larger conditional posterior audit.
+The error is genuine and retained in every table.
+Four matched-model runs cannot estimate calibration.
+The other four measured-assay runs remain outside the exact
+Gaussian posterior assumptions.
+
+The ingredients are classical. Gaussian chance constraints
+and their second-order-cone form are described in
+\href{https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf}
+{Boyd and Vandenberghe, \emph{Convex Optimization}, Section 4.4}.
+Unequal allocation of a joint probability budget through
+Boole's inequality appears, for example, in
+\href{https://groups.csail.mit.edu/mers/papers/ono_acc10.pdf}
+{Ono, Blackmore, and Williams (2010), Section II-A}.
+Here they are applied to selected retained-action witnesses,
+with explicit degeneracies, a homogeneous QP reduction,
+and paired campaign evidence. No novelty of the union bound
+or risk allocation is claimed.
+
+\subsection{Conditional risk summation and its precise dominance}
+Condition on an observation history $\mathcal F$ and assume
+its actual posterior is $\mu\mid\mathcal F\sim N(m,\Sigma)$,
+where $\Sigma\succeq0$. Let $S_a$ be the nonempty retained
+terminal set, $O_a$ its complement, and
+$R_a(\mu)=\max_j\mu_j-\max_{y\in S_a}\mu_y$.
+For each $z\in O_a$ choose any measurable $p_z\in\Delta(S_a)$
+and put
+\[
+ g_z=e_z-\sum_{y\in S_a}p_{zy}e_y,\quad
+ c_z=g_z^\top m,\quad v_z=g_z^\top\Sigma g_z.
+\]
+For tolerance $\varepsilon\ge0$ define the strict tail
+\begin{equation}
+ q_\varepsilon(c,v)=
+ \begin{cases}
+ \Phi((c-\varepsilon)/\sqrt v),&v>0,\\
+ \mathbf1_{\{c>\varepsilon\}},&v=0.
+ \end{cases}
+ \label{v6-e-tail}
+\end{equation}
+In particular $q_\varepsilon(\varepsilon,0)=0$, not $1/2$.
+Write $Q_a=\sum_{z\in O_a}q_\varepsilon(c_z,v_z)$, with empty
+sum zero.
+
+\begin{theorem}[Posterior tails and selected budgets]
+\label{v6-e-risk}
+For any data-selected action and feasible witnesses,
+\[
+ \Prb\{R_a(\mu)>\varepsilon\mid\mathcal F\}
+ \le\min(1,Q_a).
+ \tag{E6.1}
+\]
+For any $\delta\in(0,1)$, $Q_a\le\delta$ is equivalent to
+existence of measurable $\alpha_z\ge0$ satisfying
+\[
+ \sum_z\alpha_z\le\delta,\qquad
+ q_\varepsilon(c_z,v_z)\le\alpha_z\quad(z\in O_a).
+ \tag{E6.2}
+\]
+Actions, mixtures, and allocations may all be selected using
+the same posterior. Under the exact conditional model at each
+integer time, stopping only when the selected $Q_a\le\delta$
+gives
+\[
+ \Prb\{R_{a_\tau}(\mu)>\varepsilon,\tau<\infty\}
+ \le\delta\Prb\{\tau<\infty\}.
+ \tag{E6.3}
+\]
+\end{theorem}
+\begin{proof}
+For each outsider,
+$\mu_z-\max_{y\in S_a}\mu_y\le g_z^\top\mu$.
+Regret above $\varepsilon$ therefore implies some event
+$g_z^\top\mu>\varepsilon$, whose conditional probability is
+\eqref{v6-e-tail}, including deterministic cases.
+Conditioning fixes the selected action and witnesses.
+The union bound proves (E6.1) without contrast independence.
+Summing (E6.2) proves necessity; taking
+$\alpha_z=q_\varepsilon(c_z,v_z)$ proves sufficiency.
+These allocations are measurable posterior functions.
+On the event $\{\tau=t\}$ the conditional error is at most
+$\delta$. Multiply by its measurable indicator, take
+expectations, and sum over finite stopping times to prove
+(E6.3).
+\end{proof}
+
+For $v_z>0$ and $0<\alpha_z<1/2$, the individual condition is
+$c_z+\Phi^{-1}(1-\alpha_z)\sqrt{v_z}\le\varepsilon$.
+A positive-variance Gaussian cannot receive zero budget;
+a deterministic safe contrast can.
+These conditional allocations are not uncharged selection
+among marginal frequentist confidence events.
+
+\begin{corollary}[Weak stopping dominance over equal budgets]
+\label{v6-e-dominance}
+Let $n=|O_a|>0$ and $b=\Phi^{-1}(1-\delta/n)$.
+If the V5 witnesses satisfy
+$c_z+b\sqrt{v_z}\le\varepsilon$ for every outsider, then
+$Q_a\le\delta$. Replacing individual witnesses only when
+their tails decrease cannot increase the sum.
+On common checkpoints, retaining the old witnesses therefore
+gives no later stopping than V5.
+\end{corollary}
+\begin{proof}
+For positive variance the V5 inequality implies a tail at
+most $\delta/n$; for zero variance it gives $c_z\le\varepsilon$
+and tail zero. Summing proves the claim. Termwise improvement
+preserves it. Every successful V5 checkpoint is consequently
+a successful checkpoint for the new test.
+\end{proof}
+
+This orders sufficient tests and stopping times, not realized
+correctness. Strict improvement needs no optimization:
+take a deterministic retained value zero, $\varepsilon=0$,
+and 100 independent unit-variance outsiders whose positive-tail
+probabilities are $0.02$ for one and $10^{-6}$ for each other.
+Set their means to $\Phi^{-1}(0.02)$ and $\Phi^{-1}(10^{-6})$.
+The sum $0.020099$ is below $0.05$, whereas equal budget
+$0.0005$ fails on the first outsider.
+
+\subsection{Positive-margin mixture optimization by a homogeneous QP}
+Fix outsider $z$ and pool $S=\{y_1,\ldots,y_k\}\subseteq S_a$.
+Define
+\[
+ a_i=\varepsilon-m_z+m_{y_i},\qquad
+ K_{ij}=\Sigma_{zz}-\Sigma_{zy_j}-\Sigma_{y_i z}
+                  +\Sigma_{y_i y_j}.
+ \tag{E6.4}
+\]
+The matrix $K\succeq0$ is a contrast covariance.
+For $p\in\Delta_k$, its margin is $a^\top p$ and variance
+$p^\top Kp$. At positive variance, minimizing the tail means
+maximizing $a^\top p/\sqrt{p^\top Kp}$.
+Only positive margins can produce tails below $1/2$.
+
+\begin{lemma}[A norm minimum over a polyhedral image is attained]
+\label{v6-e-polyhedron}
+For nonempty polyhedron $P\subseteq\R^k$ and linear map $L$,
+$\min_{y\in P}\|Ly\|^2$ attains its minimum.
+\end{lemma}
+\begin{proof}
+The image $LP$ is a polyhedron: append $w=Ly$ to the finitely
+many defining inequalities of $P$ and eliminate coordinates
+of $y$. Elimination pairs every lower bound on a coordinate
+with every upper bound and retains independent constraints.
+These finite inequalities are exact: if both types exist
+the maximum lower bound is at most the minimum upper bound;
+if one type is absent a sufficiently large or small value
+can be chosen. Repeating proves the image assertion.
+Thus $LP$ is closed. For $w_0\in LP$, its intersection with
+the ball of radius $\|w_0\|$ is nonempty and compact.
+The squared norm attains its minimum there, and points
+outside the ball cannot improve it. A preimage in $P$
+of that minimizing image point gives the required minimizer.
+\end{proof}
+
+\begin{theorem}[Complete certificate-relevant mixture classification]
+\label{v6-e-qp}
+For the fixed outsider and pool:
+\begin{enumerate}
+\item A zero-tail witness exists exactly when the linear system
+\[
+ p\ge0,\quad {\bf1}^\top p=1,\quad Kp=0,\quad a^\top p\ge0
+ \tag{E6.5}
+\]
+is feasible.
+\item If (E6.5) is infeasible and $\max_i a_i\le0$, every
+mixture has tail at least $1/2$, preventing a summed-tail
+certificate at $\delta<1/2$.
+\item If $\max_i a_i>0$, the convex QP
+\[
+ v_*=\min\{y^\top Ky:y\ge0,\ a^\top y=1\}
+ \tag{E6.6}
+\]
+is feasible and attains its minimum, including singular $K$.
+Any minimizer has $\mathbf1^\top y_*>0$ and gives
+$p_*=y_*/({\bf1}^\top y_*)\in\Delta_k$.
+If $v_*=0$, this weight has positive margin and zero tail.
+If (E6.5) is infeasible, then $v_*>0$ and the global minimum
+tail over $\Delta_k$ is
+\[
+ q_*=\Phi(-1/\sqrt{v_*}),
+ \tag{E6.7}
+\]
+attained by $p_*$.
+\end{enumerate}
+Thus feasibility of a summed-tail certificate below $1/2$
+over specified retained pools is characterized by independent
+linear feasibility problems and QPs, followed by summation.
+\end{theorem}
+\begin{proof}
+A finite positive-variance Gaussian tail is positive.
+At zero variance it vanishes exactly for nonnegative margin.
+For $K\succeq0$, $p^\top Kp=0$ is equivalent to $Kp=0$,
+proving the first assertion. If all margins are nonpositive,
+positive-variance tails are at least $1/2$; absent (E6.5),
+zero-variance mixtures have negative margin and tail one.
+
+If $a_i>0$, $y=e_i/a_i$ proves QP feasibility.
+Lemma~\ref{v6-e-polyhedron} with $L=K^{1/2}$ proves attainment.
+The equality $a^\top y_*=1$ implies $\mathbf1^\top y_*>0$.
+The maps $y=p/(a^\top p)$ and $p=y/({\bf1}^\top y)$ are
+inverse between positive-margin simplex weights and QP
+feasible points, and
+\[
+ y^\top Ky=\frac{p^\top Kp}{(a^\top p)^2}.
+ \tag{E6.8}
+\]
+A zero attained objective gives a deterministic positive-margin
+witness. Absent (E6.5), the objective is therefore positive.
+Equation (E6.8) gives the maximum standardized margin
+$1/\sqrt{v_*}$ and (E6.7). Every nonpositive-margin mixture
+has tail at least $1/2$, whereas (E6.7) is smaller.
+This proves global minimality. The individual minima are
+attained and each term depends only on its own mixture;
+choosing all minimizers attains their sum. A term bounded
+below by $1/2$ prevents any smaller total budget.
+\end{proof}
+
+The zero-margin deterministic branch is essential.
+For $K=\left(\begin{smallmatrix}1&-1\\-1&1\end{smallmatrix}\right)$
+and $a=(1,-1)$, the midpoint has zero margin and variance,
+hence zero strict tail. Yet every QP-feasible point has
+$y^\top Ky=(y_1-y_2)^2=1$.
+The QP alone would miss that better deterministic witness.
+
+For a nondegenerate mixture improvement, take $K=I_2$ and
+$a=(3/2,3/2)$. Vertices have standardized margin $3/2$,
+with tail about $0.06681$. The midpoint has standardized
+margin $3/\sqrt2$, with tail about $0.01695$.
+The QP optimizer $y=(1/3,1/3)$ has value $2/9$.
+For one outsider this changes failure to success at
+$\delta=0.05$.
+
+A target standardized margin $q\ge0$ also has the convex
+second-order-cone feasibility form
+\[
+ p\in\Delta_k,\qquad a^\top p\ge q\|K^{1/2}p\|.
+ \tag{E6.9}
+\]
+The right side is convex and the left side affine.
+Including deterministic-safe points, this is equivalent
+to a tail at most $\Phi(-q)$.
+No unrestricted quasiconcavity on negative margins is claimed.
+The QP avoids repeated bisection of this cone constraint.
+
+\subsection{A sensitivity envelope with explicit assumptions}
+The next result does not infer calibration from the campaign
+experiments. It states what additional conditional information
+would make a mean/variance sensitivity calculation valid.
+
+\begin{proposition}[Conditional Gaussian uncertainty envelope]
+\label{v6-e-envelope}
+Suppose the actual conditional law is Gaussian, but its mean
+$m_*$ and covariance $\Sigma_*$ may differ from the nominal
+ones. For every selected direction $g_z$, suppose justified
+measurable bounds give
+\[
+ g_z^\top m_*\le c_z+b_z,\qquad
+ 0\le g_z^\top\Sigma_*g_z\le w_z,\qquad b_z,w_z\ge0 .
+ \tag{E6.10}
+\]
+Put $d_z=\varepsilon-c_z-b_z$ and define
+\[
+ \bar q_z=
+ \begin{cases}
+ \mathbf1_{\{d_z<0\}},&w_z=0,\\
+ \Phi(-d_z/\sqrt{w_z}),&w_z>0,\ d_z\ge0,\\
+ 1,&w_z>0,\ d_z<0.
+ \end{cases}
+ \tag{E6.11}
+\]
+Then the actual conditional regret error probability is at most
+$\min(1,\sum_z\bar q_z)$. The selected-stopping guarantee
+holds if these bounds are justified at every stopping history
+and their sum is at most $\delta$.
+\end{proposition}
+\begin{proof}
+If $w_z=0$, the actual contrast is deterministic and at most
+$c_z+b_z$. This proves the first branch.
+If $d_z\ge0$ and actual variance $s_*^2>0$, then
+\[
+ \Prb\{g_z^\top\mu>\varepsilon\mid\mathcal F\}
+ =\Phi\!\left(-\frac{\varepsilon-g_z^\top m_*}{s_*}\right)
+ \le\Phi(-d_z/s_*)\le\Phi(-d_z/\sqrt{w_z}).
+\]
+At actual variance zero the tail is zero in this branch.
+For $d_z<0$ the bound one is always valid.
+Union bounding and the measurable stopping argument from
+Theorem~\ref{v6-e-risk} finish the proof.
+\end{proof}
+
+Variance inflation alone is not a conservative Gaussian
+tail correction at a negative threshold. For margin $-1$,
+standard deviation $0.1$ gives tail $\Phi(10)$, essentially
+one; inflating that deviation to one gives only
+$\Phi(1)\simeq0.84134$. Without a positive lower variance
+bound, the third branch of (E6.11) is sharp because a
+deterministic contrast above threshold is allowed.
+This envelope is not a guarantee for arbitrary non-Gaussian
+assays and does not validate estimated sensitivity constants.
+None of (E6.10) has been established for the measured-assay
+campaigns in this iteration.
+
+\subsection{Implementation and paired replay protocol}
+The eight V5 tapes, templates, seeds, priors, noise regimes,
+24-terminal retained pools, $\varepsilon=0.015$, $\delta=0.05$,
+and all 113 existing checkpoints are fixed.
+No new queries, observations, seeds, or campaign subsets
+were selected. Online Gaussian updates replay the saved tape;
+reconstructed V5 bounds agree to $10^{-10}$ and the V5
+stopping times are reproduced exactly.
+The source remains
+\href{https://github.com/AI-MathPhys/dag-cert/commit/c9b11c0674b467cdda32a23ef57d558551675095}{\texttt{c9b11c0}}.
+
+Three stopping rules are compared.
+\begin{enumerate}
+\item \emph{Equal}: V5 Refit with its common normal quantile.
+\item \emph{Tail}: compute the summed tails of exactly those
+same V5 witnesses.
+\item \emph{Margin}: retain those witnesses, compare all pool
+vertices by their individual tail, and refine leading risky
+outsiders by the homogeneous QP.
+\end{enumerate}
+Margin permits at most 16 QP requests per candidate action
+and 200 active-set iterations per request. Its finite solver
+works with the nonnegative equality-constrained QP, solving
+restricted linear systems, moving toward the restricted
+minimizer until a weight reaches zero, and adding coordinates
+with negative reduced gradient. A request with no positive
+pool margin can be rejected immediately.
+An action may also be abandoned when a processed outsider
+still has individual tail above $\delta$. This is a
+conservative failure shortcut, not a certified impossibility
+claim based on numerical optimality.
+
+The stored protein posteriors have strictly positive contrast
+variances because of the positive prior nugget. Thus their
+QP branch has no deterministic-safe singular cases.
+The mathematical singular classification is checked separately;
+the experimental active-set routine is not claimed to implement
+a reliable general singular-feasibility oracle.
+Every numerical candidate is made nonnegative and normalized,
+and its tail is recomputed from its actual contrast.
+It replaces an old witness only if the recomputed tail falls.
+All excluded terminals keep feasible witnesses, even after
+an optimization shortcut. No global floating-point optimum
+or outward-rounded probability enclosure is claimed.
+
+This implementation deliberately keeps the V5 witness-building
+pass as a charged prerequisite. A later implementation could
+construct summed-tail witnesses directly, but its unmeasured
+speed is not credited here. Likewise, the replay does not
+rerun acquisition: the stopping comparisons concern the
+same stored observations, not a new acquisition policy.
+
+\subsection{Outcomes, including the genuine erroneous return}
+The first successful existing checkpoint is shown below.
+A dagger marks a returned action whose actual stored truth
+has regret greater than $\varepsilon$.
+\begin{center}
+\small
+\begin{tabular}{llrrrr}
+Campaign&regime&seed&Equal&Tail&Margin\\ \hline
+GB1&matched GP&5101&$>16384$&$6144^\dagger$&$3072^\dagger$\\
+GB1&matched GP&5102&2048&768&768\\
+GB1&measured assay&5101&6144&2048&2048\\
+GB1&measured assay&5102&6144&2048&2048\\
+TrpB&matched GP&5101&128&128&128\\
+TrpB&matched GP&5102&1024&256&256\\
+TrpB&measured assay&5101&768&512&512\\
+TrpB&measured assay&5102&512&256&256
+\end{tabular}
+\end{center}
+All seven previously successful runs still return a
+zero-regret action. Tail is earlier on six of them and
+unchanged on one. Margin gives no additional successful
+checkpoint gain in those seven cases.
+
+Within the four matched-GP runs, Equal has three correct
+returns and one censored run; each new rule has three correct
+returns and one erroneous return. Within the four
+working-model measured-assay runs, all methods return four
+correct actions. These regimes are not pooled for calibration.
+The two dagger entries are the same erroneous action on one
+shared realization, not two independent failures.
+The aggregate result therefore is seven correct returns plus
+one error, rather than an unqualified eight-run improvement.
+
+\paragraph{Independent investigation of the erroneous return.}
+For GB1 matched seed 5101, both new methods choose action 16.
+The best retained sequence is \texttt{VDGG}; the global best
+sequence under this drawn GP landscape is \texttt{GWYV}.
+Full-support maximization and independent dynamic evaluation
+of the original DAG both give
+\[
+ R_{16}(\mu)=0.030063015300043294>0.015.
+\]
+These are drawn GP means, not measured biological fitnesses.
+Regenerating the Gaussian prior vector with the saved seed,
+then regenerating all $16\,384$ Gaussian responses, gives
+exactly the stored truth and responses with zero discrepancy.
+The posterior is recomputed independently by batch Gaussian
+conditioning. Thus no truth/support mapping or likelihood
+generation error was found.
+
+At each dagger snapshot, 131,072 new independent conditional
+posterior draws were used for a focused diagnostic:
+\begin{center}
+\small
+\begin{tabular}{lrrrr}
+Rule&time&analytic sum&action-error rate&95\% interval\\ \hline
+Tail&6144&0.024336&0.020554&$[0.019792,0.021336]$\\
+Margin&3072&0.049798&0.020462&$[0.019702,0.021243]$
+\end{tabular}
+\end{center}
+The intervals are two-sided Clopper--Pearson intervals for
+these separate conditional Monte Carlo experiments.
+The corresponding probabilities of at least one selected
+witness inequality failing were estimated as $0.023323$
+and $0.044914$, with intervals
+$[0.022513,0.024155]$ and $[0.043799,0.046050]$.
+Both lie below their respective analytic sum bounds in
+these diagnostics.
+The actual action-error probability can be smaller because
+a mixture-witness failure need not mean that every retained
+terminal loses.
+
+These conditional results are consistent with the proved
+risk bound, but they do not erase the realized wrong action.
+Neither one observed failure nor seven correct outcomes
+measures frequentist or prior-predictive calibration
+adequately. The practical finding is a reduction of
+conservatism with an observed error, not preserved
+samplewise accuracy.
+
+\subsection{Charged costs and independent mathematical checks}
+Across the fixed checkpoints, the additional Tail evaluation
+took $0.3625$ seconds. Margin processing took $3.0764$ seconds,
+including comparison of all vertices and QP work.
+Both additionally require the shared Full-seed and V5-refit
+passes, measured as $2.1059$ and $1.7734$ seconds.
+Thus complete certificate-pass totals are approximately
+$3.8793$ seconds for Equal, $4.2418$ for Tail, and
+$6.9557$ for Margin over all stored checkpoints.
+The $29.37$ seconds of posterior replay and approximately
+$49.22$ seconds of total script time are reported separately.
+Acquisition is not included: the queries were already saved.
+Timings depend on hardware and concurrent load.
+
+There were 484 QP requests, 2287 restricted linear-system
+solves, and a largest active set of 19.
+The sum of cubed system orders was 1,040,354, an explicit
+dense-linear-algebra work proxy, not a FLOP measurement.
+The solver reported convergence on 461 requests; other
+requests were conservatively handled without claiming
+optimality. No least-squares fallback was used.
+The largest reported scaled KKT residual was
+$9.10\times10^{-13}$, a diagnostic rather than a certified
+global-optimality bound.
+
+With pool size $k$, each active-set dense solve costs
+$O(k^3)$ in the worst case, and its full gradient computation
+costs $O(k^2)$. Let $N=|O_a|$, let $R$ be the number of
+QP requests for an action, let $L$ be their total iteration
+count, and let $s_\ell$ be the active order at iteration
+$\ell$. Matrix assembly costs $O(Rk^2)$; the iteration
+charge is $O(Lk^2+\sum_{\ell=1}^L s_\ell^3)$.
+The actual implementation evaluates all $N$ witnesses
+twice initially and again after each accepted QP update.
+With $A$ accepted updates this costs $O((A+2)Nk^2)$,
+including the corresponding $O((A+2)N)$ scalar tail
+evaluations. The vertex scan costs $O(Nk)$.
+A conservative total for the added margin procedure is
+\[
+ O\!\left(Nk+Rk^2+Lk^2+
+      \sum_{\ell=1}^L s_\ell^3+(A+2)Nk^2\right).
+\]
+Thus neither full gradients nor repeated complete-witness
+reevaluations are hidden behind the restricted-solve proxy.
+The statistical stopping
+rule avoids an equal charge to hundreds of negligible tails;
+it does not remove dense GP storage or query dependence.
+The V5 posterior cost remains
+$O(TM^2+\lfloor T/512\rfloor M^3)$ plus initialization,
+including its documented $10^{-13}$ batch-factorization jitter.
+
+The independent executable checks establish the following
+numerical facts.
+\begin{itemize}
+\item Seventy-two positive-definite QPs in dimensions
+$2,3,5,8,16,24$, including mixed-sign margins, were compared
+with an independently formulated CVXPY/Clarabel QP.
+The largest relative objective discrepancy was
+$6.23\times10^{-12}$. A separate 100,001-point scalar
+simplex grid checked a mixed-sign two-weight problem.
+\item Strict deterministic tails, the zero-margin null
+witness that defeats the QP-only shortcut, and a singular
+positive-margin QP were checked independently.
+The conditional Gaussian envelope passed 945 scalar cases,
+including the negative-margin variance-inflation obstruction.
+\item All 113 checkpoint dominance checks passed, and saved
+V5 bounds and stopping times were reproduced.
+All 23 successful method/snapshot pairs have complete
+outside lists, nonnegative normalized weights, and
+independently recomputed posterior risks at most $0.05$.
+Maximum online/batch discrepancies in means, covariances,
+and marginal risks are respectively
+$5.74\times10^{-12}$, $8.50\times10^{-14}$, and
+$7.34\times10^{-12}$.
+\item Sixteen new-rule stopping snapshots received 4096
+independent posterior draws each. These are diagnostics,
+not part of the stopping rules.
+The separate large audit of the actual erroneous return
+is reported above rather than hidden among average results.
+\end{itemize}
+A successful checker status means these implementation and
+algebraic checks passed; it does not mean every returned
+action was correct. Probabilities and optimization use
+double precision without interval arithmetic.
+
+\paragraph{What this iteration supports.}
+The summed-tail rule is a cheap, valid conditional-posterior
+replacement for equal allocation, with a proved weak
+stopping dominance and substantial earlier stopping on
+these fixed streams. The QP gives an exact mathematical
+description of the best certificate-relevant mixture on a
+fixed pool, but its extra observed stopping benefit here
+is confined to the erroneous run and comes with more
+computation. Broader matched-model error studies, explicit
+model validation for measured assays, and an acquisition
+policy optimized for this risk objective remain separate
+tasks. No recommendation to weaken risk thresholds or
+claim empirical calibration follows from eight tapes.
+
+\paragraph{Artifacts.}
+The main files are \path{program_E_replay_V6.py},
+\path{program_E_replay_results_V6.json},
+\path{program_E_checks_V6.py}, and
+\path{program_E_checks_V6.json}.
+The focused error audit is
+\path{program_E_error_audit_V6.py} with its JSON and log.
+Per-run results and complete stopping-witness snapshots use
+the \path{program_E_result_*_V6.json} and
+\path{program_E_stop_*_V6.npz} patterns.
+Their source V5 tapes and input manifests are hashed and
+left unchanged. This fragment is appended to cumulative V5
+using \path{append_iteration.py}; V1--V5 remain unchanged.
+\path{program_E_version_integrity_V6.json} records the exact
+append check and prior-version hashes.
+
+
+% Appended iteration V7; all prior text preserved.
+\clearpage
+\section{V7: a frozen repeated-campaign audit with censoring}
+\label{v7-e-scope}
+\paragraph{Purpose and frozen design.}
+V6 found a genuine erroneous root return under the matched
+Gaussian model. It remains in V6, including its independent
+regeneration and conditional posterior audit. This iteration
+studies the simple summed-tail rule on a larger, fresh,
+prospectively fixed simulation family and proves the
+finite-run interpretation of error intervals with censoring.
+
+Before any new campaign ran, \path{program_E_protocol_V7.json}
+fixed 128 campaigns: 64 complete GB1 \texttt{VDGV} graphs and
+64 complete TrpB \texttt{VFVS} graphs, containing 539 and
+670 terminals respectively. Each campaign draws a new GP
+terminal vector and Gaussian observation noise from a separate
+indexed random-number stream. The master seed is
+$2026112807$; dataset and replicate indices are additional
+entropy coordinates. Old seeds are outside this new audit.
+Within each dataset, policy, prior, likelihood, tolerance,
+checkpoints, and cap are identical.
+
+Frozen parameters are $\delta=0.05$, $\varepsilon=0.015$,
+cap 8192, and checkpoints
+\[
+ 0,32,64,128,256,512,768,1024,1536,2048,3072,4096,6144,8192.
+\]
+The rules are V5's equal-budget local-refit rule
+(\emph{Equal}) and the V6 sum of Gaussian tails for exactly
+the same witnesses (\emph{Tail}). Queries follow the fixed
+full-radius GP-OS policy from V5.
+Both rules inspect a common tape in each campaign.
+The tape continues until both return or the cap is reached.
+All 128 campaigns are completed regardless of intermediate
+errors or censoring, with no outcome-based cap expansion.
+
+The experiment remains frozen on local source
+\href{https://github.com/AI-MathPhys/dag-cert/commit/c9b11c0674b467cdda32a23ef57d558551675095}
+{\texttt{c9b11c0}}. During execution remote main advanced to
+\href{https://github.com/AI-MathPhys/dag-cert/commit/0876cd3e85c6eb66540995bb418010f5271b8fc9}
+{\texttt{0876cd3}}, adding the next theory and experiment stage.
+The saved \path{remote_comparison_V7.json} records that
+benchmark data and posterior/certificate interfaces used here
+were unchanged. That remote work is reviewed separately;
+it does not change this frozen policy or establish novelty
+for these notes.
+
+\subsection{The posterior theorem with a finite cap}
+Fix a dataset and algorithm, including optimization budgets
+and tie conventions. The ideal model draws
+$\mu\sim N(m_0,K)$ and observes $Y_t=\mu_{I_t}+\eta_t$,
+with predictable $I_t$ and independent
+$\eta_t\sim N(0,\sigma^2)$. Prior and noise parameters are
+known and fixed. Gaussian conditioning gives the exact
+posterior at every history, as proved in V5.
+
+At a checked time action $a$ has retained set $S_a$ and
+excluded set $O_a$. Every outsider has a feasible retained
+mixture and contrast $g_z=e_z-\sum_{y\in S_a}p_{zy}e_y$.
+All choices are measurable from the history. Define
+$c_{t,z}=g_z^\top m_t$ and $v_{t,z}=g_z^\top\Sigma_tg_z$.
+Tail returns only if the selected action's sum of strict
+tails \eqref{v6-e-tail} is at most $\delta$.
+Equal returns only if every witness bound using quantile
+$\Phi^{-1}(1-\delta/|O_a|)$ is at most $\varepsilon$.
+An action retaining all terminals is trivially safe.
+
+\begin{theorem}[Capped return and error contract]
+\label{v7-e-capped}
+Let $\tau$ be the first successful checked time and $T$ a
+fixed cap. Define
+\[
+ R=\mathbf1_{\{\tau\le T\}},\qquad
+ E=\mathbf1_{\{\tau\le T,\ R_{a_\tau}(\mu)>\varepsilon\}},
+ \quad R_a(\mu)=\max_j\mu_j-\max_{y\in S_a}\mu_y.
+ \tag{E7.1}
+\]
+For either rule under the exact model,
+\[
+ \Prb(E=1)\le\delta\Prb(R=1).
+ \tag{E7.2}
+\]
+If $\rho=\Prb(R=1)>0$, then
+$p=\Prb(E=1\mid R=1)\le\delta$.
+No positive lower bound on $\rho$ is asserted.
+\end{theorem}
+\begin{proof}
+Regret above $\varepsilon$ implies some selected contrast
+exceeds $\varepsilon$, since a retained mixture is at most
+the maximum retained value. Its conditional probability is
+the Gaussian strict tail, with zero-variance value
+$\mathbf1_{\{c_{t,z}>\varepsilon\}}$.
+Conditioning fixes the chosen action and all mixtures.
+The union bound gives conditional error at most $\delta$
+whenever Tail returns. Equal's bounds imply each
+positive-variance tail is at most $\delta/|O_a|$ and each
+deterministic tail is zero, giving the same conclusion.
+For each checked $t\le T$, multiply by the history-measurable
+indicator of $\{\tau=t\}$ and take expectations.
+Summing these disjoint events gives (E7.2); division by
+$\rho>0$ gives its conditional form.
+\end{proof}
+
+Censoring is a third outcome, not a successful decision.
+Errors divided by all campaigns estimate $\rho p$;
+errors divided by returned actions concern $p$, the
+direct error probability among returns.
+No action is imputed to a censored run.
+
+\begin{proposition}[Paired stopping order and capped work]
+\label{v7-e-work}
+With common witnesses and checkpoints,
+$\tau_{\rm Tail}\le\tau_{\rm Equal}$ pathwise, allowing
+$\infty$. Consequently
+\[
+ R_{\rm Tail}\ge R_{\rm Equal},\qquad
+ C_{\rm Tail}\le C_{\rm Equal},\qquad C=\min(\tau,T).
+ \tag{E7.3}
+\]
+For nonnegative integer $\tau$,
+\[
+ \E C=\sum_{t=0}^{T-1}\Prb(\tau>t).
+ \tag{E7.4}
+\]
+There is no corresponding ordering of realized errors
+or conditional error probabilities.
+\end{proposition}
+\begin{proof}
+Every successful Equal checkpoint also has a witness family
+with tail sum at most $\delta$, so Tail returns by then.
+This proves the stopping order and its consequences.
+Pointwise,
+$\min(\tau,T)=\sum_{t=0}^{T-1}\mathbf1_{\{\tau>t\}}$,
+including $\tau=\infty$; taking expectations gives (E7.4).
+These statements concern success tests, not correctness.
+V6 supplies a realized erroneous earlier return where
+Equal remains censored.
+\end{proof}
+
+Performance is therefore reported using capped counts over
+all campaigns, together with separate returns and errors.
+Their means estimate $\E\min(\tau,T)$, not the uncensored
+expected stopping time, which could be infinite.
+
+\subsection{Exact finite-run interpretation within one stratum}
+The sampling statements assume independent, identically
+distributed campaigns for a fixed algorithm and dataset.
+Reproducible indexed pseudorandom streams implement this
+usual independent-Gaussian simulation model.
+Different methods on one tape need not be independent.
+
+\begin{theorem}[Conditional binomial law despite censoring]
+\label{v7-e-binomial}
+For $M$ iid campaigns with return probability $\rho>0$ and
+conditional error probability $p$, let
+$N=\sum_iR_i$ and $K=\sum_iE_i$. Then
+\[
+ N\sim{\rm Bin}(M,\rho),\qquad
+ K\mid\{N=n\}\sim{\rm Bin}(n,p)
+ \tag{E7.5}
+\]
+whenever $\Prb(N=n)>0$.
+\end{theorem}
+\begin{proof}
+Each campaign is an erroneous return, correct return, or
+censor, with probabilities $\rho p$, $\rho(1-p)$, and
+$1-\rho$. Independence gives
+\[
+ \begin{split}
+ \Prb(K=k,N=n)
+ &=\binom Mn\binom nk(\rho p)^k
+ [\rho(1-p)]^{n-k}(1-\rho)^{M-n}\\
+ &=\binom Mn\rho^n(1-\rho)^{M-n}
+   \binom nkp^k(1-p)^{n-k}.
+ \end{split}
+\]
+Sum over $k$ for the law of $N$, then divide by its
+positive probability for the conditional law.
+Endpoints follow by direct deterministic categories.
+\end{proof}
+
+\begin{theorem}[Exact coverage and simultaneous reporting]
+\label{v7-e-cp}
+For $0<\alpha<1$ and $n>0$, define
+\[
+ \begin{split}
+ L(k,n)&=
+ \begin{cases}
+ 0,&k=0,\\
+ {\rm Beta}^{-1}(\alpha/2;k,n-k+1),&k>0,
+ \end{cases}\\
+ U(k,n)&=
+ \begin{cases}
+ 1,&k=n,\\
+ {\rm Beta}^{-1}(1-\alpha/2;k+1,n-k),&k<n.
+ \end{cases}
+ \end{split}
+ \tag{E7.6}
+\]
+For $n=0$ use $[0,1]$.
+This interval covers $p$ with probability at least
+$1-\alpha$ conditional on each returned count $N=n$,
+and also unconditionally.
+For $H$ predeclared dataset/method strata, using
+$\alpha/H$ in each interval gives simultaneous
+unconditional coverage at least $1-\alpha$, regardless
+of dependence between methods.
+\end{theorem}
+\begin{proof}
+For fixed $n$, binomial tail identities give
+$\Prb_p(K\ge k)=I_p(k,n-k+1)$ for $k>0$ and
+$\Prb_p(K\le k)=1-I_p(k+1,n-k)$ for $k<n$,
+where $I_p$ is the regularized beta integral.
+Differentiate the finite binomial sums: their derivatives
+telescope to beta densities, and their endpoint values
+agree, proving these identities.
+Thus $p<L(K,n)$ means the binomial upper tail at the
+realized count is below $\alpha/2$.
+The event is an upper set of counts whose probability is
+at most $\alpha/2$. Likewise $p>U(K,n)$ is a lower-tail
+rejection of probability at most $\alpha/2$.
+Union bounding proves fixed-$n$ coverage; $n=0$ is trivial.
+Theorem~\ref{v7-e-binomial} gives conditional coverage,
+and averaging over $N$ gives unconditional coverage.
+Apply this result at level $\alpha/H$ to each stratum
+and union bound the $H$ failures.
+\end{proof}
+
+Each interval's conditional interpretation uses its own
+returned count. Simultaneous coverage is unconditional:
+conditioning on the entire vector of paired methods'
+returned counts is not asserted to preserve binomial laws.
+Simultaneous coverage permits reporting or selecting among
+these predeclared variants after examining outcomes.
+A variant designed after seeing the audit is outside this
+family and requires a new validation argument or new data.
+
+Here $H=4$: GB1/TrpB crossed with Equal/Tail.
+Both pointwise two-sided $95\%$ intervals and the four-interval
+simultaneous $95\%$ family are reported.
+Even 64 correct returns give pointwise upper endpoint
+$1-0.025^{1/64}>0.05$; censoring raises it further.
+The audit can reveal substantial implementation or
+calibration problems, but cannot tightly verify a $5\%$
+ceiling merely from observing no errors.
+
+\subsection{Pooled testing without a common-parameter interval}
+\begin{proposition}[Heterogeneous campaigns and binomial domination]
+\label{v7-e-pooling}
+Fix one method and independent campaigns, allowing different
+return probabilities and conditional error probabilities
+$p_i\le\delta$. Conditional on all return indicators,
+let $n$ be the returned count and $K$ the errors. Then
+\[
+ \Prb(K\ge k\mid R_1,\ldots,R_M)
+ \le\Prb\{{\rm Bin}(n,\delta)\ge k\}
+ \tag{E7.7}
+\]
+for every integer $k$.
+The right-tail binomial probability at the observed $(K,n)$
+is a conservative one-sided $p$-value for excessive errors
+under this composite null, not a common-$p$ confidence interval.
+\end{proposition}
+\begin{proof}
+Independence across campaigns survives conditioning on their
+individual return indicators. Returned errors are independent
+Bernoulli variables with probabilities $p_i$.
+Use independent uniforms $U_i$ to represent their indicators
+by $\mathbf1_{\{U_i\le p_i\}}$ and compare them with
+$\mathbf1_{\{U_i\le\delta\}}$. The first sum is at most
+the second pointwise, while the second is
+$\mathrm{Bin}(n,\delta)$ in distribution. This proves (E7.7).
+For any level $\alpha$, an upper-tail binomial $p$-value
+at most $\alpha$ defines an upper set of counts with
+binomial probability at most $\alpha$. Domination gives
+the same probability bound under the composite null.
+At $n=0$ use $p$-value one.
+\end{proof}
+
+With fixed numbers of GB1 and TrpB campaigns, their
+conditional error parameters need not be equal.
+Pooling generally gives a Poisson-binomial distribution:
+probabilities $0$ and $0.05$ give zero probability of two
+errors, whereas $\mathrm{Bin}(2,0.025)$ gives positive
+probability. The proposition permits a pooled null test
+separately for each method, but not an exact common-parameter
+Clopper--Pearson interval.
+Methods on a shared tape are dependent and are not pooled
+as independent trials. For the two predeclared pooled tests,
+multiply each $p$-value by two and truncate at one for
+Bonferroni family control. A large $p$-value means no detected
+excess error, not proof of calibration.
+
+\subsection{Completed audit: returns, errors, censoring, and precision}
+All 128 frozen campaigns finished. The kernel has prior scale
+$0.22$, lengthscale $3$, and nugget $0.02$; prior means are
+$0.28$ for GB1 and $0.30$ for TrpB, with Gaussian observation
+standard deviations $0.16$ and $0.08/\sqrt3$ respectively.
+These are fresh prior-drawn landscapes, rather than the
+fixed measured fitness values. Historical V5/V6 outcomes
+are retained in their versions and excluded from these
+prospectively fixed counts.
+
+\begin{center}
+\small
+\begin{tabular}{llrrrr}
+Dataset&rule&campaigns&returns&errors&censored\\ \hline
+GB1&Equal&64&38&0&26\\
+GB1&Tail&64&57&1&7\\
+TrpB&Equal&64&64&0&0\\
+TrpB&Tail&64&64&0&0
+\end{tabular}
+\end{center}
+The 19 additional GB1 returns comprise 18 correct actions
+and one erroneous action. Both rules return on the same
+38 GB1 campaigns where Equal returns; Tail is earlier on
+37 of those 38. Both return on all 64 TrpB campaigns;
+Tail is earlier on 57 of them.
+Thus the fresh audit improves correct completion as well
+as stopping speed, while preserving the observed error
+in the report.
+
+The following intervals concern error probability conditional
+on returning, with the returned count as denominator.
+The simultaneous column uses $\alpha/4=0.0125$ per interval.
+\begin{center}
+\small
+\begin{tabular}{llrrl}
+Dataset&rule&errors/returns&pointwise 95\% interval&
+simultaneous-family interval\\ \hline
+GB1&Equal&$0/38$&$[0,0.09252]$&$[0,0.12503]$\\
+GB1&Tail&$1/57$&$[0.00044,0.09392]$&$[0.00010,0.11930]$\\
+TrpB&Equal&$0/64$&$[0,0.05601]$&$[0,0.07624]$\\
+TrpB&Tail&$0/64$&$[0,0.05601]$&$[0,0.07624]$
+\end{tabular}
+\end{center}
+GB1 Tail's conditional error estimate is $1/57\simeq1.754\%$.
+The table rounds computed endpoints outward; full numerical
+quantiles are retained in the JSON summary.
+The intervals are too wide to verify a $5\%$ ceiling
+empirically. They are consistent with that ceiling and
+also with appreciably higher values.
+The model theorem supplies the guarantee under its
+assumptions; this finite audit is an implementation and
+empirical behavior check.
+
+For the valid heterogeneous pooled upper-tail null tests,
+Equal has zero errors in 102 returns and $p$-value one.
+Tail has one error in 121 returns and $p$-value $0.997984$.
+Both two-test Bonferroni-adjusted values are one.
+These tests detect no excess errors; they are not
+calibration confirmations or pooled common-parameter
+confidence intervals.
+
+\paragraph{The sole erroneous fresh return.}
+Campaign \texttt{gb1\_038}, entropy coordinates
+$(2026112807,0,38)$, returns action 16 under Tail at
+$t=4096$. Its actual regret is
+\[
+ 0.015515995789751047>0.015.
+\]
+Equal remains censored at 8192 on that tape.
+The independently recomputed posterior sum of tails is
+$0.037650966304$, below the nominal budget $0.05$.
+Its equal-budget witness bound is $0.070286066327$,
+well above the tolerance.
+Independent graph recursion and full-support maximization
+agree on the true regret. The entire prior vector and all
+8192 observations regenerate exactly from the frozen stream.
+This is a genuine wrong return, not a tolerance-level
+posterior or indexing discrepancy. No post hoc change to
+the method, seed family, threshold, or cap was made.
+It is distinct from the earlier erroneous V6 seed 5101.
+
+\subsection{Capped observation savings and charged runtime}
+The paired observation costs include every campaign,
+charging a non-returning method its full 8192 budget.
+\begin{center}
+\small
+\begin{tabular}{llrrr}
+Dataset&rule&mean capped observations&median capped observations&
+mean charged seconds\\ \hline
+GB1&Equal&5744&6144&4.373\\
+GB1&Tail&2920&1536&2.363\\
+TrpB&Equal&1552&1024&1.691\\
+TrpB&Tail&660&512&0.870
+\end{tabular}
+\end{center}
+The mean capped observation reduction is approximately
+$49.2\%$ for GB1 and $57.5\%$ for TrpB.
+These are finite-budget shared-policy comparisons,
+not uncensored sample-complexity estimates.
+The charged times sum acquisition, posterior updating,
+and each method's required certificate passes up to its
+own return or cap. Tail includes both the Full-seed and
+local-refit passes needed to obtain the shared witnesses,
+plus the scalar tail evaluation.
+Initialization, simulation generation, file output, and
+independent audit are excluded from these per-method
+times and reported in total wall times instead.
+
+The common tapes contain 466,944 observations.
+Summed campaign wall time is 408.1 seconds, using one
+requested BLAS thread.
+The measured components across those tapes are
+180.58 seconds for acquisition, 155.66 for posterior
+updates, 28.12 for Full-seed certification, 23.73 for
+local refitting, and 2.39 for the additional tail sums.
+There are 6636 Full-seed and 6514 local-refit challenger
+solver calls. Thus tail evaluation adds about $4.6\%$
+to the shared certificate-pass time, without extra
+mixture optimization. Hardware and concurrent load
+affect these observed times.
+
+For computational accounting, let $D$ be the number of
+terminals, $k\le24$ the retained pool size, and $n_a$ the
+number of excluded terminals for a checked action.
+The two rules share the $O(n_a k^2)$ feasible-witness
+evaluation and finite-iteration challenger solves.
+Once their contrast centers and variances are available,
+Tail adds $O(n_a)$ scalar Gaussian-tail evaluations and
+a sum. It does not repeat QP optimization from V6.
+Ordinary posterior updates cost $O(D^2)$; recomputation
+every 512 observations has worst-case cost $O(D^3)$.
+For a tape of length $T$ the posterior charge is therefore
+\[
+ O\!\left(TD^2+\lfloor T/512\rfloor D^3\right),
+\]
+plus initialization. Generating each simulated prior vector
+uses a dense prior Cholesky factorization, included in
+campaign wall time. The posterior implementation's
+$10^{-13}$ batch-system jitter and double-precision
+arithmetic retain the numerical caveat from V5/V6.
+
+\subsection{Streaming provenance and independent verification}
+The runner keeps one live campaign posterior in memory
+and discards it after writing that campaign.
+Kernels, terminal sequences, supports, and model parameters
+are stored once per dataset.
+Each campaign stores its true vector and full arm/reward
+tape, sufficient to regenerate its posterior.
+Each returned action stores every witness in sparse
+row format, including all positive mixture weights and
+the complete outside-terminal list.
+No per-campaign covariance snapshots are stored.
+The 128 tapes occupy about 5.03 MB, the 223 sparse
+stopping-witness files about 2.67 MB, and the two shared
+kernels about 2.55 MB. Metadata and logs are additional.
+This is a reproducible streaming audit, not a collection
+of redundant dense posterior matrices.
+
+The independent audit completed in 39.1 seconds and
+reported \texttt{PASS} for the following checks.
+\begin{itemize}
+\item The frozen protocol, helper-code hashes, all 128
+distinct entropy coordinates, and every stored tape
+hash are verified. All 128 prior vectors and all
+466,944 Gaussian responses regenerate exactly.
+\item First passing checkpoints, caps, censors, and
+paired stopping order are checked against the complete
+checkpoint logs.
+This checks first-success consistency with the saved scores;
+it does not independently reoptimize every failed checkpoint.
+All 223 returned-action witness families are reconstructed
+from sparse storage, with nonnegative normalized weights,
+correct retained membership, and exactly one witness
+for every excluded terminal.
+\item Every stopping posterior is independently recomputed
+by batch Gaussian conditioning from the tape.
+Dense contrast evaluation then reconstructs all tail
+probabilities and equal-budget bounds.
+Maximum discrepancies are $6.30\times10^{-11}$ for
+individual risks and $6.89\times10^{-11}$ for bounds.
+Every reported successful test still passes under this
+recomputation, to the stated floating-point tolerances.
+\item True regret is independently checked by full
+terminal-support maximization and by dynamic evaluation
+of the original graph. Every erroneous and censored
+outcome remains in the results.
+\item The Clopper--Pearson formula is checked over all
+counts for $n=1,\ldots,64$ and a 1001-point parameter
+grid. Minimum computed coverage is $0.9503909$.
+Exact finite multinomial enumeration checks the
+conditional-binomial identity, with maximum discrepancy
+$1.34\times10^{-15}$.
+Independent Poisson-binomial convolution checks the
+heterogeneous domination inequality, with maximum
+floating excess $6.67\times10^{-16}$.
+\end{itemize}
+These calculations supplement the proofs; they do not
+turn floating-point probabilities into interval-certified
+arithmetic or prove a pseudorandom generator ideal.
+A passing checker means the numerical and finite-audit
+contracts were checked, not that all decisions were correct.
+
+\paragraph{Conclusion and next mathematical target.}
+The frozen larger audit supports a practical advantage
+for simple summed tails: more correct GB1 completions and
+lower capped observation use on both full campaign graphs,
+with small additional computation. It also records a
+new erroneous return and substantial uncertainty in
+conditional error rates. The exact-model theorem and
+these empirical limitations are both necessary parts of
+the result.
+A measured-landscape guarantee still requires justified
+model calibration or a different frequentist construction.
+This audit does not supply either by increasing the number
+of Gaussian simulations.
+
+\paragraph{Artifacts and version protocol.}
+\begin{sloppypar}
+The frozen design is \path{program_E_protocol_V7.json};
+the runner is \path{program_E_campaigns_V7.py}.
+Aggregate campaign data are in
+\path{program_E_campaign_results_V7.json}.
+The independent checker and its outputs are
+\path{program_E_audit_V7.py},
+\path{program_E_checks_V7.json}, and
+\path{program_E_summary_V7.json}.
+Per-campaign metadata, tapes, and sparse witnesses use
+the \path{program_E_campaign_*_V7.json},
+\path{program_E_tape_*_V7.npz}, and
+\path{program_E_witness_*_V7.npz} patterns.
+Shared input and kernel files have one instance per dataset.
+All artifacts remain in the requested \path{temp_latex_notes}
+directory. This fragment is appended to V6; V1--V6 are
+preserved byte-for-byte. The V7 integrity record verifies
+that exact append relation and records all prior hashes.
+\end{sloppypar}
+
+\end{document}

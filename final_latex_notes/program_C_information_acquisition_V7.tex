@@ -1,0 +1,3386 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\DeclareMathOperator{\conv}{conv}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\calH}{\mathcal H}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\title{Program C: Information-directed acquisition\\
+Version V1: a certified allocation game and its statistical boundary}
+\author{Research notes for the \texttt{dag-cert} theory expansion}
+\date{28 November 2026}
+\begin{document}
+\maketitle
+
+\section*{Context, scope, and status}
+These notes attack Program C of the supplied theory-expansion proposal:
+replace single-contrast variance reduction by information directed against
+several invalidating alternatives, and connect a computationally explicit
+allocation rule to finite-confidence certification.  The reference is
+\emph{Certify the Decision, Not the Outcome: Bayesian Experimental Design
+on Search Graphs}, repository commit
+\texttt{c9b11c0674b467cdda32a23ef57d558551675095}, together with the supplied
+manuscript and proposal.  The manuscript already proves screened information
+projections, a distance-to-certification identity, asymptotic optimal
+tracking, and a finite-confidence discovery-and-confirmation construction.
+Those are foundations, not new claims of these notes.
+
+The concrete results proved here are: (i) a finite rank-one information-gain
+bound, including the proposed derivative as a consequence; (ii) an explicit
+two-player multiplicative-weights allocation procedure, a computable upper
+and lower optimal-design certificate, and an iteration bound; and (iii) a
+deterministic transfer inequality accounting for moving estimates and
+allocation rounding.  All proofs are given below.  These results constitute
+a finite computational milestone.  They do \emph{not} establish a generally
+practical instance-optimal fixed-confidence acquisition theorem.  In
+particular, optimization iterations are not observations, and a
+high-probability event is not an expected stopping-time bound.
+
+This is the first cumulative note for Program C.  A future V2 should preserve
+the V1 mathematical body and append a dated section before
+\verb|\end{document}|, recording any correction explicitly rather than
+silently replacing an old claim.
+
+\section{Screened alternatives and the information geometry}
+Fix a finite set of terminal feature vectors $\{\phi_z:z\in Z\}\subset\R^d$
+and one root action with nonempty retained support $S\subseteq Z$.
+The tolerance is $\varepsilon\ge0$.  Its regret at parameter $\theta$ is
+\[
+ r_\theta=\max_{z\in Z}\phi_z^\top\theta
+              -\max_{y\in S}\phi_y^\top\theta.
+\]
+Remove hull-protected challengers and write
+\[
+ E=\{z\notin S:\phi_z\notin\conv\{\phi_y:y\in S\}\},\qquad
+ \calH_z=\{\lambda:(\phi_z-\phi_y)^\top\lambda\ge\varepsilon
+                              \quad\forall y\in S\}.
+\]
+We assume $1\le m=|E|<\infty$.  If $E$ is empty, the action is universally
+optimal and no information-allocation problem remains.  Strict separation
+of a point from a compact polytope, followed by scaling, shows that each
+remaining $\calH_z$ has a point satisfying every displayed inequality
+strictly.  Interpolating such a point with any point in $\calH_z$ proves
+that $\calH_z$ is the closure of its strict counterpart.  Thus
+\[
+ Q=\bigcup_{z\in E}\calH_z
+   =\overline{\{\lambda:r_\lambda>\varepsilon\}}.
+\]
+The screen matters at $\varepsilon=0$: an exterior feature already in the
+inside convex hull may have a nonempty weak component even though it can
+never invalidate the action.
+
+For a symmetric positive semidefinite precision matrix $V$, define
+\[
+ J_z(\theta,V)=\inf_{\lambda\in\calH_z}
+          \frac12\norm{\theta-\lambda}_V^2,\qquad
+ I(\theta,V)=\min_{z\in E}J_z(\theta,V),\qquad
+ D(\theta,V)=\sqrt{2I(\theta,V)}.
+\]
+Here $\norm v_V^2=v^\top Vv$.  Only positive definite matrices are used
+for projections and derivatives below.  At such a matrix there is a unique
+minimizer $\lambda_z(\theta,V)$, because the objective is coercive and
+strictly convex on a nonempty closed convex set.  Define its residual by
+$d_z(\theta,V)=\theta-\lambda_z(\theta,V)$.
+
+\begin{lemma}[Concavity, monotonicity, and center stability]\label{lem:basic}
+For fixed $\theta$, $J_z(\theta,V)$ and $I(\theta,V)$ are concave,
+positively homogeneous, and monotone in the positive semidefinite order.
+For any $\theta,\theta'$ and $V\succeq0$,
+\[
+ |D(\theta,V)-D(\theta',V)|\le\norm{\theta-\theta'}_V.
+\]
+The same inequality holds with $D$ replaced by $\sqrt{2J_z}$.
+\end{lemma}
+\begin{proof}
+Each objective is the infimum, over a fixed set of alternatives, of linear
+nonnegative functions of $V$.  Infima of linear functions are concave;
+homogeneity and monotonicity follow directly.  For every $\lambda\in Q$,
+the seminorm triangle inequality gives
+$\norm{\theta-\lambda}_V\le\norm{\theta-\theta'}_V+
+\norm{\theta'-\lambda}_V$.  Taking the infimum and then exchanging
+$\theta,\theta'$ proves the distance inequality.  Replace $Q$ by
+$\calH_z$ for the component version.
+\end{proof}
+
+\section{Exact local derivatives and finite information increments}
+The next theorem applies to every nonempty closed convex alternative set,
+not merely the polyhedra above.  It provides a finite counterpart to the
+proposal's local information score.
+
+\begin{theorem}[Rank-one information gain]\label{thm:rankone}
+Fix $\theta$, $V\succ0$, $x\in\R^d$, and $s\ge0$.  Set
+$\lambda_0=\lambda_z(\theta,V)$, $d_0=\theta-\lambda_0$,
+$a=x^\top d_0$, and $\ell=x^\top V^{-1}x$.  Then
+\begin{equation}\label{eq:gain}
+ \frac{s a^2}{2(1+s\ell)}
+ \le J_z(\theta,V+sxx^\top)-J_z(\theta,V)
+ \le\frac{s a^2}{2}.
+\end{equation}
+In particular,
+\begin{equation}\label{eq:derivative}
+ \left.\frac{d}{ds}J_z(\theta,V+sxx^\top)\right|_{s=0+}
+       =\frac12(x^\top d_0)^2.
+\end{equation}
+For every symmetric matrix $H$, the full differential at $V\succ0$ is
+\[
+ dJ_z(\theta,V)[H]=\tfrac12d_0^\top H d_0,
+ \qquad \nabla_V J_z(\theta,V)=\tfrac12d_0d_0^\top.
+\]
+\end{theorem}
+\begin{proof}
+Evaluating the new minimization at $\lambda_0$ gives the upper bound.
+Projection optimality gives
+$(\lambda_0-\theta)^\top V(\lambda-\lambda_0)\ge0$ for every feasible
+$\lambda$.  Consequently, writing $h=\lambda-\lambda_0$,
+\[
+ \tfrac12\norm{\theta-\lambda}_V^2
+ \ge J_z(\theta,V)+\tfrac12h^\top Vh.
+\]
+The new objective is therefore at least
+$J_z(\theta,V)+\frac12h^\top Vh+\frac s2(a-x^\top h)^2$.
+Minimizing the last two terms over all $h\in\R^d$, a relaxation of
+feasibility, gives the minimizer
+$h=s a V^{-1}x/(1+s\ell)$ and value $s a^2/[2(1+s\ell)]$.
+This proves the lower bound and the derivative by squeezing.
+
+For completeness, projection residuals are continuous in $V\succ0$.
+Indeed, for $V_n\to V\succ0$ their objectives at the fixed feasible point
+$\lambda_0$ are uniformly bounded, and a uniform lower eigenvalue bound
+makes their minimizers bounded.  Every convergent subsequence has a
+feasible limit minimizing the limiting objective, hence equals the unique
+$\lambda_0$.  Now put $V'=V+H\succ0$ and let $d'$ be the new residual.
+Evaluation of each objective at the other minimizer gives
+\[
+ \tfrac12d'^\top H d'
+ \le J_z(\theta,V')-J_z(\theta,V)
+ \le\tfrac12d_0^\top H d_0.
+\]
+Continuity of $d'$ shows the difference from
+$\frac12d_0^\top H d_0$ is $o(\norm H)$, proving the differential.
+\end{proof}
+
+\begin{remark}[What this derivative does not say]
+Concavity makes the derivative an \emph{upper} first-order predictor of
+the finite gain.  Formula~\eqref{eq:gain} supplies the matching lower
+bound, with leverage correction $1+s\ell$.  Both statements fix the
+center.  For $\calH=[1,\infty)$, $V=1$, and center $0$, the information
+is $1/2$.  A scalar Gaussian update with query feature $1$, noise variance
+$1$, and observed value $2$ changes precision to $2$ and center to $1$;
+the information becomes $0$.  Thus increasing precision does not imply
+pathwise information growth after the center moves.  The observation
+interval $Y\in(1.8,2.2)$ has positive probability under any nondegenerate
+Gaussian predictive law and gives information at most $0.01$, so this is
+not merely a zero-probability point example.
+\end{remark}
+
+\section{An explicit multi-challenger allocation game}
+We state the theorem for a finite unit-cost, known-variance measurement
+dictionary.  After dividing the observation and feature by the known
+standard deviation, write its $K\ge2$ feature vectors as $u_1,\ldots,u_K$,
+and let $L=\max_x\norm{u_x}_2>0$.  They span $\R^d$.  For $w\in\Delta_K$
+set $M(w)=\sum_xw_xu_xu_x^\top$.  Choose $w^0\in\Delta_K$ with
+$M_0=M(w^0)\succeq\kappa I_d$, $\kappa>0$, and a design floor
+$0<\eta<1$.  Parameterize regularized designs by
+\[
+ M_\eta(w)=\eta M_0+(1-\eta)M(w),\qquad \mu=\eta\kappa.
+\]
+The center $\theta$ is fixed during this computation.  Write
+\[
+ J_z(w)=J_z(\theta,M_\eta(w)),\quad
+ F(w,\nu)=\sum_{z\in E}\nu_zJ_z(w),\quad
+ C_\eta=\max_{w\in\Delta_K}\min_{z\in E}J_z(w).
+\]
+The challenger player has $\nu\in\Delta_m$.  The function $F$ is concave
+in $w$ and linear in $\nu$.
+
+Choose one feasible anchor $\bar\lambda_z\in\calH_z$ for every component
+and define
+\[
+ Q^2=\max_z\norm{\theta-\bar\lambda_z}_2^2,\quad
+ B=\frac{L^2Q^2}{2},\qquad
+ G=\frac{(1-\eta)L^4Q^2}{2\mu}.
+\]
+We assume $Q>0$; if $Q=0$, all components contain $\theta$ and all
+information values vanish.  The constants may be conservative, but are
+finite and explicit.
+
+\begin{lemma}[Bounded supergradients]\label{lem:grad}
+For all $w$, $0\le J_z(w)\le B$ and
+\[
+ g_{z,x}(w)=\frac{1-\eta}{2}
+        [u_x^\top d_z(\theta,M_\eta(w))]^2\in[0,G].
+\]
+For every $v\in\Delta_K$,
+\begin{equation}\label{eq:super}
+ J_z(v)\le J_z(w)+\ip{g_z(w)}{v-w}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Because $M_\eta(w)\preceq L^2I_d$, evaluation at the anchor gives
+$J_z(w)\le B$.  The lower eigenvalue bound then implies
+$\norm{d_z}_2^2\le2B/\mu=L^2Q^2/\mu$.  Cauchy--Schwarz proves the
+gradient bound.  To prove~\eqref{eq:super}, evaluate the minimization at
+$v$ using the minimizer for $w$; the difference of its objective values
+is exactly $\ip{g_z(w)}{v-w}$.  This also proves the supergradient
+formula without a separate envelope theorem.
+\end{proof}
+
+For a fixed computational horizon $T\ge1$, initialize $w_1$ and $\nu_1$
+uniformly.  At each iteration compute all $m$ convex quadratic projections,
+then set
+\begin{align*}
+ j_{t,z}&=J_z(w_t),&
+ g_t&=\sum_z\nu_{t,z}g_z(w_t),\\
+ w_{t+1,x}&=\frac{w_{t,x}e^{a g_{t,x}}}
+                    {\sum_yw_{t,y}e^{a g_{t,y}}},&
+ \nu_{t+1,z}&=\frac{\nu_{t,z}e^{-b j_{t,z}}}
+                    {\sum_v\nu_{t,v}e^{-b j_{t,v}}}.
+\end{align*}
+Take $a=\sqrt{8\log K/(TG^2)}$ and, when $m\ge2$,
+$b=\sqrt{8\log m/(TB^2)}$.  When $m=1$, keep $\nu_t=1$ and omit the
+challenger update and its regret term.  Return $\bar w=T^{-1}\sum_tw_t$.
+The query gradient is exactly the proposal's averaged squared projection
+residual, up to the fixed factor $1-\eta$.
+
+\begin{theorem}[Finite allocation certificate]\label{thm:game}
+With exact component projections, define
+\begin{align}
+ L_T&=\min_z J_z(\bar w),\nonumber\\
+ U_T&=\frac1T\sum_{t=1}^T\bigl[F(w_t,\nu_t)-\ip{g_t}{w_t}\bigr]
+          +\max_x\frac1T\sum_{t=1}^Tg_{t,x}.
+ \label{eq:certificate}
+\end{align}
+Then
+\begin{equation}\label{eq:gap}
+ 0\le C_\eta-L_T\le U_T-L_T
+ \le G\sqrt{\frac{\log K}{2T}}
+                +B\sqrt{\frac{\log m}{2T}}=:e_T.
+\end{equation}
+Consequently $T\ge (G\sqrt{\log K}+B\sqrt{\log m})^2/(2\xi^2)$
+suffices for additive design error at most $\xi$.  The quantities $L_T,U_T$
+are computable without solving a global max--min allocation optimization.
+\end{theorem}
+\begin{proof}
+We first prove the exponential-weights inequality used twice.  For rewards
+$r_{t,i}\in[0,A]$, uniform initial weights and update
+$p_{t+1,i}\propto p_{t,i}e^{h r_{t,i}}$ imply
+\begin{equation}\label{eq:hedge}
+ \max_p\sum_t\ip{p}{r_t}-\sum_t\ip{p_t}{r_t}
+        \le\frac{\log n}{h}+\frac{hTA^2}{8}.
+\end{equation}
+Indeed, for a variable $X\in[0,A]$, the logarithm of its centered
+moment-generating function has value and derivative zero at zero, and
+second derivative equal to a tilted variance, at most $A^2/4$.
+Integrating twice gives
+$\log\E e^{hX}\le h\E X+h^2A^2/8$.
+Apply this at each exponential-weights normalization and telescope.
+The total log-normalizer is at least
+$h\max_i\sum_t r_{t,i}-\log n$, proving~\eqref{eq:hedge}.
+The loss version follows by replacing losses $l$ by rewards $A-l$.
+
+Apply~\eqref{eq:hedge} with $r_t=g_t$, $A=G$, and $n=K$ to obtain
+\[
+ \max_w\sum_t\ip{g_t}{w-w_t}\le
+ R_w:=G\sqrt{T\log K/2}.
+\]
+The loss version with losses $j_t\in[0,B]^m$ gives
+\[
+ \sum_t F(w_t,\nu_t)-\min_\nu\sum_tF(w_t,\nu)
+       \le R_\nu:=B\sqrt{T\log m/2}.
+\]
+For any $w$, its worst-component value is at most
+$T^{-1}\sum_tF(w,\nu_t)$.  Applying~\eqref{eq:super} and maximizing
+over $w\in\Delta_K$ bounds this by $U_T$, so $C_\eta\le U_T$.
+Concavity and Jensen imply
+\[
+ L_T=\min_zJ_z(\bar w)
+       \ge\min_z\frac1T\sum_tJ_z(w_t)
+       =\min_\nu\frac1T\sum_tF(w_t,\nu).
+\]
+Finally the displayed query regret gives
+$U_T\le T^{-1}\sum_tF(w_t,\nu_t)+R_w/T$.
+Combine these three inequalities to obtain
+$U_T-L_T\le(R_w+R_\nu)/T$.  Feasibility of $\bar w$ gives
+$L_T\le C_\eta$.  The claimed iteration count is algebraic rearrangement.
+\end{proof}
+
+\begin{corollary}[Comparison to the unrestricted information rate]
+Let $C=\sup_{w\in\Delta_K}I(\theta,M(w))$.  Then $C\le B$ and
+\[
+ C_\eta\ge(1-\eta)C,\qquad
+ I(\theta,M_\eta(\bar w))\ge C-\eta B-e_T.
+\]
+More sharply, the observed gap $U_T-L_T$ can replace $e_T$.
+\end{corollary}
+\begin{proof}
+Concavity and nonnegativity give
+$I(\theta,\eta M_0+(1-\eta)M(w))\ge(1-\eta)I(\theta,M(w))$.
+Take the supremum.  The anchor bound also holds without regularization,
+so $C\le B$.  Apply Theorem~\ref{thm:game}.
+\end{proof}
+
+\paragraph{Computational accounting and certification.}
+One iteration uses $m$ strictly convex quadratic projections and
+$O(mKd)$ residual-feature arithmetic in addition to projection work.
+It does not enumerate a simplex grid.  The projections can nevertheless
+be expensive when inside supports or the challenger family are large.
+No dimension-independent or terminal-count-independent runtime claim is
+made.  In finite precision, $L_T$ requires verified \emph{lower} bounds
+on component optima, such as feasible dual objectives; evaluating a
+feasible primal alternative only gives an upper bound.  The exact
+supergradients in~\eqref{eq:certificate} likewise require exact or
+certifiably enclosed projections.  The executable numerical checks below
+use floating point and are not outward-certified production software.
+
+\paragraph{A useful bounded-error extension.}
+Suppose computed concave functions $\widetilde J_z$ and supergradients
+are used instead, their range and gradient bounds are available, and
+$|\widetilde J_z(w)-J_z(w)|\le\zeta$ uniformly in $z,w$.
+Theorem~\ref{thm:game} applies to the computed game, and its returned design
+satisfies $C_\eta-I(\theta,M_\eta(\bar w))\le e_T+2\zeta$.
+This follows by applying the uniform error once to the optimum and once
+to the returned value.  Approximate QP solutions do not automatically
+define such a concave surrogate; that hypothesis must actually be checked.
+
+\section{The moving-center and tracking proof obligation}
+The manuscript already uses center-Lipschitz information geometry in its
+tracker analysis.  We give an explicit transfer inequality so the new
+allocation procedure has a precise interface to such an analysis.  This
+also records exactly what remains to obtain the full Program C target.
+
+\begin{theorem}[Transfer from finite design errors to certification]\label{thm:transfer}
+Fix one action throughout.  Let $\theta$ be the true parameter and
+$C(\theta)=\sup_w I(\theta,M(w))$.  At stages $s=1,\ldots,n$ suppose
+an estimated center $\vartheta_s$ and design $v_s\in\Delta_K$ satisfy
+\[
+ I(\vartheta_s,M(v_s))\ge C(\vartheta_s)-\epsilon_s,
+ \qquad\epsilon_s\ge0.
+\]
+Define
+\[
+ h_s=\sqrt{2\epsilon_s}+2L\norm{\vartheta_s-\theta}_2,
+ \quad\bar h_n=\frac1n\sum_{s=1}^n h_s,
+ \quad\bar v_n=\frac1n\sum_{s=1}^n v_s.
+\]
+Suppose the actual measurement precision satisfies
+$G_n\succeq n(1-\rho_n)M(\bar v_n)$ with $0\le\rho_n<1$.
+For any final estimate $\widehat\theta_n$, write
+$e_n=\norm{\widehat\theta_n-\theta}_{G_n}$.  Then
+\begin{equation}\label{eq:transfer}
+ D(\widehat\theta_n,G_n)
+ \ge\left[
+ \sqrt{n(1-\rho_n)}
+       \bigl(\sqrt{2C(\theta)}-\bar h_n\bigr)_+-e_n
+       \right]_+.
+\end{equation}
+If $G_n\succ0$ and the confidence ellipsoid
+$\{\lambda:\norm{\lambda-\widehat\theta_n}_{G_n}\le\beta_n\}$
+covers $\theta$, where $\beta_n>0$, the sufficient condition
+\begin{equation}\label{eq:cross}
+ n(1-\rho_n)
+       \bigl(\sqrt{2C(\theta)}-\bar h_n\bigr)_+^2
+                \ge4\beta_n^2
+\end{equation}
+ensures this ellipsoid certifies the fixed action.
+\end{theorem}
+\begin{proof}
+The function $D(\vartheta,M(w))$ is $L$-Lipschitz in its center because
+$M(w)\preceq L^2I$.  Its supremum over $w$, namely
+$\sqrt{2C(\vartheta)}$, is also $L$-Lipschitz: take the supremum in
+both directions of the same uniform inequality.  Since
+$\sqrt{(u-v)_+}\ge(\sqrt u-\sqrt v)_+$ for $u,v\ge0$, the stage
+assumption gives
+\[
+ D(\theta,M(v_s))
+ \ge\bigl(\sqrt{2C(\theta)}-
+           \sqrt{2\epsilon_s}-2L\norm{\vartheta_s-\theta}_2\bigr)_+.
+\]
+The function $q\mapsto(c-q)_+^2$ is convex.  Apply Jensen to this
+function and use the concavity of $I$ in its matrix argument to get
+\[
+ 2I(\theta,M(\bar v_n))
+ \ge\frac1n\sum_s 2I(\theta,M(v_s))
+ \ge\bigl(\sqrt{2C(\theta)}-\bar h_n\bigr)_+^2.
+\]
+Monotonicity and homogeneity transfer this bound to $G_n$.
+Applying the center bound in Lemma~\ref{lem:basic} proves
+\eqref{eq:transfer}.  On confidence coverage, $e_n\le\beta_n$,
+so~\eqref{eq:cross} implies $D(\widehat\theta_n,G_n)\ge\beta_n>0$.
+
+To verify certification including the equality case, consider any strictly
+invalidating $\lambda$ in the ellipsoid.  It belongs to the open strict
+component of some $z$.  The positive distance implies the center is not
+in any closed invalidating component.  Moving $\lambda$ a sufficiently
+small positive fraction toward the center preserves its strict
+inequalities and strictly reduces its positive distance from the center.
+That gives an invalidating point at distance less than $\beta_n$, in
+contradiction to $D\ge\beta_n$.  Thus the ellipsoid contains no strictly
+invalidating parameter and in particular its covered true parameter has
+regret at most $\varepsilon$.
+\end{proof}
+
+\begin{lemma}[One explicit allocation-rounding error]
+Let desired designs satisfy $v_{s,x}\ge\gamma w_x^0$ with
+$w_x^0>0$ and constant $\gamma>0$.  Put
+$W_x(t)=\sum_{s\le t}v_{s,x}$.  Starting from zero counts, select an
+experiment maximizing $W_x(t)-N_x(t-1)$ at each step $t$.  Then
+\[
+ -(K-1)\le N_x(t)-W_x(t)\le1.
+\]
+For $G_n=\sum_xN_x(n)u_xu_x^\top$, the premise of
+Theorem~\ref{thm:transfer} holds with
+\[
+ \rho_n=\frac{K-1}{n\gamma\min_xw_x^0}
+ \quad\hbox{whenever }\rho_n<1.
+\]
+\end{lemma}
+\begin{proof}
+The pre-query deficits sum to one, hence the maximum deficit is positive.
+The selected coordinate has post-query excess at most one.  Every other
+coordinate's previous excess decreases by its nonnegative desired mass,
+so induction gives the upper bound.  Excesses sum to zero, giving the
+lower bound.  Now
+$W_x(n)\ge n\gamma w_x^0$ and
+$N_x(n)\ge W_x(n)-(K-1)\ge(1-\rho_n)W_x(n)$.
+Multiply each scalar inequality by $u_xu_x^\top$ and sum.
+\end{proof}
+
+For the allocation game at stage $s$, an admissible design error is
+$\epsilon_s=\eta_s B_s+(U_{T_s}-L_{T_s})$, assuming the computed
+certificates are rigorous.  Thus~\eqref{eq:transfer} explicitly separates
+design regularization, finite computational effort, changing centers,
+and rounding.  It requires no claim that posterior means improve
+monotonically.  A valid confidence sequence makes the sufficient
+stopping condition simultaneous over time; that confidence sequence must
+be justified for the actual adaptive observation model.
+
+\section{Executable evidence and remaining research targets}
+The standalone program
+\path{program_C_information_checks_V1.py}
+uses NumPy and SciPy and stores its results in
+\path{program_C_information_checks_V1.json}.  It ran successfully
+with seed $20261128$.  It evaluates two polyhedral challengers with two
+inside witnesses in dimension two, independently enumerates active
+constraint sets, and compares projections with SciPy SLSQP.  Across 160
+component checks, the largest projection-value discrepancy was
+$1.16\times10^{-13}$; rank-one gain inequalities and center-Lipschitz
+inequalities held to floating-point tolerance.  The largest one-sided
+finite-difference derivative error at step $10^{-6}$ was
+$3.97\times10^{-4}$; a finite difference is not an exact derivative test.
+
+The allocation game used four measurement vectors, two challengers,
+floor $\eta=0.3$, and $12{,}000$ iterations.  It produced the numerical
+interval
+\[
+ [L_T,U_T]=[0.5378693072,\ 0.5466882743],\qquad
+ U_T-L_T=0.0088189672<e_T=0.0402820067.
+\]
+This is a small deterministic verification of the formulas.  It is not a
+cross-domain benchmark, a formal proof, or a rigorous floating-point
+enclosure.  No production library file was changed.
+
+\paragraph{What has been resolved.}
+The proposed distance derivative is correct under positive definiteness
+and screened nonempty convex components.  A finite gain inequality is
+available, and the multichallenger score has a concrete no-regret update
+with a proved finite optimization error and a directly checkable dual gap.
+The algorithm avoids the manuscript's exhaustive allocation grid; its
+unavoidable projection work has been stated explicitly.
+
+\paragraph{What is still open.}
+A complete practical fixed-confidence policy still needs a joint schedule
+for computation and observations; bounds uniform over data-selected
+centers; rigorously controlled approximate projection errors; candidate
+action stabilization or a multiple-answer argument; and an integrable
+tail estimate for the stopping time.  Optimizing different correct
+actions and averaging their designs does not automatically preserve any
+one action's rate.  The transfer theorem deliberately fixes the action.
+The $G\propto\eta^{-1}$ bound also exposes the cost of weakening forced
+exploration.  Optimizing only an active challenger subset without a
+separation oracle cannot certify the missing components.  Finally,
+unequal query costs need an explicit budget-to-count conversion; replacing
+$u_x$ by $u_x/\sqrt{c_x}$ describes fractional information per unit cost,
+but does not by itself prove an integer observation-cost bound.
+
+\paragraph{Relation to prior work.}
+Game-based pure exploration for linear bandits already uses online
+learning to avoid solving a full allocation problem at every observation
+\cite{degenne2020}.  The need to identify the easiest correct answer to
+verify, rather than simply an estimated-value maximizer, is central to
+the furthest-answer analysis of Jourdan and Degenne \cite{jourdan2022}.
+The present note specializes a finite allocation game and its explicit
+certificate to the manuscript's overlapping-support polyhedra; it does
+not claim the general game method, projection derivative, or no-regret
+principle is new.  A complete novelty assessment would require a broader
+literature comparison than the two verified primary sources below.
+
+\begin{thebibliography}{9}
+\bibitem{manuscript}
+A. P\'elissier.
+\emph{Certify the Decision, Not the Outcome: Bayesian Experimental Design
+on Search Graphs}.  Supplied manuscript and repository source,
+commit \texttt{c9b11c0674b467cdda32a23ef57d558551675095}.
+Relevant labels include \texttt{lem:bay-projection},
+\texttt{lem:bay-distance-certificate}, \texttt{eq:bay-oracle-contract},
+\texttt{eq:bay-information-growth}, and \texttt{thm:v10g-expectation}.
+\url{https://github.com/AI-MathPhys/dag-cert}.
+\bibitem{degenne2020}
+R. Degenne, P. M\'enard, X. Shang, and M. Valko.
+Gamification of Pure Exploration for Linear Bandits.
+\emph{Proceedings of ICML}, PMLR 119:2432--2442, 2020.
+\url{https://proceedings.mlr.press/v119/degenne20a.html}.
+\bibitem{jourdan2022}
+M. Jourdan and R. Degenne.
+Choosing Answers in Epsilon-Best-Answer Identification for Linear Bandits.
+\emph{Proceedings of ICML}, PMLR 162:10384--10430, 2022.
+\url{https://proceedings.mlr.press/v162/jourdan22a.html}.
+\end{thebibliography}
+
+% Appended iteration V2; all prior text preserved.
+\clearpage
+\section{Iteration V2: certified inexact projections and adaptive computation}
+\label{sec:v2-inexact}
+\noindent\textbf{Added 28 November 2026.}
+V1 left a concrete implementation gap: its allocation theorem uses exact
+projection gradients, while its bounded-error extension assumes a uniform
+concave surrogate that a numerical QP solver does not automatically supply.
+This iteration closes that gap for finite polyhedral challenger families.
+We use a feasible primal alternative as an exact affine upper model and a
+feasible dual vector as a lower bound.  The resulting computational
+certificate incurs the actual primal--dual gap \emph{linearly}, not the
+square-root gradient error.  We also prove stopping rules that do not need
+a prespecified computation horizon, and exact rules for reusing projection
+certificates after observations.  The original V1 remains unchanged.
+
+\subsection{A verifiable projection-oracle contract}
+Fix a component with inequality matrix $A$, whose rows are
+$(\phi_z-\phi_y)^\top$, and write
+\[
+ \calH=\{\lambda:A\lambda\ge\varepsilon\mathbf1\},\qquad
+ b=\varepsilon\mathbf1-A\theta,
+ \qquad V\succ0.
+\]
+For any primal feasible point $p\in\calH$ and dual feasible vector
+$\alpha\ge0$, define
+\begin{align}
+ d&=p-\theta,\qquad k=A^\top\alpha,\nonumber\\
+ u(p;\theta,V)&=\tfrac12d^\top Vd,\nonumber\\
+ \ell(\alpha;\theta,V)&=\alpha^\top b-\tfrac12 k^\top V^{-1}k,
+ \qquad \gamma=u-\ell.
+ \label{eq:v2-oracle}
+\end{align}
+The symbol $d$ in this appended section is a \emph{primal displacement}
+$p-\theta$, rather than V1's oppositely signed exact residual; all squared
+feature scores are unchanged by that convention.
+
+\begin{lemma}[Exact gap identity and projection error]
+\label{lem:v2-gap}
+Let $p^*$ be the exact projection and $J=J_z(\theta,V)$.  Then
+\begin{equation}\label{eq:v2-gap-identity}
+ \ell\le J\le u,\qquad
+ \gamma=\tfrac12\norm{d-V^{-1}k}_V^2
+             +\alpha^\top(Ap-\varepsilon\mathbf1)\ge0,
+ \qquad \norm{p-p^*}_V\le\sqrt{2\gamma}.
+\end{equation}
+Thus a verifiable pair with $u-\ell\le\zeta$ supplies a projection
+certificate of width at most $\zeta$ without an exact optimizer.
+\end{lemma}
+\begin{proof}
+The primal upper bound follows by feasibility.  For every feasible
+displacement $v=\lambda-\theta$, $Av\ge b$ and $\alpha\ge0$, so
+\[
+ \tfrac12v^\top Vv\ge
+ \tfrac12v^\top Vv+\alpha^\top(b-Av)
+ \ge\alpha^\top b-\tfrac12k^\top V^{-1}k.
+\]
+The last inequality follows by completing the square.  Taking the
+infimum gives the dual lower bound.  Expanding the square in
+\eqref{eq:v2-gap-identity} gives exactly $u-\ell$, and feasibility makes
+its second term nonnegative.  Projection optimality also gives
+$u-J\ge\frac12\norm{p-p^*}_V^2$, by the quadratic expansion and the
+normal inequality used in V1's Theorem~\ref{thm:rankone}.  Since
+$u-J\le u-\ell$, the final assertion follows.
+\end{proof}
+
+Feasibility must be checked; a solver status alone is not this contract.
+The following algebraic repair is one way to turn approximate solver
+outputs into feasible candidates.
+
+\begin{lemma}[Feasibility repair and uniform bounds]
+\label{lem:v2-repair}
+Suppose $s$ is a strictly feasible anchor, with
+$r=\min_i(As-\varepsilon\mathbf1)_i>0$.  Given any raw point $p_0$,
+put $v=\max\{0,\max_i(\varepsilon-(Ap_0)_i)\}$.  Then
+\[
+ p_{\rm repair}=\frac{r p_0+v s}{r+v}
+\]
+is feasible and
+$\norm{p_{\rm repair}-p_0}_2=\frac{v}{r+v}\norm{s-p_0}_2$.
+Clip a raw dual vector coordinatewise to $\alpha_+$.  Use it if its dual
+objective is nonnegative, and otherwise use $\alpha=0$.  This produces a
+valid lower bound $\ell\ge0$.
+
+In the floored design family of V1, choose the better primal objective
+between $p_{\rm repair}$ and V1's fixed feasible anchor
+$\bar\lambda_z$.  Then, with V1's constants $B,G$, the resulting pair
+and its affine slope satisfy
+\[
+ 0\le\ell\le J_z(w)\le u\le B,\qquad
+ \widetilde g_{z,x}=\tfrac{1-\eta}{2}(u_x^\top(p-\theta))^2\in[0,G].
+\]
+\end{lemma}
+\begin{proof}
+Each repaired constraint has slack at least
+$[r(-v)+v r]/(r+v)=0$.  The distance formula follows by subtracting
+$p_0$.  Clipping guarantees dual feasibility, and the zero dual has
+objective zero.  Choosing the better feasible primal ensures
+$u\le\frac12\norm{\bar\lambda_z-\theta}_{M_\eta(w)}^2\le B$.
+The precision floor implies $\norm{p-\theta}_2^2\le2B/\mu$;
+therefore the same Cauchy--Schwarz argument as in V1 bounds the slope
+by $G=(1-\eta)L^2B/\mu$.
+\end{proof}
+
+The repair is an exact-arithmetic statement.  Floating-point evaluation
+needs directed rounding or independently verified feasibility and
+objective bounds to become a rigorous machine certificate.  Strict
+anchors exist for the screened components in Section~1.  Arbitrarily
+accurate primal--dual pairs exist by the strictly feasible convex QP
+duality already used in the manuscript; no finite-precision convergence
+rate for an arbitrary solver is asserted here.
+
+\begin{proposition}[Approximate points give exact affine upper models]
+\label{prop:v2-majorant}
+At design $w$, let a feasible pair have values $(u,\ell)$ and slope
+$\widetilde g_z$ as above.  For every $v\in\Delta_K$,
+\begin{equation}\label{eq:v2-upper-model}
+ J_z(v)\le u+\ip{\widetilde g_z}{v-w}.
+\end{equation}
+Moreover, if $g_z$ denotes the exact gradient at $w$ and
+$q_x=u_x^\top M_\eta(w)^{-1}u_x$, then
+\begin{equation}\label{eq:v2-gradient-error}
+ |\widetilde g_{z,x}-g_{z,x}|
+ \le 2(1-\eta)q_x\sqrt{B\gamma}
+ \le\frac{2(1-\eta)L^2}{\mu}\sqrt{B\gamma}.
+\end{equation}
+\end{proposition}
+\begin{proof}
+Evaluate the minimization defining $J_z(v)$ at the feasible point $p$.
+Its objective is affine in the design weights, and its difference from
+the value at $w$ is the displayed slope pairing, proving
+\eqref{eq:v2-upper-model}.  For the gradient comparison write
+$d=p-\theta$, $d^*=p^*-\theta$, and $V=M_\eta(w)$.
+Lemma~\ref{lem:v2-gap} and matrix Cauchy--Schwarz give
+\[
+ |u_x^\top(d-d^*)|\le\sqrt{2q_x\gamma},\qquad
+ |u_x^\top d|+|u_x^\top d^*|\le2\sqrt{2q_xB}.
+\]
+Multiply these inequalities and the factor $(1-\eta)/2$, then use
+$q_x\le L^2/\mu$.
+\end{proof}
+
+An approximate primal point is generally \emph{not} an exact
+supergradient at the true value $J_z(w)$.  Formula~\eqref{eq:v2-upper-model}
+has the certified upper value $u$ as intercept.  Preserving that intercept
+is the reason the next error bound is linear in $\gamma$, despite
+\eqref{eq:v2-gradient-error} scaling as $\sqrt\gamma$.
+
+\subsection{An inexact allocation game with a computable certificate}
+Freeze the action and center for this allocation computation, and retain
+V1's floored family and constants.  At round $t$, obtain feasible pairs
+for every component with values $(u_{t,z},\ell_{t,z})$, gap
+$\gamma_{t,z}=u_{t,z}-\ell_{t,z}$, and slope
+$\widetilde g_{t,z}$.  Update the query player by exponential weights
+on rewards
+$\widetilde g_t=\sum_z\nu_{t,z}\widetilde g_{t,z}$, and update the
+challenger player by exponential weights on \emph{losses} $u_{t,z}$.
+All these quantities obey the ranges required by V1's regret proof.
+
+For any prefix $T$ let $\bar w_T=T^{-1}\sum_tw_t$ and define
+\begin{align}
+ L_T^{\rm hist}&=\min_z\frac1T\sum_{t=1}^T\ell_{t,z},\nonumber\\
+ U_T^{\rm hist}&=\frac1T\sum_{t=1}^T
+        \left[\sum_z\nu_{t,z}u_{t,z}-\ip{\widetilde g_t}{w_t}\right]
+                  +\max_x\frac1T\sum_{t=1}^T\widetilde g_{t,x},\nonumber\\
+ \Gamma_T&=\max_z\frac1T\sum_{t=1}^T\gamma_{t,z}.
+ \label{eq:v2-history-certificate}
+\end{align}
+These use accumulated scalar values and slopes.  In particular the lower
+certificate needs no final exact projection at $\bar w_T$.
+
+\begin{theorem}[Inexact game certificate]
+\label{thm:v2-inexact-game}
+Suppose the query and challenger update rules have, on their actual
+supplied rewards and losses, regrets at most $R_w(T)$ and $R_\nu(T)$.
+Then
+\begin{align}
+ 0\le L_T^{\rm hist}
+ &\le I(\theta,M_\eta(\bar w_T))\le C_\eta\le U_T^{\rm hist},
+ \label{eq:v2-sandwich}\\
+ U_T^{\rm hist}-L_T^{\rm hist}
+ &\le\frac{R_w(T)+R_\nu(T)}{T}+\Gamma_T.
+ \label{eq:v2-gap-bound}
+\end{align}
+For the fixed-horizon learning rates in V1, the first term is exactly
+$e_T$ in~\eqref{eq:gap}.  Approximation errors may vary adaptively over
+rounds and challengers; only the observed $\Gamma_T$ is charged.
+\end{theorem}
+\begin{proof}
+By concavity in the design and the valid dual bounds, for every $z$,
+\[
+ J_z(\bar w_T)\ge\frac1T\sum_tJ_z(w_t)
+                    \ge\frac1T\sum_t\ell_{t,z}.
+\]
+Take the minimum over $z$ to get the lower inequality.  For every $w$,
+\[
+ \min_zJ_z(w)\le\frac1T\sum_t\sum_z\nu_{t,z}J_z(w)
+ \le\frac1T\sum_t\left[\sum_z\nu_{t,z}u_{t,z}
+              +\ip{\widetilde g_t}{w-w_t}\right].
+\]
+Maximizing over the simplex yields $C_\eta\le U_T^{\rm hist}$.
+The query regret bounds this upper expression by
+$T^{-1}\sum_{t,z}\nu_{t,z}u_{t,z}+R_w(T)/T$.
+The challenger regret bounds this by
+$\min_z T^{-1}\sum_tu_{t,z}+[R_w(T)+R_\nu(T)]/T$.
+For every $z$ the average upper value is at most its average lower value
+plus $\Gamma_T$.  The same inequality holds after taking minima, giving
+\eqref{eq:v2-gap-bound}.
+\end{proof}
+
+One may improve the interval by replacing $U_T^{\rm hist}$ with
+$\min\{U_T^{\rm hist},B\}$.  If fresh dual lower bounds
+$\ell_z^{\rm out}$ are available at $\bar w_T$, one may replace the
+lower endpoint by $\max\{L_T^{\rm hist},\min_z\ell_z^{\rm out}\}$.
+Both improvements preserve validity and cannot increase the gap.
+
+\begin{corollary}[Regularization and a stopping test]
+\label{cor:v2-stop}
+Let $\Delta_T=U_T^{\rm hist}-L_T^{\rm hist}$.  For the unrestricted
+rate $C=\sup_wI(\theta,M(w))$, the returned design satisfies
+\[
+ C-I(\theta,M_\eta(\bar w_T))\le\eta B+\Delta_T.
+\]
+Also $C\le U_T^{\rm hist}/(1-\eta)$.  Thus computation may stop as
+soon as $\Delta_T\le\xi$ for an additive $\xi$ guarantee on the
+floored game, or as soon as $\eta B+\Delta_T\le\xi$ for the stated
+unrestricted guarantee.  These are deterministic certificates at any
+data-dependent computational stopping round.
+\end{corollary}
+\begin{proof}
+V1 proves $C_\eta\ge(1-\eta)C$ and $C\le B$.
+Hence $C-C_\eta\le\eta B$ and
+$C_\eta-I(\theta,M_\eta(\bar w_T))\le\Delta_T$.
+The multiplicative upper bound follows from
+$(1-\eta)C\le C_\eta\le U_T^{\rm hist}$.
+All inequalities hold for every prefix, so selecting a prefix adds no
+probabilistic error.
+\end{proof}
+
+\begin{theorem}[A horizon-free iteration bound]
+\label{thm:v2-anytime}
+Run successive computation epochs of lengths $1,2,4,8,\ldots$,
+resetting both player distributions to uniform at each epoch and using
+V1's learning rates with that epoch's full scheduled length.  Accumulate
+the certificate~\eqref{eq:v2-history-certificate} across all epochs.
+For every $T\ge1$,
+\begin{equation}\label{eq:v2-anytime}
+ \Delta_T\le
+ \frac{G\sqrt{\log K}+B\sqrt{\log m}}
+              {(1-1/\sqrt2)\sqrt{2T}}+\Gamma_T.
+\end{equation}
+If every oracle gap is at most $\zeta<\xi$, the rule
+$\Delta_T\le\xi$ stops by an integer $T$ satisfying
+\[
+ T\ge
+ \frac{(G\sqrt{\log K}+B\sqrt{\log m})^2}
+              {2(1-1/\sqrt2)^2(\xi-\zeta)^2}.
+\]
+For $m=1$, omit its zero logarithmic regret term and challenger update.
+\end{theorem}
+\begin{proof}
+For an epoch of scheduled length $H$ and any prefix of $k\le H$ rounds,
+V1's exponential-weights proof gives query regret at most
+$\log K/a+a kG^2/8\le G\sqrt{H\log K/2}$, since
+$a=\sqrt{8\log K/(HG^2)}$.  The challenger bound is
+$B\sqrt{H\log m/2}$.  Regrets against any fixed comparator add across
+restarts.  If the last encountered epoch has length $2^J$, then
+$2^J\le T$ and
+$\sum_{j=0}^J\sqrt{2^j}\le\sqrt T/(1-1/\sqrt2)$.
+Apply Theorem~\ref{thm:v2-inexact-game} to obtain
+\eqref{eq:v2-anytime}.  The uniform oracle accuracy makes
+$\Gamma_T\le\zeta$; rearrange the bound.  The prescribed rates and
+certificates require no advance knowledge of the eventual stopping round.
+\end{proof}
+
+The final theorem charges \emph{optimization rounds}.  At most $mT$
+projection-oracle requests and $O(mKdT)$ residual-feature arithmetic are
+needed if all projections are recomputed, in addition to their internal
+solver costs.  An oracle must produce the requested verified gap for the
+iteration bound to apply.  A solver call or wall-clock bound does not
+follow merely from an oracle-gap tolerance.
+
+\subsection{Certified reuse of projection work}
+Primal and dual feasibility depend on $\calH$, not the center or precision.
+A stored pair therefore remains feasible after an observation; only its
+two objective values and gap must be reevaluated.  This distinction
+permits sparse projection refreshes without accepting stale certificates.
+
+\begin{theorem}[Exact rank-one reuse formulas]
+\label{thm:v2-reuse}
+For a fixed feasible pair $(p,\alpha)$ with values $(u,\ell)$ at
+$(\theta,V)$, let $d=p-\theta$, $k=A^\top\alpha$, and update
+\[
+ \theta'=\theta+h,\qquad V'=V+sxx^\top,\qquad s\ge0,
+ \qquad q=x^\top V^{-1}x.
+\]
+The same pair's updated valid objectives are
+\begin{align}
+ u'&=u-d^\top Vh+\tfrac12h^\top Vh
+                       +\tfrac s2[x^\top(d-h)]^2,
+ \label{eq:v2-primal-reuse}\\
+ \ell'&=\ell-k^\top h
+               +\frac{s(k^\top V^{-1}x)^2}{2(1+sq)}.
+ \label{eq:v2-dual-reuse}
+\end{align}
+Thus $\ell'\le J_z(\theta',V')\le u'$ and
+$\gamma'=u'-\ell'$ can be checked without a fresh constrained QP.
+For $m$ cached pairs, all these updates cost $O(d^2+md)$ arithmetic
+operations if $V,V^{-1}$ and the vectors $k$ are maintained.
+\end{theorem}
+\begin{proof}
+Expand $\frac12(d-h)^\top(V+sxx^\top)(d-h)$ for the primal formula.
+The new dual linear term is the old one minus $k^\top h$.
+Sherman--Morrison gives
+\[
+ (V+sxx^\top)^{-1}
+     =V^{-1}-\frac{sV^{-1}xx^\top V^{-1}}{1+sq},
+\]
+which proves the dual formula.  Feasibility is unchanged, so
+Lemma~\ref{lem:v2-gap} still applies.  Compute $Vh$ and $V^{-1}x$ once
+and update the inverse in $O(d^2)$ operations.  Each pair then requires
+only a bounded number of vector inner products, giving $O(md)$.
+\end{proof}
+
+For full-rank changes of the allocation precision, the same stored pair
+is still valid, but its new objectives must be evaluated by the general
+formula~\eqref{eq:v2-oracle}; the rank-one cost bound is not asserted for
+arbitrary matrix changes.  If an updated dual objective is negative,
+replacing its vector by zero improves the bound.  Similarly choosing a
+better feasible anchor improves the primal bound.  These improvements
+only decrease the certificate gap.
+
+\begin{proposition}[A pathwise refresh-work bound]
+\label{prop:v2-refresh}
+For each component maintain a feasible pair, initially solved to gap at
+most $\zeta/2$, $\zeta>0$.  Reevaluate its objectives after every state
+change and refresh it to gap at most $\zeta/2$ only if its gap exceeds
+$\zeta$.  Let $b_{t,z}\ge0$ bound the positive increase of the old pair's
+gap during state change $t$.  Through any finite number of changes, the
+number $R_z$ of fresh projection solves, including initialization, obeys
+\begin{equation}\label{eq:v2-refresh-work}
+ R_z\le1+\frac2\zeta\sum_t b_{t,z}.
+\end{equation}
+For the rank-one update of Theorem~\ref{thm:v2-reuse}, one admissible
+fully computable bound is
+\begin{align}
+ b_{t,z}={}&|d^\top Vh|+\tfrac12h^\top Vh
+       +\tfrac s2[x^\top(d-h)]^2+|k^\top h|
+       +\frac{s(k^\top V^{-1}x)^2}{2(1+sq)}.
+ \label{eq:v2-drift-charge}
+\end{align}
+\end{proposition}
+\begin{proof}
+From a refresh until just before the next refresh the pair is fixed.
+Its gap starts at most $\zeta/2$ and exceeds $\zeta$ at the next refresh,
+so the sum of its nonnegative upward-increment bounds during that
+interval is greater than $\zeta/2$.  These intervals are disjoint;
+summing proves~\eqref{eq:v2-refresh-work}.  Any replacement by a better
+feasible pair can only reduce the gap and does not invalidate the
+charging argument.  Finally,
+$\gamma'-\gamma=(u'-u)-(\ell'-\ell)$, so its positive part is at most
+$|u'-u|+|\ell'-\ell|$.  The reuse formulas and the triangle inequality
+give~\eqref{eq:v2-drift-charge}.
+\end{proof}
+
+This work bound is pathwise and depends on actual movement of the
+center/precision and cached pairs.  It does not promise fewer refreshes
+on every instance.  It supplies a concrete certificate for when a refresh
+can safely be skipped and a movement charge for every necessary refresh.
+
+\subsection{Reusing a finished design after the center changes}
+Changing the center invalidates the interpretation of an accumulated
+fixed-center game.  One must not combine historical upper models and
+regret bounds from different centers without additional accounting.
+There is, however, a direct way to transfer a \emph{finished} design
+certificate.
+
+\begin{corollary}[A center-drift design certificate]
+\label{cor:v2-center}
+At center $\theta$, suppose a computed design $\bar w$ has
+\[
+ 0\le L_0\le I(\theta,M_\eta(\bar w))\le C_\eta(\theta)\le U_0.
+\]
+For $\theta'=\theta+h$, put $a=L\norm h_2$.  The same design obeys
+\begin{align}
+ I(\theta',M_\eta(\bar w))
+       &\ge L_1:=\tfrac12(\sqrt{2L_0}-a)_+^2,\nonumber\\
+ C_\eta(\theta')
+       &\le U_1:=\tfrac12(\sqrt{2U_0}+a)^2.
+ \label{eq:v2-center-certificate}
+\end{align}
+Therefore $U_1-L_1\le\xi$ certifies that no new allocation optimization
+is needed to retain additive error $\xi$ for the floored problem at the
+new center.
+\end{corollary}
+\begin{proof}
+Every matrix in the fixed design family is bounded by $L^2I_d$.
+Lemma~\ref{lem:basic} makes each square-root information value
+$L$-Lipschitz in the center.  The supremum over designs, namely
+$\sqrt{2C_\eta}$, inherits the same Lipschitz constant.  Apply the
+lower inequality to the returned design and the upper inequality to the
+optimum, then square the nonnegative quantities.
+\end{proof}
+
+This corollary and the projection reuse theorem cover two distinct
+computation choices: reuse an entire design while its drift certificate
+is adequate, or run another frozen-center game with cached feasible
+projection pairs.  V1's moving-center transfer theorem then provides the
+interface to a statistical stopping analysis.  Neither operation alone
+is an expected observation-complexity theorem.
+
+\subsection{Independent V2 checks and the remaining boundary}
+The standalone
+\href{run:program_C_information_checks_V2.py}{V2 check program}
+ran successfully and wrote the accompanying
+\href{run:program_C_information_checks_V2.json}{JSON results}. Its 200 randomized
+component checks tested the primal--dual gap decomposition, repaired
+feasibility, affine upper models, the gradient-error bound, and exact
+rank-one reuse formulas.  The largest gap-identity discrepancy was
+$3.41\times10^{-16}$ and the largest reuse-formula discrepancy was
+$3.56\times10^{-15}$.  Feasibility violations after repair were at most
+$9.72\times10^{-17}$, a floating-point rounding scale.
+
+The doubling-epoch game used deliberately inexact primal--dual pairs
+with gaps at most $0.002$.  It stopped from its computed gap threshold
+$0.04$ after $4014$ optimization rounds, returning
+\[
+ [L_T^{\rm hist},U_T^{\rm hist}]
+     =[0.5303234824,\ 0.5703158080],\qquad
+ \Delta_T=0.0399923256.
+\]
+An independent SciPy SLSQP max--min optimization gave a numerical
+reference optimum inside this interval. Direct evaluation gave
+\[
+ C_{\rm ref}=0.5384058776,\qquad I_{\rm returned}=0.5348441899.
+\]
+The proved horizon-free
+worst-case bound at stopping was $0.2385121428$, illustrating why the
+computed gap is more useful than waiting for a conservative iteration
+bound.  The oracle pairs were manufactured by perturbing small
+active-set optima to controlled gaps; this verifies the inexact-game
+accounting, not a practical solver speedup.  All checks use floating
+point and do not constitute outward-rounded numerical certification.
+
+\paragraph{What this iteration establishes.}
+The inexact implementation gap of V1 has a rigorous, directly verifiable
+solution.  Feasible primal/dual certificates yield exact affine models;
+allocation error is controlled by observed primal--dual gaps; computation
+can stop adaptively; and projection/design work can be reused under
+explicit drift conditions.  The general research target remains an
+efficient fixed-confidence policy with controlled joint observation and
+computation cost, including multiple-answer selection, statistical
+estimation tails, large challenger families, and a rigorously implemented
+numerical oracle.  No production acquisition code was changed, and no
+claim of universal practical instance optimality is made.
+
+
+% Appended iteration V3; all prior text preserved.
+\clearpage
+\section{Iteration V3: a statistical policy driven by computed design intervals}
+\label{sec:v3-policy}
+\noindent\textbf{Added 28 November 2026.}
+V2 established finite, verifiable allocation intervals with inexact
+projection oracles.  This iteration connects that contract to an actual
+statistical policy.  Each epoch uses fresh pilot data to select an action
+and design, then fresh independent validation data to certify that action.
+We prove uniform error control, a nonasymptotic high-probability observation
+bound, and finite expected observation and allocation-round bounds on the
+positive-information domain.  This is a constructive integration with
+V2's computational contract.  The pilot/confirmation principle and the
+existence of finite-confidence procedures were already established in the
+manuscript; they are not claimed as new discoveries here.  All earlier
+versions remain unchanged.
+
+\subsection{Model and the exact policy}
+There are $K\ge2$ measurement types and a finite nonempty action family
+$\mathcal A$.  After dividing by known observation standard deviations,
+one measurement of type $x$ has law
+\[
+ Y=u_x^\top\theta+Z,\qquad Z\sim N(0,1),\qquad \theta\in\R^d,
+ \quad d\ge1.
+\]
+Noise variables from all measurements and epochs are independent.  The
+known vectors $u_x$ span $\R^d$; write $L=\max_x\norm{u_x}_2$.
+Choose a fixed full-support design $w^0$ satisfying
+$M_0=\sum_xw_x^0u_xu_x^\top\succeq\kappa I_d$, $\kappa>0$,
+and a fixed floor $\eta\in(0,1)$.  The attainable floored designs are
+$v=\eta w^0+(1-\eta)w$, $w\in\Delta_K$.
+
+For each action use its screened, nonempty polyhedral component family
+$\{\calH_{a,z}:z\in E_a\}$ from Section~1, with $m_a=|E_a|$.
+If an action has no screened components, return it immediately: it is
+universally $\varepsilon$-correct (indeed optimal in this linear all-MAX
+model).  In the nontrivial branch define
+\[
+ I_a(\vartheta,V)=\inf_{\lambda\in Q_a}
+                      \tfrac12\norm{\vartheta-\lambda}_V^2,
+ \quad Q_a=\bigcup_{z\in E_a}\calH_{a,z},\qquad
+ C_*(\theta)=\max_a\sup_{w\in\Delta_K}I_a(\theta,M(w)).
+\]
+The information quantities concern the fixed tolerance $\varepsilon\ge0$.
+Every measurement costs one.  All assertions below require the stated
+Gaussian linear model; fitting an arbitrary kernel does not establish it.
+
+For $0<p<1$, set
+\begin{equation}\label{eq:v3-q}
+ q(d,p)=2d\log2+4\log(1/p).
+\end{equation}
+Given a desired error level $0<\delta<1$, run epochs $j=0,1,\ldots$.
+Let $n_j=2^j$, $\delta_j=\delta/[2(j+1)^2]$, and
+$\xi_j=1/(2n_j)$.  Within each epoch do the following.
+\begin{enumerate}
+\item Take a fresh pilot block with
+$N^p_{j,x}=\lceil n_jw_x^0\rceil$ measurements of each type.  Form its
+precision $G^p_j=\sum_xN^p_{j,x}u_xu_x^\top$ and ordinary least-squares
+estimate $\widehat\theta^p_j$.  Only this block is used for that estimate.
+\item For every action, at center $\widehat\theta^p_j$, use V2's
+floored allocation procedure until it returns a design $v_{j,a}$ and
+interval $[\mathcal L_{j,a},\mathcal U_{j,a}]$ satisfying
+\begin{equation}\label{eq:v3-allocation-contract}
+ 0\le\mathcal L_{j,a}\le
+ I_a(\widehat\theta^p_j,M(v_{j,a}))\le
+ C_{\eta,a}(\widehat\theta^p_j)\le\mathcal U_{j,a},
+ \qquad\mathcal U_{j,a}-\mathcal L_{j,a}\le\xi_j,
+\end{equation}
+where $C_{\eta,a}$ is the optimum over floored designs.  Choose an
+action $a_j$ maximizing $\mathcal L_{j,a}$, with fixed tie breaking,
+and set $v_j=v_{j,a_j}$.  No unknown true information rate is used.
+\item Independently of the pilot, take a fresh validation block with
+$N^v_{j,x}=\lceil n_jv_{j,x}\rceil$ measurements of each type, and form
+its own precision $G^v_j$ and least-squares estimate
+$\widehat\theta^v_j$.  Discard all earlier data for this estimate.
+\item For every component of $a_j$, obtain feasible primal--dual pairs
+at $(\widehat\theta^v_j,G^v_j)$ with gap at most $1/2$.  Write their
+dual objectives as $\ell^v_{j,z}$.  If
+\begin{equation}\label{eq:v3-stop}
+       \min_{z\in E_{a_j}}\ell^v_{j,z}\ge\tfrac12q(d,\delta_j),
+\end{equation}
+return $a_j$; otherwise start epoch $j+1$.
+\end{enumerate}
+The allocation and validation oracles must supply the verified feasible
+pairs and bounds of V2.  They are assumed to terminate after finite work
+at every requested positive tolerance.  Mathematical oracle existence
+follows from the screened strictly feasible convex QPs; a particular
+floating-point solver still needs feasibility and objective verification.
+The observation theorems below do not assume a bound on its internal work.
+
+\begin{lemma}[Gaussian blocks and rounding]\label{lem:v3-blocks}
+For any design $v$, counts $N_x=\lceil nv_x\rceil$ use at most $n+K$
+observations and have precision $G\succeq nM(v)$.  In every pilot or
+validation block $G$ is positive definite.  Conditional on its chosen
+design and the history before that block,
+\[
+ G^{1/2}(\widehat\theta-\theta)\sim N(0,I_d),\qquad
+ \mathbb P\{\norm{\widehat\theta-\theta}_G^2>q(d,p)\}\le p.
+\]
+\end{lemma}
+\begin{proof}
+The scalar inequalities $nv_x\le\lceil nv_x\rceil<nv_x+1$ imply
+both the count bound and the precision inequality.  The design floor
+implies $M(v)\succeq\eta\kappa I_d$; the pilot has the stronger bound
+$M_0\succeq\kappa I_d$.  The least-squares error is
+$G^{-1}\sum_i u_{X_i}Z_i$, whose conditional covariance is $G^{-1}$
+and whose conditional law is Gaussian.  If $W\sim N(0,I_d)$, direct
+Gaussian integration gives $\mathbb E e^{\norm W_2^2/4}=2^{d/2}$.
+Markov's inequality at threshold~\eqref{eq:v3-q} yields
+$2^{d/2}e^{-q(d,p)/4}=p$.  Design selection based on the independent
+pilot does not change this conditional calculation for validation.
+\end{proof}
+
+\begin{theorem}[Uniform fixed-confidence validity]
+\label{thm:v3-safety}
+For every $\theta\in\R^d$, the probability that the policy ever returns
+an action with regret exceeding $\varepsilon$ is at most $\delta$.
+This holds despite the data-selected action, design, epoch, and number of
+allocation rounds.  No union bound over actions or components is needed
+for statistical validity.
+\end{theorem}
+\begin{proof}
+Condition on the entire history and pilot before a reached validation
+block.  By Lemma~\ref{lem:v3-blocks}, the ellipsoid with center
+$\widehat\theta^v_j$, precision $G^v_j$, and radius
+$\beta_j=\sqrt{q(d,\delta_j)}>0$ covers $\theta$ with conditional
+probability at least $1-\delta_j$.  The dual objectives are lower bounds,
+so~\eqref{eq:v3-stop} implies
+$\sqrt{2I_{a_j}(\widehat\theta^v_j,G^v_j)}\ge\beta_j$.
+The exact distance certificate, including its equality case as proved in
+V1, certifies $a_j$ throughout that ellipsoid.  On coverage its true
+regret is therefore at most $\varepsilon$.
+Take the union bound over reached validation blocks.  Since
+$\sum_{k=1}^\infty k^{-2}\le1+\int_1^\infty x^{-2}\,dx=2$,
+the total error is at most $\sum_j\delta_j\le\delta$.
+All actions and comparisons are protected by the same vector confidence
+event; the deterministic optimization certificates add no probability
+of failure.  Pilot accuracy is not needed for this safety argument.
+\end{proof}
+
+\subsection{A finite-epoch progress inequality}
+Fix a true parameter with $C_*(\theta)>0$ and abbreviate
+\begin{equation}\label{eq:v3-constants}
+ C_0=(1-\eta)C_*(\theta)>0,
+ \qquad A_0=1+\frac{2L}{\sqrt\kappa}.
+\end{equation}
+These are analysis constants, not inputs to the policy.  The next bound
+accounts simultaneously for candidate selection, pilot error, allocation
+error, rounding, and independent validation error.
+
+\begin{lemma}[Progress after one complete epoch]
+\label{lem:v3-progress}
+Put
+$P_j=\norm{\widehat\theta^p_j-\theta}_{G^p_j}$ and
+$V_j=\norm{\widehat\theta^v_j-\theta}_{G^v_j}$.
+For every realized epoch satisfying the deterministic oracle contracts,
+\begin{equation}\label{eq:v3-progress}
+ \sqrt{2I_{a_j}(\widehat\theta^v_j,G^v_j)}
+ \ge\left[\sqrt{2n_jC_0}
+             -\frac{2L}{\sqrt\kappa}P_j-1-V_j\right]_+.
+\end{equation}
+Consequently the epoch must return an action if the quantity inside
+brackets is at least $\sqrt{q(d,\delta_j)+1}$.
+\end{lemma}
+\begin{proof}
+Let $C_{\eta,*}(\vartheta)=\max_a C_{\eta,a}(\vartheta)$.
+The allocation contract and maximizing lower-endpoint selection imply
+\[
+ I_{a_j}(\widehat\theta^p_j,M(v_j))
+ \ge\max_a\mathcal L_{j,a}
+ \ge C_{\eta,*}(\widehat\theta^p_j)-\xi_j.
+\]
+Every normalized design matrix is at most $L^2I_d$.  Therefore each
+square-root information function and its supremum over actions and
+floored designs are $L$-Lipschitz in the center, by V1's distance lemma.
+Using $\sqrt{(s-t)_+}\ge(\sqrt s-\sqrt t)_+$ twice gives
+\[
+ \sqrt{2I_{a_j}(\theta,M(v_j))}
+ \ge\left[\sqrt{2C_{\eta,*}(\theta)}
+       -2L\norm{\widehat\theta^p_j-\theta}_2-\sqrt{2\xi_j}\right]_+.
+\]
+V1's floor comparison yields $C_{\eta,*}(\theta)\ge C_0$.
+The pilot precision gives
+$\norm{\widehat\theta^p_j-\theta}_2\le P_j/\sqrt{n_j\kappa}$.
+The validation precision inequality $G^v_j\succeq n_jM(v_j)$,
+homogeneity, and $\sqrt{2n_j\xi_j}=1$ turn the last display into a
+true-center distance bound at $G^v_j$.  Moving to the validation center
+costs at most $V_j$ in that norm, proving~\eqref{eq:v3-progress}.
+Finally each validation dual value is within $1/2$ of its component
+optimum.  Thus their minimum is at least
+$I_{a_j}(\widehat\theta^v_j,G^v_j)-1/2$; a distance of at least
+$\sqrt{q(d,\delta_j)+1}$ implies~\eqref{eq:v3-stop}.
+\end{proof}
+
+This lemma does not require a unique correct action or eventual
+stabilization of $a_j$.  Each independent validation block confirms its
+own selected action.  It also makes explicit the pilot-conditioning loss
+$L/\sqrt\kappa$, which a mere information-limit existence theorem does
+not remove.
+
+\begin{theorem}[An explicit high-probability observation bound]
+\label{thm:v3-highprob}
+Let $0<\alpha<1$ and $p_j=\alpha/[4(j+1)^2]$.  Let $j_\alpha$ be the
+first nonnegative integer satisfying
+\begin{equation}\label{eq:v3-hp-index}
+ \sqrt{2\,2^{j_\alpha}C_0}
+ \ge A_0\sqrt{q(d,p_{j_\alpha})}
+                +1+\sqrt{q(d,\delta_{j_\alpha})+1}.
+\end{equation}
+This integer is finite.  If $\tau$ denotes the total number of
+measurements used before return, then
+\[
+ \mathbb P_\theta\left\{\tau\le
+           4\,2^{j_\alpha}+2K(j_\alpha+1)\right\}\ge1-\alpha.
+\]
+Together with Theorem~\ref{thm:v3-safety}, the output is correct and uses
+at most this many observations with probability at least $1-\delta-\alpha$.
+\end{theorem}
+\begin{proof}
+At every reached epoch the pilot and validation norm tails each obey
+Lemma~\ref{lem:v3-blocks}; validation is handled conditionally on the
+pilot.  A union bound shows that $P_j,V_j\le\sqrt{q(d,p_j)}$ for all
+reached epochs with probability at least
+$1-2\sum_jp_j\ge1-\alpha$.
+On this event Lemma~\ref{lem:v3-progress} forces return no later than
+$j_\alpha$.  Each epoch uses at most $2(2^j+K)$ measurements, and
+\[
+ \sum_{j=0}^{J}2(2^j+K)
+     =2(2^{J+1}-1)+2K(J+1)<4\,2^J+2K(J+1).
+\]
+In~\eqref{eq:v3-hp-index} the left side grows exponentially in $j$,
+whereas the right side is $O(\sqrt{\log(j+1)}+1)$, proving finiteness.
+The final joint statement is another union bound, not a conditioning
+argument on the event of correctness.
+\end{proof}
+
+The integer criterion is nonasymptotic and can be evaluated from its
+displayed instance constants.  It is an analysis bound; the algorithm
+does not know $C_0$.  The next result gives an unconditional expectation
+bound, so no inference from a single confidence event to finite mean is
+needed.
+
+\subsection{Finite expected observation cost}
+Define
+\begin{align}
+ q_0&=q(d,\delta/2),&
+ B_0&=4q_0+8,& B_1&=32\log2,\nonumber\\
+ H_d&=(1+d/2)\log2,&
+ \gamma&=\frac{C_0}{16A_0^2}.
+ \label{eq:v3-expectation-constants}
+\end{align}
+Let $j_0$ be the first nonnegative integer for which
+\begin{equation}\label{eq:v3-mean-index}
+ 2^{j_0}C_0\ge
+          \max\{B_0+B_1j_0,\ 16A_0^2H_d\},
+ \qquad t_0=2^{j_0},\quad e_0=e^{-\gamma t_0/2}.
+\end{equation}
+This index is again finite and independent of any unknown future data.
+
+\begin{theorem}[Unconditional finite-mean bound]
+\label{thm:v3-mean}
+On every fixed instance with $C_*(\theta)>0$, the policy returns almost
+surely and
+\begin{equation}\label{eq:v3-mean-bound}
+ \mathbb E_\theta\tau
+ \le4t_0+2K(j_0+1)
+              +\left(\frac8\gamma+\frac{4K}{\gamma t_0}\right)e_0.
+\end{equation}
+The bound is unconditional, allowing erroneous early returns as well as
+all pilot and validation fluctuations.
+\end{theorem}
+\begin{proof}
+For epoch $j$, if both $P_j,V_j\le R_j$ with
+$R_j=\sqrt{n_jC_0/2}/A_0$, Lemma~\ref{lem:v3-progress} gives a distance
+at least $\sqrt{n_jC_0/2}-1$.  Hence the epoch must return whenever
+\[
+ n_jC_0\ge2\left(1+\sqrt{q(d,\delta_j)+1}\right)^2.
+\]
+The right side is at most $4q(d,\delta_j)+8$.  Since
+$q(d,\delta_j)=q_0+8\log(j+1)\le q_0+8j\log2$,
+the first inequality in~\eqref{eq:v3-mean-index} is sufficient.
+For $d\ge1$, $\delta<1$ we have $B_0>B_1$; therefore once
+$2^jC_0\ge B_0+B_1j$ holds, it continues to hold at every later
+integer by induction.  The second condition in~\eqref{eq:v3-mean-index}
+also persists.
+
+The same Gaussian exponential-moment calculation, now at threshold
+$R_j$, gives the conditional failure bound at each reached epoch $j\ge j_0$
+\[
+ \mathbb P\{\text{epoch }j\text{ fails to return}\mid
+                       \text{history before its pilot}\}
+ \le2^{1+d/2}\exp\left(-\frac{n_jC_0}{8A_0^2}\right)
+ \le e^{-\gamma n_j}.
+\]
+For the last inequality use $\gamma n_j\ge H_d$.
+The pilot calculation is unconditional on its own fresh data; the
+validation calculation is conditional on the pilot and uniform over its
+chosen design.  Thus this bound is valid for every earlier history.
+For $j\ge j_0+1$, reaching epoch $j$ requires failure at $j-1$, and
+therefore has probability at most $e^{-\gamma2^{j-1}}$.
+
+Sum the epoch costs using nonnegativity.  The prefix through $j_0$
+costs less than $4t_0+2K(j_0+1)$.  For the tail put $t_k=t_0 2^k$;
+it is bounded by
+\[
+ \sum_{k\ge0}(4t_k+2K)e^{-\gamma t_k}.
+\]
+The intervals $[t_k/2,t_k]$ have disjoint interiors and cover
+$[t_0/2,\infty)$.  On each interval,
+\[
+ t_ke^{-\gamma t_k}
+      \le2\int_{t_k/2}^{t_k}e^{-\gamma s}\,ds.
+\]
+Hence $\sum_k t_ke^{-\gamma t_k}\le2e_0/\gamma$ and
+$\sum_k e^{-\gamma t_k}\le2e_0/(\gamma t_0)$.
+This proves~\eqref{eq:v3-mean-bound}.  A nonnegative observation count
+that is infinite on nontermination cannot have finite expectation on a
+positive-probability nontermination event; thus return occurs almost surely.
+\end{proof}
+
+The leading quantities involve the reference-design conditioning
+$A_0^2$, dimension, dyadic overshoot, and the fixed floor $1-\eta$.
+They are deliberately explicit and can be large.  This is not a sharp
+characteristic-time coefficient or a guarantee of good moderate-confidence
+performance.  When $C_*(\theta)=0$, safety still holds, but these stopping
+bounds make no termination assertion.
+
+\begin{corollary}[Positive tolerance guarantees positive information]
+\label{cor:v3-positive-tolerance}
+For the finite linear-terminal model of Section~1, suppose
+$\varepsilon>0$ and put $F=\max_z\norm{\phi_z}_2$.
+In the nontrivial branch, $F>0$ and for every parameter,
+\[
+ C_*(\theta)\ge\frac{\kappa\varepsilon^2}{8F^2}>0.
+\]
+Consequently the preceding finite-mean observation theorem applies at
+every parameter, without requiring a unique best action. Its observation
+bound may use the known lower constant
+$C_0=(1-\eta)\kappa\varepsilon^2/(8F^2)$ in place of the unknown
+$(1-\eta)C_*(\theta)$.
+\end{corollary}
+\begin{proof}
+Choose an action $a$ whose value is globally maximal at $\theta$, so
+its regret there is zero. Each terminal support function is
+$F$-Lipschitz in Euclidean norm; their difference, the action's regret,
+is therefore $2F$-Lipschitz. Every $\lambda\in Q_a$ has regret at least
+$\varepsilon$, by the component inequalities defining $Q_a$.
+Thus $\norm{\lambda-\theta}_2\ge\varepsilon/(2F)$.
+Since $M_0\succeq\kappa I_d$,
+$I_a(\theta,M_0)\ge\kappa\varepsilon^2/(8F^2)$.
+The unrestricted design supremum includes $w^0$, proving the claim.
+If all features vanish, all actions are universal and the policy has
+already returned. Every progress and tail inequality above remains
+valid when $C_0$ is replaced by any smaller positive constant.
+\end{proof}
+
+\subsection{Allocation computation is charged separately}
+Here is a finite computation bound for an implementation that uses V2's
+doubling-epoch game, not an exact global allocation optimizer.  At epoch
+$j$ and action $a$, request each projection pair to gap at most
+$\zeta_j=1/(4n_j)$; stop its game once the computed allocation interval
+has width at most $\xi_j=1/(2n_j)$.  The contracts of the preceding
+theorems are then satisfied.
+
+Choose a fixed feasible anchor $\bar\lambda_{a,z}$ for each component and
+write
+\begin{align}
+ A_a&=\max_{z\in E_a}\norm{\bar\lambda_{a,z}}_2,\nonumber\\
+ h_a&=\frac{(1-\eta)L^2}{\eta\kappa}\sqrt{\log K}
+                                      +\sqrt{\log m_a},\nonumber\\
+ c_H&=1-1/\sqrt2,\qquad
+ B_{j,a}=\frac{L^2}{2}\max_z
+              \norm{\widehat\theta^p_j-\bar\lambda_{a,z}}_2^2.
+ \label{eq:v3-work-constants}
+\end{align}
+The number $T_{j,a}$ of allocation-game rounds is bounded pathwise by
+\begin{equation}\label{eq:v3-path-work}
+ T_{j,a}\le1+\frac{8n_j^2B_{j,a}^2h_a^2}{c_H^2}.
+\end{equation}
+If $B_{j,a}=0$, every component contains the center and the floored
+information optimum is zero, so a zero-width interval can be returned
+without running exponential weights.  This degenerate branch obeys the
+displayed bound as well.
+
+For clarity an explicit expected total-round bound follows.  Define
+\begin{align}
+ P_a&=\frac{16L^4h_a^2}{c_H^2}(\norm\theta_2+A_a)^4,
+ &Q_a&=\frac{16L^4h_a^2d(d+2)}{c_H^2\kappa^2},\nonumber\\
+ S_0&=j_0+1+\frac{2e_0}{\gamma t_0},
+ &S_2&=\frac{4t_0^2-1}{3}
+            +16\left(\frac{t_0}{2\gamma}+\frac1{\gamma^2}\right)e_0.
+ \label{eq:v3-total-work}
+\end{align}
+
+\begin{theorem}[Finite expected allocation-round count]
+\label{thm:v3-computation}
+Let $\mathcal T$ be the total allocation-game rounds across all actions
+and all reached epochs.  Under the same positive-information assumption,
+\begin{equation}\label{eq:v3-computation}
+ \mathbb E_\theta\mathcal T
+       \le S_2\sum_a P_a+S_0\sum_a(1+Q_a).
+\end{equation}
+The expected number of projection-pair requests, counting one request per
+component per game round and one per selected component for validation,
+is at most $m_{\max}(\mathbb E\mathcal T+S_0)$, where
+$m_{\max}=\max_a m_a$.
+These are oracle-request and arithmetic-round counts, not wall-clock or
+bit-complexity bounds for the QP solver.
+\end{theorem}
+\begin{proof}
+V2's horizon-free bound gives
+$T\ge8n_j^2B_{j,a}^2h_a^2/c_H^2$ as a sufficient integer iteration
+count; rounding up proves~\eqref{eq:v3-path-work}.
+Conditional on reaching epoch $j$, its pilot block is fresh and has the
+same fixed design.  With $e=\widehat\theta^p_j-\theta$, the Gaussian
+fourth moment and $G^p_j\succeq n_j\kappa I$ give
+\[
+ \mathbb E\norm e_2^4\le\frac{d(d+2)}{n_j^2\kappa^2}.
+\]
+To verify the Gaussian moment, expand
+$(\sum_{i=1}^d Z_i^2)^2$, use $\mathbb EZ_i^4=3$ and
+$\mathbb EZ_i^2Z_k^2=1$ for $i\ne k$, and use the precision lower
+bound.  The inequality $(a+b)^4\le8(a^4+b^4)$ implies
+\[
+ \mathbb EB_{j,a}^2\le2L^4\left[
+       (\norm\theta_2+A_a)^4+\frac{d(d+2)}{n_j^2\kappa^2}\right].
+\]
+Thus $\mathbb E[T_{j,a}\mid\text{reach }j]\le1+Q_a+P_an_j^2$.
+The expectation bound for reaching epochs in
+Theorem~\ref{thm:v3-mean} gives total expected reached epochs at most
+$S_0$.  The prefix sum of $n_j^2$ through $j_0$ is
+$(4t_0^2-1)/3$.  For the tail it gives
+$4\sum_{k\ge0}t_k^2e^{-\gamma t_k}$.
+On $[t_k/2,t_k]$, $s\ge t_k/2$ and
+$e^{-\gamma s}\ge e^{-\gamma t_k}$, so
+\[
+ t_k^2e^{-\gamma t_k}
+    \le4\int_{t_k/2}^{t_k}s e^{-\gamma s}\,ds.
+\]
+Summing and integrating bounds the tail by
+$16(t_0/(2\gamma)+1/\gamma^2)e_0$, yielding $S_2$ and
+\eqref{eq:v3-computation}.  Finally each game round requests at most
+$m_{\max}$ pairs, and each reached validation block requests at most
+$m_{\max}$ more; take expectations.
+\end{proof}
+
+The fourth-moment calculation is why an expected computation claim is
+legitimate here despite unbounded Gaussian pilot estimates.  It still
+does not bound the internal work of a certified pair oracle.  V2's cache
+and center-drift certificates can reduce the actual request count; no
+such reduction is needed for the conservative bound above.
+
+\subsection{Checks and interpretation}
+The \href{run:program_C_information_checks_V3.py}{V3 check program}
+and its \href{run:program_C_information_checks_V3.json}{JSON report}
+exercise rounding, data-selected action/design validation, primal--dual
+stopping, and the finite-epoch inequalities on finite Gaussian examples.
+There are four measurement types in dimension two and three overlapping
+root supports.  Two truths cover both multiple-correct-answer and
+unique-correct-answer cases.  Twenty-four independent campaigns at
+$\delta=0.05$ completed with zero erroneous certificates, using between
+$8$ and $277$ observations (mean $124$).  All tested precision-rounding
+and finite-epoch progress inequalities passed.  Exact-law simulation used
+Gaussian sufficient statistics for each independent block, rather than
+drawing each observation separately.
+
+For conservative feasible-design lower information rates, the displayed
+expected-observation bounds evaluate to approximately $6963.28$ and
+$2965.15$ on the two truths.  This comparison exposes the conservatism of
+the theorem; it is not evidence for a sharp leading constant.  Designs
+were proposed by SciPy SLSQP and checked through V2's affine-upper-model
+LP and component primal--dual objectives.  Consequently these checks
+exercise the \emph{allocation-interval contract}; they do not benchmark
+the doubling-epoch game implementation used for the explicit computation
+bound.  Small QPs use an independent active-set enumeration.
+
+All arithmetic is floating point.  Neither zero errors in 24 campaigns
+nor successful solver status proves the statistical guarantees or supplies
+outward-certified feasibility.  The complete guarantees are the analytic
+theorems above under their verified-oracle premises.
+
+This iteration supplies the statistical bridge that V2 lacked: a policy
+uses computed allocation intervals, tolerates inexact validation projections,
+selects among multiple correct answers without a stability assumption, and
+has uniform error control plus explicit finite expectation bounds.  It
+does so at the cost of repeated independent blocks, a fixed reference
+design, dimension-dependent confidence radii, and conservative computation
+budgets.  The manuscript already has sharper asymptotic and
+discovery/confirmation existence results.  The advance in this notebook
+is a fully specified interface to V2's feasible-pair allocation certificates
+and explicit charging of their computational rounds, not a claim to have
+resolved practical instance-optimal acquisition on large search graphs.
+
+
+% Appended iteration V4; all prior text preserved.
+\clearpage
+\section{Iteration V4: constant-accuracy allocation and logarithmic epoch work}
+\label{sec:v4-constant-accuracy}
+\noindent\textbf{Added 28 November 2026.}
+V3 requested allocation accuracy $1/(2n_j)$ at observation epoch $j$.
+That precision is unnecessarily stringent at a fixed positive decision
+tolerance.  This iteration proves a uniform positive information floor
+and uses it to obtain a multiplicative allocation certificate with an
+accuracy independent of the epoch and confidence level.  The resulting
+policy retains explicit fixed-confidence observation bounds and has only
+$O(\log\log(1/\delta))$ expected allocation-game rounds on each fixed
+positive-tolerance instance, with explicit parameter-dependent constants.
+The assertion counts game rounds and projection-pair requests, not the
+unbounded internal work of a numerical optimizer.
+
+The manuscript already has a finite-confidence discovery/confirmation
+theorem with a sharper leading observation constant and a discussion of
+finite numerical-oracle costs.  The improvement here is a proved
+computation bound for the feasible-pair allocation interface developed in
+V2, replacing V3's confidence-dependent accuracy demand.  No new generic
+existence or practical instance-optimality claim is made.
+
+\subsection{A uniform information floor at positive tolerance}
+Retain V3's finite Gaussian linear model, measurement dictionary,
+full-support reference design, and finite action family.  In this
+iteration assume
+\[
+ \varepsilon>0,\qquad F=\max_{z\in Z}\norm{\phi_z}_2>0,
+ \qquad \bigcup_{a\in\mathcal A}S(a)=Z.
+\]
+Every support is nonempty.  A universally correct action with an empty
+screened family is handled before allocation as in V3.  If $F=0$, every
+terminal reward is zero and any action can be returned immediately.
+We work in the remaining nontrivial branch.  The fixed floor is
+$0<\eta<1$, and
+\[
+ C_{\eta,*}(\vartheta)=\max_a\sup_{w\in\Delta_K}
+             I_a(\vartheta,M_\eta(w)),\qquad
+ c_{\min}=\frac{\kappa\varepsilon^2}{8F^2}>0.
+\]
+
+\begin{lemma}[Uniform positive information]
+\label{lem:v4-uniform}
+For every center $\vartheta\in\R^d$,
+\begin{equation}\label{eq:v4-uniform}
+ C_{\eta,*}(\vartheta)\ge
+            \max_a I_a(\vartheta,M_0)\ge c_{\min}.
+\end{equation}
+In particular this lower bound does not lose a factor $1-\eta$.
+\end{lemma}
+\begin{proof}
+Choose a terminal $y^*$ maximizing $\phi_y^\top\vartheta$ and an
+action $a$ retaining it.  Every $\lambda\in\calH_{a,z}$ satisfies
+$(\phi_z-\phi_{y^*})^\top\lambda\ge\varepsilon$, whereas
+$(\phi_z-\phi_{y^*})^\top\vartheta\le0$.  Therefore
+\[
+ \varepsilon\le(\phi_z-\phi_{y^*})^\top(\lambda-\vartheta)
+          \le2F\norm{\lambda-\vartheta}_2.
+\]
+Since $M_0\succeq\kappa I_d$, every such alternative has information
+at least $\kappa\varepsilon^2/(8F^2)$ under $M_0$.  Taking the infimum
+over components proves the second inequality.  For the first, choose
+$w=w^0$ in the floored family: $M_\eta(w^0)=M_0$ exactly.  Thus $M_0$
+is already a feasible floored design.
+\end{proof}
+
+\begin{remark}[Exact certification is a different boundary case]
+At $\varepsilon=0$, take scalar terminal features $1,-1$, singleton
+root supports, and measurement feature $1$.  At $\vartheta=0$ the closed
+invalidating half-line for either action contains the center, so both
+information values vanish.  No positive center-uniform $c_{\min}$ is
+available.  The construction below is restricted to $\varepsilon>0$;
+it does not establish its computation bound uniformly for exact
+certification.  Instance-specific relative certificates can still be
+useful away from zero-information parameters.
+\end{remark}
+
+\subsection{A computable relative allocation certificate}
+Fix a desired multiplicative loss $\rho>0$ and set
+\begin{equation}\label{eq:v4-accuracy}
+ \xi=\frac{\rho c_{\min}}{1+\rho},\qquad\zeta=\frac\xi2.
+\end{equation}
+These positive numbers use known model constants; neither the true
+parameter, epoch size, nor $\delta$ appears.  At a frozen pilot center,
+each action's V2 game produces an interval $[L_a,U_a]$ and a returned
+floored design $v_a$, with
+\[
+ 0\le L_a\le I_a(\vartheta,M(v_a))\le C_{\eta,a}(\vartheta)\le U_a.
+\]
+Let $L_{\max}=\max_a L_a$, $U_{\max}=\max_a U_a$, and select an action
+$\widehat a\in\argmax_a L_a$ with fixed tie breaking.
+
+\begin{theorem}[Relative selection from finite intervals]
+\label{thm:v4-relative}
+If
+\begin{equation}\label{eq:v4-relative-stop}
+                   U_{\max}\le(1+\rho)L_{\max},
+\end{equation}
+then
+\begin{equation}\label{eq:v4-quality}
+ I_{\widehat a}(\vartheta,M(v_{\widehat a}))
+                \ge\frac{C_{\eta,*}(\vartheta)}{1+\rho}>0.
+\end{equation}
+It is sufficient to solve every action's interval to width at most
+$\xi$ from~\eqref{eq:v4-accuracy}.
+\end{theorem}
+\begin{proof}
+The interval contract gives $C_{\eta,*}(\vartheta)\le U_{\max}$ and
+$I_{\widehat a}(\vartheta,M(v_{\widehat a}))\ge L_{\max}$, proving
+\eqref{eq:v4-quality} under~\eqref{eq:v4-relative-stop}.
+If all widths are at most $\xi$, then
+\[
+ L_{\max}\ge C_{\eta,*}(\vartheta)-\xi
+    \ge\frac{C_{\eta,*}(\vartheta)}{1+\rho}
+    \ge\frac{c_{\min}}{1+\rho}.
+\]
+The middle inequality follows from
+$\xi=\rho c_{\min}/(1+\rho)\le\rho C_{\eta,*}(\vartheta)/(1+\rho)$.
+Also $U_{\max}-L_{\max}\le\xi\le\rho L_{\max}$, proving the relative
+stopping condition.
+\end{proof}
+
+Here is a fully specified allocation schedule, allowing much earlier
+termination than the conservative absolute accuracy may suggest.  Start
+one V2 doubling-epoch game per action at the same center; each component
+oracle must return a feasible pair of gap at most $\zeta$.  In round-robin
+order advance every unfinished game by one game round.  Freeze a game as
+soon as its current interval width is at most $\xi$, keeping that
+interval and its returned average design.  After one initial round of
+every nondegenerate game, and after each subsequent complete round-robin
+cycle, check~\eqref{eq:v4-relative-stop}; when it holds, stop all games
+and return the selected action and design.  An action with V2 constant
+$B_a=0$ has zero information for every design and is initialized directly
+as a finished zero-width interval.  The global lower bound prevents all
+actions from having zero information.
+
+Because frozen intervals remain valid at this unchanged center, the
+relative test remains valid with unequal game lengths.  After every
+individual game meets width $\xi$, Theorem~\ref{thm:v4-relative}
+guarantees the global test.  Thus each game is advanced no further than
+its own constant-accuracy budget.  The schedule does not require a
+monotone trajectory of any unfinished game's interval width.
+
+\subsection{The statistical policy and its improved progress bound}
+Use V3's fresh pilot and independent validation epochs, with
+$n_j=2^j$, $\delta_j=\delta/[2(j+1)^2]$, reference pilot counts
+$\lceil n_jw_x^0\rceil$, and validation counts
+$\lceil n_jv_{j,x}\rceil$.  Replace only its allocation stage by the
+relative procedure just specified.  Validation still requests a feasible
+primal--dual pair of gap at most $1/2$ for \emph{every} screened component
+of the selected action, and returns only when all dual lower bounds are
+at least $q(d,\delta_j)/2$.  The independent validation block and all
+confidence thresholds are unchanged.
+
+For a fixed true parameter define
+\begin{equation}\label{eq:v4-stat-constants}
+ C_\rho=\frac{C_{\eta,*}(\theta)}{1+\rho},\qquad
+ b_\rho=\left(1+\frac1{\sqrt{1+\rho}}\right)\frac L{\sqrt\kappa},
+ \qquad A_\rho=1+b_\rho.
+\end{equation}
+These constants satisfy
+\[
+ C_\rho\ge\frac{c_{\min}}{1+\rho}>0,
+ \qquad C_\rho\ge\frac{1-\eta}{1+\rho}C_*(\theta).
+\]
+The first bound uses $M_0$ directly; the second relates the analysis to
+the unrestricted information benchmark.  Neither is needed by the policy
+to choose its epoch size.
+
+\begin{lemma}[Multiplicative allocation progress]
+\label{lem:v4-progress}
+With the pilot and validation errors $P_j,V_j$ defined in V3,
+\begin{equation}\label{eq:v4-progress}
+ \sqrt{2I_{a_j}(\widehat\theta^v_j,G^v_j)}
+          \ge\left[\sqrt{2n_jC_\rho}-b_\rho P_j-V_j\right]_+.
+\end{equation}
+If the right-hand bracket is at least $\sqrt{q(d,\delta_j)+1}$, the
+epoch must return.  The additive constant $1$ in V3's progress bracket
+is absent.
+\end{lemma}
+\begin{proof}
+Write $e=\norm{\widehat\theta^p_j-\theta}_2$.  The relative allocation
+certificate gives
+\[
+ \sqrt{2I_{a_j}(\widehat\theta^p_j,M(v_j))}
+        \ge\frac{\sqrt{2C_{\eta,*}(\widehat\theta^p_j)}}{\sqrt{1+\rho}}.
+\]
+Every normalized design matrix is at most $L^2I_d$.  Consequently the
+square-root information of the chosen design, and the supremum of that
+quantity over actions and floored designs, are $L$-Lipschitz in their
+center.  Moving both sides from the pilot center to the truth costs at
+most $(1+(1+\rho)^{-1/2})Le$.  Therefore
+\[
+ \sqrt{2I_{a_j}(\theta,M(v_j))}
+ \ge\left[\sqrt{2C_\rho}
+       -\left(1+\frac1{\sqrt{1+\rho}}\right)Le\right]_+.
+\]
+Use $e\le P_j/\sqrt{n_j\kappa}$, validation precision
+$G^v_j\succeq n_jM(v_j)$, homogeneity, and one final center move of size
+at most $V_j$ to obtain~\eqref{eq:v4-progress}.  The validation dual
+lower bounds lose at most $1/2$ from each component optimum, so the stated
+distance threshold implies the return test exactly as in V3.
+\end{proof}
+
+\begin{theorem}[Uniform safety and a high-probability count bound]
+\label{thm:v4-safety}
+For every $\theta\in\R^d$ the probability of ever returning an
+$\varepsilon$-incorrect action is at most $\delta$.  For
+$0<\alpha<1$, put $p_j=\alpha/[4(j+1)^2]$ and let $j_\alpha$ be the
+first integer with
+\begin{equation}\label{eq:v4-hp-index}
+ \sqrt{2\,2^{j_\alpha}C_\rho}
+      \ge A_\rho\sqrt{q(d,p_{j_\alpha})}
+                         +\sqrt{q(d,\delta_{j_\alpha})+1}.
+\end{equation}
+Then $j_\alpha$ is finite and
+\[
+ \mathbb P_\theta\{\tau\le4\,2^{j_\alpha}+2K(j_\alpha+1)\}
+       \ge1-\alpha.
+\]
+Correctness and this observation budget hold jointly with probability at
+least $1-\delta-\alpha$.
+\end{theorem}
+\begin{proof}
+Conditional on the entire pilot and earlier history, the fresh validation
+estimate has the exact Gaussian confidence ellipsoid of V3's
+Lemma~\ref{lem:v3-blocks}.  Its failure probability is at most
+$\delta_j$ regardless of the selected action or design.  The lower dual
+objectives certify the entire selected family.  Summing over epochs gives
+error at most $\sum_j\delta_j\le\delta$; allocation quality is not a
+premise of this safety argument.  For the count bound, the same lemma
+and a union bound give $P_j,V_j\le\sqrt{q(d,p_j)}$ simultaneously on
+reached epochs with probability at least $1-\alpha$.
+Lemma~\ref{lem:v4-progress} then forces return by $j_\alpha$.
+Summing the rounded counts gives the displayed budget.  The information
+constant is positive, so the exponential growth of the left side of
+\eqref{eq:v4-hp-index} dominates its logarithmic right side and the index
+is finite.  A final union bound gives the joint statement.
+\end{proof}
+
+\subsection{Expected observations and expected reached epochs}
+For compact explicit formulas set
+\begin{equation}\label{eq:v4-tail-constants}
+ q_0=q(d,\delta/2),\qquad H_d=(1+d/2)\log2,
+       \qquad\gamma_\rho=\frac{C_\rho}{16A_\rho^2}.
+\end{equation}
+Let $j_0$ be the first integer $j\ge1$ satisfying
+\begin{equation}\label{eq:v4-mean-index}
+ 2^jC_\rho\ge
+     \max\{2q_0+2+16j\log2,\ 16A_\rho^2H_d\}.
+\end{equation}
+Define $t_0=2^{j_0}$, $e_0=e^{-\gamma_\rho t_0/2}$, and
+\begin{equation}\label{eq:v4-epochs}
+ S_\rho=j_0+1+\frac{2e_0}{\gamma_\rho t_0}.
+\end{equation}
+The restriction $j\ge1$ is only for a simple monotonicity argument in the
+bound; the policy still starts at epoch zero and may return there.
+
+\begin{theorem}[Finite mean with multiplicative allocation loss]
+\label{thm:v4-mean}
+On every $\theta\in\R^d$ under the positive-tolerance assumptions, the
+policy returns almost surely and
+\begin{align}
+ \mathbb E_\theta\tau
+    &\le4t_0+2K(j_0+1)
+       +\left(\frac8{\gamma_\rho}
+                      +\frac{4K}{\gamma_\rho t_0}\right)e_0,
+       \label{eq:v4-mean}\\
+ \mathbb E_\theta[\text{number of reached epochs}]&\le S_\rho.
+       \label{eq:v4-epoch-bound}
+\end{align}
+These bounds may also be made parameter-uniform by replacing $C_\rho$
+everywhere in the bound construction by the known lower bound
+$c_{\min}/(1+\rho)$.
+\end{theorem}
+\begin{proof}
+Put $R_j=\sqrt{n_jC_\rho/2}/A_\rho$.
+If $P_j,V_j\le R_j$, then~\eqref{eq:v4-progress} gives distance at least
+$\sqrt{n_jC_\rho/2}$.  Therefore the epoch returns whenever
+$n_jC_\rho\ge2q(d,\delta_j)+2$.  Since
+\[
+ q(d,\delta_j)=q_0+8\log(j+1)\le q_0+8j\log2,
+\]
+the first term of~\eqref{eq:v4-mean-index} is sufficient.  Once this
+linear-versus-dyadic inequality holds at $j\ge1$, it holds at every
+later integer: its right side exceeds the next additive increment
+$16\log2$, while its left side doubles.  The second term of
+\eqref{eq:v4-mean-index} also persists.
+
+Conditional on any earlier history at a reached epoch, the pilot has
+fresh Gaussian noise.  Conditional further on that pilot, the validation
+block has fresh Gaussian noise and a fixed chosen design.  The Gaussian
+exponential-moment bound thus gives, for $j\ge j_0$,
+\begin{align*}
+ \mathbb P\{\text{epoch }j\text{ fails}\mid\text{earlier history}\}
+ &\le 2^{1+d/2}\exp\left(-\frac{n_jC_\rho}{8A_\rho^2}\right)\\
+ &\le e^{-\gamma_\rho n_j},
+\end{align*}
+where the last inequality uses $\gamma_\rho n_j\ge H_d$.
+Thus epoch $j\ge j_0+1$ is reached with probability at most
+$e^{-\gamma_\rho2^{j-1}}$.  Summing its cost $2(2^j+K)$ gives exactly
+the tail calculation in V3's Theorem~\ref{thm:v3-mean}:
+for $s_k=t_0 2^k$,
+\[
+ \sum_k s_ke^{-\gamma_\rho s_k}\le\frac{2e_0}{\gamma_\rho},
+ \qquad
+ \sum_k e^{-\gamma_\rho s_k}\le\frac{2e_0}{\gamma_\rho t_0}.
+\]
+The prefix contributes less than $4t_0+2K(j_0+1)$ observations and
+$j_0+1$ epochs.  This proves both assertions, and finite expected
+observation count implies almost sure return.  All inequalities remain
+valid if a smaller positive lower information constant is substituted
+at the outset, proving the final statement.
+\end{proof}
+
+Unlike a high-probability-only argument, this proof controls bad-pilot
+histories and sums their costs.  It also applies when several correct
+answers exist; no action needs to stabilize across epochs.
+
+\subsection{Constant expected allocation work per reached epoch}
+Fix feasible anchors $\bar\lambda_{a,z}$, independent of $\delta$ and
+the data, and retain V3's constants
+\[
+ A_a=\max_z\norm{\bar\lambda_{a,z}}_2,\qquad
+ h_a=\frac{(1-\eta)L^2}{\eta\kappa}\sqrt{\log K}
+                        +\sqrt{\log m_a},\qquad c_H=1-1/\sqrt2.
+\]
+At a pilot center define
+$B_{j,a}=\frac{L^2}{2}\max_z
+\norm{\widehat\theta^p_j-\bar\lambda_{a,z}}_2^2$ as before, and set
+\begin{equation}\label{eq:v4-work-constant}
+ D_a=1+\frac{4L^4h_a^2}{c_H^2\xi^2}
+            \left[(\norm\theta_2+A_a)^4
+                          +\frac{d(d+2)}{\kappa^2}\right].
+\end{equation}
+The analysis constants $D_a$ depend on the instance and tolerance but
+not on $j$ or $\delta$.
+
+\begin{theorem}[Expected allocation rounds and projection requests]
+\label{thm:v4-work}
+Let $\mathcal T$ be total allocation-game rounds for the interleaved,
+freezing relative schedule across all actions and reached epochs.  Then
+\begin{equation}\label{eq:v4-work}
+ \mathbb E_\theta\mathcal T\le S_\rho\sum_{a\in\mathcal A}D_a.
+\end{equation}
+Including validation, the expected number of projection-pair requests is
+at most
+\begin{equation}\label{eq:v4-requests}
+ m_{\max}S_\rho\left(1+\sum_aD_a\right),
+ \qquad m_{\max}=\max_a m_a.
+\end{equation}
+Fixed preprocessing to obtain anchors, if required, is a separate
+confidence-independent cost.  Internal solver work per request is not
+bounded by these expressions.
+\end{theorem}
+\begin{proof}
+With pair gap at most $\zeta=\xi/2$, V2's horizon-free game theorem
+shows that action $a$ reaches absolute interval width $\xi$ after at
+most
+\begin{equation}\label{eq:v4-path-rounds}
+ T_{j,a}\le1+\frac{2B_{j,a}^2h_a^2}{c_H^2\xi^2}
+\end{equation}
+rounds.  Its actual contribution to the interleaved procedure is no
+larger, since it is frozen on reaching that width and the global relative
+test may stop earlier.  A zero $B_{j,a}$ is handled directly, avoiding a
+division by zero in a learning rate.
+
+Conditional on reaching epoch $j$, the fresh pilot has precision at least
+$n_j\kappa I_d$.  Its error $e=\widehat\theta^p_j-\theta$ obeys
+$\mathbb E\norm e_2^4\le d(d+2)/(n_j^2\kappa^2)$.
+Using $(a+b)^4\le8(a^4+b^4)$ as in V3 gives
+\[
+ \mathbb E[B_{j,a}^2\mid\text{reach }j]
+ \le2L^4\left[(\norm\theta_2+A_a)^4
+                          +\frac{d(d+2)}{n_j^2\kappa^2}\right].
+\]
+Since $n_j\ge1$, taking expectations in~\eqref{eq:v4-path-rounds}
+gives $\mathbb E[T_{j,a}\mid\text{reach }j]\le D_a$ uniformly over
+epochs.  Sum over actions and use
+Theorem~\ref{thm:v4-mean}'s reached-epoch bound to obtain
+\eqref{eq:v4-work}.  Each game round requests at most $m_{\max}$ pairs,
+and each reached validation epoch requests at most $m_{\max}$ more.
+This proves~\eqref{eq:v4-requests}.
+\end{proof}
+
+\begin{corollary}[Confidence dependence of observation and allocation work]
+\label{cor:v4-confidence}
+At every fixed instance with $\varepsilon>0$, fixed $\eta,\rho>0$, and
+fixed finite feature/measurement dictionaries,
+\[
+ \mathbb E_\theta\mathcal T
+       =O\bigl(1+\log\log(1/\delta)\bigr),\qquad
+ \mathbb E_\theta\tau=O\bigl(\log(1/\delta)\bigr)
+       \quad(\delta\downarrow0).
+\]
+The same double-logarithmic bound holds for projection-pair requests,
+including validation.  A conservative observation comparison is
+\begin{equation}\label{eq:v4-leading-observation}
+ \limsup_{\delta\downarrow0}
+       \frac{\mathbb E_\theta\tau}{\log(1/\delta)}
+ \le\frac{64}{C_\rho}
+ \le\frac{64(1+\rho)}{(1-\eta)C_*(\theta)}.
+\end{equation}
+This constant is an upper-bound artifact; no optimal leading constant is
+claimed.
+\end{corollary}
+\begin{proof}
+Only $q_0=2d\log2+4\log(2/\delta)$ depends on confidence in the
+index~\eqref{eq:v4-mean-index}.  For sufficiently large $q_0$, taking
+$j=\lceil\log_2(8q_0/C_\rho)\rceil$ satisfies both terms of that
+index, because $j=O(\log q_0)$ and all other constants are fixed.
+Thus $j_0=O(\log q_0)=O(\log\log(1/\delta))$.
+Also $\gamma_\rho t_0\ge H_d$, so
+$S_\rho\le j_0+1+2/H_d$.  The work bounds follow from
+Theorem~\ref{thm:v4-work}, whose $D_a$ contain no confidence dependence.
+
+For the sharper displayed observation constant, minimality of $j_0$
+implies, for all sufficiently small $\delta$,
+\[
+ \tfrac12 t_0 C_\rho
+     <2q_0+2+16(j_0-1)\log2.
+\]
+Indeed $j_0$ tends to infinity; hence at $j_0-1$ the fixed second
+threshold already holds and only the first can fail.  Since
+$j_0=o(q_0)$, this yields
+$\limsup t_0/\log(1/\delta)\le16/C_\rho$.
+In~\eqref{eq:v4-mean}, the epoch-overhead term is lower order and the
+exponential tail term tends to zero.  Multiply the leading $t_0$ bound
+by four and use $C_\rho\ge(1-\eta)C_*(\theta)/(1+\rho)$.
+\end{proof}
+
+The constants in~\eqref{eq:v4-work-constant} can be large, in particular
+because $\xi^{-2}$ scales polynomially in $1/\varepsilon$ and because
+the reference design may be ill-conditioned.  The result concerns the
+dependence on confidence for a fixed positive tolerance; it does not
+interchange the limits $\delta\downarrow0$ and $\varepsilon\downarrow0$.
+Validation calls have fixed requested absolute gap but growing precision
+matrices, so neither their bit work nor wall-clock cost is automatically
+constant.  The manuscript's sharper observation coefficient remains a
+distinct result.  Here the concrete gain is removal of the unnecessary
+$n_j^2$ allocation-precision factor in V3's computation accounting.
+
+\subsection{Actual game checks and statistical contract checks}
+The \href{run:program_C_information_checks_V4.py}{V4 check program}
+and \href{run:program_C_information_checks_V4.json}{JSON report} ran
+successfully.  The finite example has four Gaussian measurement types,
+three overlapping root supports, dimension two, $\varepsilon=0.1$,
+$\eta=0.3$, and $\rho=0.25$.  Its uniform constants are
+\[
+ c_{\min}=0.000625,\qquad\xi=0.000125,\qquad\zeta=0.0000625.
+\]
+The uniform lower information inequality passed at 81 centers, including
+the origin and several scales.  Three computations \emph{actually run}
+the interleaved V2 doubling-epoch games with deliberately inexact feasible
+pairs and the global relative stopping test:
+\[
+\begin{array}{c|r|r|c}
+\text{center}&\text{round-robin cycles}&\text{total game rounds}
+                                      &U_{\max}/L_{\max}\\ \hline
+(0,0)&240&720&1.2493352\\
+(1,1)&243&729&1.2491657\\
+(2,-1)&835&1671&1.2498607
+\end{array}
+\]
+All ratios are below $1+\rho=1.25$.  The first two games stopped before
+any individual action reached the conservative absolute width target;
+in the third, one action froze after one round.  Independently evaluated
+finite-grid designs provided lower reference values, and the returned
+designs satisfied the multiplicative inequalities against those values
+and the computed global upper endpoints.  The grid values are not claimed
+to be exact design optima.
+
+Twenty-four additional independent Gaussian pilot/validation campaigns
+exercise the constant-accuracy interval contract.  They had zero false
+certificates and used $8$--$275$ observations, with mean approximately
+$105.58$; the improved progress lower bound was positive in 25 tested
+epochs and all its inequalities held.  These campaigns use the separate
+SLSQP proposal plus affine-upper-model LP checks from V3, so they do not
+measure the runtime of the actual-game implementation.  The confidence
+calculation in the report shows the expected-epoch multiplier growing
+from about $11.46$ at $\log(1/\delta)\simeq3$ to $19$ at
+$\log(1/\delta)=10^4$ for one conservative feasible information rate.
+
+All executable evidence uses floating point.  It neither proves the
+error probabilities nor verifies outward rounding of the oracle pairs.
+The formal guarantees rely on the feasible-pair contract and complete
+proofs above.  The check program includes a zero-$B$ finished-game branch,
+and the note's scalar $\varepsilon=0$ counterexample is recorded in the
+JSON report.  No production code or earlier note version was changed.
+
+
+% Appended iteration V5; all prior text preserved.
+\clearpage
+\section{Iteration V5: an integrated policy, exact validation, and a computational negative result}
+\label{sec:v5-integrated}
+\noindent\textbf{Added 28 November 2026.}
+The V4 actual-game checks and statistical campaigns used different
+allocation implementations.  This iteration runs the multiplicative-weights
+game inside the observation loop, with sampling, stopping, and the small-QP
+solver all included.  It also replaces numerical stopping decisions by
+exact rational validation witnesses, checks every action if necessary,
+and records the active-set work instead of treating a projection oracle
+as a unit-cost primitive.
+
+The experimental outcome is mixed in sample count and unfavorable in
+computation.  On two deliberately constructed five-variant protein panels,
+the game used fewer observations on average than a matched uniform design,
+but median policy time was about $33$--$36$ times larger.  On a five-terminal
+proxy instance it used essentially the same observations and about $46$
+times the time.  The relative allocation target failed to complete before
+the declared compute cap in $173$ of $175$ game epochs.  These results do
+not establish an efficient instance-optimal acquisition policy.  They
+identify a concrete obstruction: the presently proved allocation rule is
+too expensive relative to the benefit on these small examples.
+
+\subsection{The executed protocol and its statistical scope}
+Retain the V4 finite-action assumptions, including nonempty supports
+whose union contains every terminal, positive tolerance, and a spanning
+measurement dictionary. A screened empty alternative family gives a
+universally $\varepsilon$-correct action and is handled immediately.
+The executable tests the nontrivial branch, with all component families
+nonempty. The main executable is the
+\href{run:program_C_acquisition_V5.py}{integrated acquisition program}.
+It retains the V3/V4 independent pilot and validation blocks and uses
+unit observation costs, $\delta=0.05$, $n_j=2^j$, and floor $\eta=0.3$.
+The game has target $\rho=0.5$ and a predeclared cap of $256$ round-robin
+cycles per pilot.  Both compared policies use identical fresh pilot
+counts.  At a reached epoch:
+\begin{enumerate}
+\item The pilot uses the uniform reference design and its own least-squares
+estimate.  Reference-design projections, charged as actual solver calls,
+supply feasible warm anchors and initial information scores.
+\item The \emph{game} policy actually executes the V2 exponential-weights
+updates, with active-set QPs at every update.  It freezes individually
+resolved games and stops early if the global relative interval condition
+holds.  At the cap it uses its current selected design, and explicitly
+records that relative quality was not established.  It does not substitute
+SLSQP or an uncharged global allocation solution.
+\item The \emph{uniform} policy uses the reference design for validation
+and orders candidate actions using the same pilot information scores.
+It uses no allocation-game rounds.
+\item A fresh independent validation block is drawn.  The pilot-selected
+action is checked first, followed by every other action if needed.  Each
+action check covers all of its screened excluded challengers.  The first
+action passing exact rational validation is returned; if none passes,
+the next epoch starts.
+\end{enumerate}
+Thus the candidate proposed by a capped game is not allowed to prevent
+eventual certification of another correct action.  The common validation
+ellipsoid protects a data-selected returned action, so checking several
+actions on the same block costs computation but no additional statistical
+union bound over actions.
+
+The measured experiments use a maximum of eleven epochs.  A run that
+does not return by that cap is reported as censored, not certified.  The
+termination theorem below concerns the unlimited-epoch extension; the
+finite experiment reports its actual censoring separately.
+
+Noise is generated from paired per-arm tapes indexed by
+$(\text{seed},\text{epoch},\text{pilot or validation},\text{arm})$.
+The two policies use the same initial segment of a tape whenever their
+counts overlap, while pilot and validation tapes remain independent.
+Methods are run in alternating order across seeds.  The recorded policy
+time includes allocation, all projection work, Gaussian draws, exact
+sums, least squares, and validation.  Fixed instance preparation and
+post-run checking are reported separately; JSON logging is outside the
+per-campaign timer.
+
+\subsection{A complete small-dimensional projection solver}
+For a component $\calH=\{\lambda:A\lambda\ge\varepsilon\mathbf1\}$,
+write $s$ for the number of its constraints and
+$b=\varepsilon\mathbf1-A\vartheta$.  In precision $V\succ0$, the
+projection problem in displacement coordinates is
+\[
+ \min_{v:Av\ge b}\tfrac12v^\top Vv.
+\]
+The code enumerates all active index subsets of cardinality at most $d$.
+For a subset $J$ with independent rows, it solves
+\begin{equation}\label{eq:v5-active-solve}
+ (A_JV^{-1}A_J^\top)\alpha_J=b_J,
+ \qquad v_J=V^{-1}A_J^\top\alpha_J.
+\end{equation}
+A candidate is retained only if $\alpha_J\ge0$ and $Av_J\ge b$.
+The empty subset supplies $v=0$, $\alpha=0$ when $b\le0$.
+
+\begin{theorem}[Completeness of exact active-set enumeration]
+\label{thm:v5-enumeration}
+If $\calH$ is nonempty, exact arithmetic enumeration finds an optimal
+candidate.  Every retained candidate is optimal and supplies matching
+primal and dual values.  If no candidate, including the empty subset,
+is retained, the component is infeasible.  At positive $\varepsilon$,
+this infeasibility test can be used for the initial strict-alternative
+screen.
+\end{theorem}
+\begin{proof}
+The strictly convex coercive objective has a unique minimizer $v^*$ on
+every nonempty closed feasible polyhedron.  Let $I$ be its active
+constraints and $k=Vv^*$.  The vector $k$ lies in the cone generated by
+the active row normals.  Otherwise separating $k$ from that finitely
+generated closed cone gives a direction $h$ with $A_Ih\ge0$ and
+$k^\top h<0$.  All inactive constraints have positive slack, so for
+sufficiently small $t>0$, $v^*+th$ remains feasible.  Its objective has
+negative derivative at zero, contradicting optimality.
+
+Express $k$ as a nonnegative combination of active normals.  If its
+positively weighted normals are dependent, move their coefficients along
+a nonzero linear dependence until at least one coefficient becomes zero,
+choosing the sign and largest feasible step to preserve nonnegativity.
+The represented vector is unchanged.  Repeating gives an independent
+subset $J$ of at most $d$ active normals and multipliers
+$\alpha_J\ge0$.  If $k=0$, the empty subset suffices.  Otherwise
+$v^*=V^{-1}A_J^\top\alpha_J$ and $A_Jv^*=b_J$ give
+\eqref{eq:v5-active-solve}; its Gram matrix is positive definite because
+the selected rows are independent.  Thus the enumeration finds this
+candidate.
+
+Conversely, a retained candidate satisfies primal feasibility, dual
+feasibility, stationarity, and complementarity.  Direct completion of
+the square, as in Lemma~\ref{lem:v2-gap}, shows its primal--dual gap
+is zero, proving optimality without a solver-status assumption.
+Existence of a minimizer proves the infeasibility conclusion by
+contraposition.  Finally, when $\varepsilon>0$, any point satisfying
+$A\lambda\ge\varepsilon\mathbf1$ can be scaled by a factor greater
+than one to make every inequality strict.  Hence a nonempty closed
+component has nonempty strict interior of the required kind, and an
+infeasible component contributes no invalidating alternative.
+\end{proof}
+
+The initialization and validation implementations perform these tests
+with \texttt{Fraction} arithmetic.  Acquisition uses floating-point
+enumeration for speed and records its feasibility tolerances.  Its
+intervals and relative-gap successes are numerical diagnostics; they
+are not asserted to be outward-certified V2 allocation certificates.
+In particular, the V4 multiplicative-quality theorem is not invoked
+for capped epochs.  Statistical safety is supplied independently by the
+exact validation step below.
+
+\paragraph{Charged solve complexity.}
+Define
+\[
+ N(d,s)=\sum_{r=1}^{\min(d,s)}\binom sr
+\]
+and the following conservative field-operation cost, with absolute
+constant factors suppressed:
+\begin{equation}\label{eq:v5-projection-work}
+ Q(d,s)=sd^2+s^2d+
+ \sum_{r=1}^{\min(d,s)}\binom sr
+                  (r^3+r^2d+d^2r+dr+sd+d^2).
+\end{equation}
+The first terms form the component Gram matrix. Each enumerated subset
+then pays for its linear solve, displacement reconstruction, every
+feasibility check, and objective evaluation. The $r^2d$ term also covers
+the initialization routine, which rebuilds a subset Gram matrix; $d^2r$
+charges the floating implementation's left-to-right multiplication of
+$V^{-1}A_J^\top\alpha_J$. Singular subsets are
+charged too.  With a supplied inverse, streaming enumeration uses
+$O(d^2+s^2+sd)$ memory.  There is no polynomial-in-$s,d$ claim for
+$N(d,s)$: the solver is suitable here because supports and dimensions
+are tiny.
+
+With $m_a$ components and $s_a$ inside constraints per action, a full
+allocation round pays $O(Kd^2)$ to form its precision, $O(d^3)$ for
+its shared matrix inverse,
+$\sum_zO(Q(d,s_a))$ for projections, and $O(m_aKd+K+m_a)$ for scores
+and weight updates.  Reference warm projections are additional calls,
+not free initializations.  At compute cap $H$, an epoch's allocation
+work is therefore bounded by
+\begin{equation}\label{eq:v5-allocation-work}
+ O\left(d^3+\sum_a m_aQ(d,s_a)
+     +H\sum_a[Kd^2+d^3+m_aQ(d,s_a)+m_aKd+K+m_a]\right).
+\end{equation}
+The exact validation code forms an inverse through $d$ exact linear
+solves, costing $O(d^4)$ field operations as implemented, and pays
+$\sum_a m_aO(Q(d,s_a))$ if all actions need checking.  Exact least
+squares, sufficient-statistic formation, and threshold evaluation are
+also counted or separately timed.
+
+These expressions charge the internal finite solver rather than only
+oracle requests.  For rational inputs, field operations are not unit
+bit operations: their cost grows with numerator and denominator lengths.
+Clearing denominators and applying determinant bounds yields polynomial
+bit lengths in the input bit size and matrix order for each fixed active
+subset; exact arithmetic then adds those costs to the exponential subset
+count.  No favorable general bit-complexity theorem follows.
+The executable records every QP invocation, attempted subset, and linear
+solve by order.  Its \emph{core} rational-operation counter covers selected
+loops, not all Python/Fraction internals or logarithmic-enclosure work.
+Its maximum rational bit length is observed at specified result
+checkpoints, not every intermediate.  Complete policy wall time includes
+all those operations, so partial counters are not presented as total
+hardware or bit-operation counts.
+
+\subsection{Exact finite-data validation witnesses}
+Let recorded validation data have exact sufficient statistics
+\[
+ G=\sum_xN_xu_xu_x^\top\succ0,\qquad
+ h=\sum_xu_x\sum_{i=1}^{N_x}Y_{x,i},\qquad\widehat\theta=G^{-1}h.
+\]
+For each component, the validator supplies a nonnegative rational
+multiplier vector $\alpha$ and computes
+\begin{equation}\label{eq:v5-dual-validation}
+ \ell=\alpha^\top(\varepsilon\mathbf1-A\widehat\theta)
+                  -\tfrac12(A^\top\alpha)^\top G^{-1}(A^\top\alpha)
+\end{equation}
+exactly.  Any such multiplier gives a valid lower bound, whether or not
+it is optimal.  Exact enumeration is useful for termination and tightness;
+feasibility alone is sufficient for a safe accepted witness.
+
+The Gaussian threshold also has a rational enclosure.  For $R\ge1$
+write $R=2^kv$ with integer $k\ge0$ and $1\le v<2$.  For $1\le x\le2$
+put $t=(x-1)/(x+1)\in[0,1/3]$ and
+\begin{equation}\label{eq:v5-log}
+ U_N(x)=2\sum_{r=0}^{N-1}\frac{t^{2r+1}}{2r+1}
+        +\frac{2t^{2N+1}}{(2N+1)(1-t^2)}.
+\end{equation}
+Choose $N\ge24$ large enough that the combined tail bound is at most
+$10^{-12}$, and set $\overline{\log R}=kU_N(2)+U_N(v)$.
+
+\begin{lemma}[Exact rational logarithmic enclosure]
+\label{lem:v5-log}
+For the preceding construction,
+\[
+ \log R\le\overline{\log R}\le\log R+10^{-12}<\log R+1.
+\]
+Every quantity in the upper enclosure is rational when $R$ is rational.
+\end{lemma}
+\begin{proof}
+Integration of the geometric expansion of $(1-t^2)^{-1}$ gives
+$\log x=2\sum_{r\ge0}t^{2r+1}/(2r+1)$.
+The omitted nonnegative tail is at most the final term of
+\eqref{eq:v5-log}, because $2r+1\ge2N+1$ in the tail.  Thus $U_N$
+is an upper bound whose excess is no larger than that remainder bound.
+The largest remainder over $x\in[1,2]$ occurs at $t=1/3$ and decays
+geometrically.  Choose $N$ so $(k+1)$ times this bound is at most
+$10^{-12}$.  Add $k$ copies for $\log2$ and one for $\log v$.
+\end{proof}
+
+At epoch $j$ the policy uses
+\[
+ \delta_j=\frac{\delta}{2(j+1)^2},\qquad
+ T_j=\overline{\log(2^d/\delta_j^2)}
+\]
+and accepts an action only if every component's exact lower bound
+\eqref{eq:v5-dual-validation} is at least $T_j$.
+
+\begin{theorem}[Safety independent of acquisition success]
+\label{thm:v5-safety}
+Under the stated independent known-variance Gaussian linear model, the
+unlimited- or capped-epoch procedure has probability at most $\delta$
+of ever returning an $\varepsilon$-incorrect action.  This holds with
+arbitrary pilot-measurable acquisition designs, including failed or
+capped allocation games, provided validation precision is nonsingular
+and every accepted component witness is checked correctly.
+\end{theorem}
+\begin{proof}
+Conditional on the history and pilot, the validation block is independent
+Gaussian with its chosen design.  Consequently
+$G^{1/2}(\widehat\theta-\theta)\sim N(0,I_d)$, and its squared norm has
+exponential moment $2^{d/2}$ at parameter $1/4$.
+Since $T_j\ge\log(2^d/\delta_j^2)$,
+\[
+ \mathbb P\{\norm{\widehat\theta-\theta}_G^2\ge2T_j
+                    \mid\text{history and pilot}\}
+       \le2^{d/2}e^{-T_j/2}\le\delta_j.
+\]
+If every accepted dual lower bound is at least $T_j$, the entire selected
+action's bad-alternative set is at distance at least $\sqrt{2T_j}$
+from the validation center.  V1's exact distance certificate protects
+that action throughout the same ellipsoid.  On the common ellipsoid
+coverage event $\norm{\widehat\theta-\theta}_G^2<2T_j$, this conclusion
+holds for any action selected using the
+validation data, so checking all actions requires no further union bound.
+Finally sum $\delta_j$ over reached epochs, obtaining total at most
+$\delta$.  The argument never assumes an accurate pilot, a successful
+allocation optimization, or an optimal dual multiplier.
+\end{proof}
+
+\paragraph{Finite representation and model assumptions.}
+The implementation interprets the recorded decimal model entries as
+rational features and known noise scales.  It sums the finite recorded
+observations exactly and solves for their exact rational OLS center.
+This removes floating-point sign errors from accepted dual comparisons.
+It does not prove that a finite-precision random-number generator has
+an exactly continuous Gaussian law, or that real laboratory assays follow
+that law.  The probability theorem is conditional on the stated
+statistical model; the executable simulations are numerical evidence.
+
+If data are known to be rounded versions of an ideal Gaussian block,
+with total squared rounding error at most $r^2$, there is a precise
+correction.  For design matrix $X$, the induced OLS-center error has
+$G$-norm at most $r$, because
+$X(X^\top X)^{-1}X^\top$ is an orthogonal projection.  Replacing the
+required distance $\sqrt{2T_j}$ by $\sqrt{2T_j}+r$ then preserves the
+same error bound by the triangle inequality.  Such a nonzero rounding
+budget is not claimed to have been established for the synthetic RNG
+or the original assays in these experiments.
+
+\subsection{Termination despite a capped, inaccurate candidate}
+The code checks all actions and explicitly enforces the validation count
+floor
+$N_x\ge\lceil n_j\eta/K\rceil$ for its uniform reference design.
+If rounding would exceed $n_j+K$ total validation observations, it falls
+back to uniform counts.  Hence
+$G_j\succeq n_j\eta M_0$ and the per-block count remains at most
+$n_j+K$.  This integer guard was audited to leave every recorded
+experimental count unchanged.
+
+\begin{theorem}[Uniform-floor completion of the capped-game policy]
+\label{thm:v5-termination}
+Assume the V4 finite-action hypotheses, $\varepsilon>0$, known spanning
+features, and exact complete validation projections. Assume also that
+each capped acquisition call returns a floored design in finite time;
+this is an algorithmic contract, not a theorem about arbitrary
+floating-point exceptions or hardware failure. Let
+\[
+ \bar C=\eta c_{\min}>0,\quad
+ \gamma=\bar C/16,\quad H_d=(d/2)\log2,\quad q_0=q(d,\delta/2).
+\]
+Let $j_0\ge1$ be the first integer satisfying
+\[
+ 2^{j_0}\bar C\ge
+       \max\{2q_0+4+16j_0\log2,\ 16H_d\},
+ \qquad t_0=2^{j_0},\quad e_0=e^{-\gamma t_0/2}.
+\]
+Regardless of capped acquisition choices, the unlimited-epoch policy
+returns almost surely and
+\begin{equation}\label{eq:v5-termination}
+ \mathbb E_\theta\tau\le
+ 4t_0+2K(j_0+1)
+       +\left(\frac8\gamma+\frac{4K}{\gamma t_0}\right)e_0.
+\end{equation}
+This is a conservative uniform-completion bound, not a relative
+information-optimality guarantee for capped designs.
+\end{theorem}
+\begin{proof}
+At the truth choose an action retaining a globally optimal terminal.
+Lemma~\ref{lem:v4-uniform} gives its information at $M_0$ at least
+$c_{\min}$.  Under the validation count floor its true-center distance
+is therefore at least $\sqrt{2n_j\bar C}$.  Moving to the validation
+center loses at most a standard Gaussian norm $Z_j$ in precision metric.
+If $Z_j\le\sqrt{n_j\bar C/2}$, its validation distance is at least
+$\sqrt{n_j\bar C/2}$.  Complete exact projection finds this action's
+true component minima. It is accepted whenever $n_j\bar C\ge4T_j$.
+Since $4T_j\le2q(d,\delta_j)+4$, a sufficient condition is
+\[
+ n_j\bar C\ge2q(d,\delta_j)+4.
+\]
+The first threshold in the definition of $j_0$ is sufficient and persists
+at every later epoch, using the same dyadic monotonicity argument as V4.
+The Gaussian exponential-moment bound gives conditional failure
+probability at most
+$2^{d/2}e^{-n_j\bar C/8}\le e^{-\gamma n_j}$ once the second
+threshold holds.  This conditional bound is uniform over every pilot
+history and every chosen floored design.  Summing the resulting reached
+epoch probabilities against $2(n_j+K)$ observations yields
+\eqref{eq:v5-termination}, using the geometric integral bounds proved in
+V3.  Its finiteness implies almost sure return.  Checking all actions is
+essential here: a permanently wrong pilot candidate alone could never
+be certified, regardless of measurement precision.
+\end{proof}
+
+\subsection{Independent exact checking of the saved runs}
+The \href{run:program_C_validation_verify_V5.py}{separate validation checker}
+does not import the acquisition or active-set implementation.  It
+reconstructs every exact sufficient statistic and dual objective from
+the saved counts, observation sums, rational model, and nonnegative
+multiplier vectors.  It verifies that all excluded components are present
+and checks the threshold against a separately computed tighter rational
+logarithmic enclosure.  The confidence target is bound to the predeclared
+$1/20$, rather than trusted from a certificate field; each record's epoch
+is bound to its containing trace epoch.
+
+The \href{run:program_C_validation_verification_V5.json}{checker report}
+records $662$ checked action records, $1226$ reconstructed dual objectives,
+and $48$ accepted certificates.  The smallest accepted dual-minus-threshold
+margin was approximately $0.02411$.  Deliberate changes to a dual weight,
+challenger list, threshold, sufficient statistic, confidence level, or
+containing epoch were all rejected.  This proves consistency of the saved
+finite-data inequalities under their declared model inputs; it is not a
+proof of Gaussian calibration or representative experimental performance.
+The separate \href{run:program_C_solver_checks_V5.py}{solver contract checks}
+verify exact primal--dual equality and complementarity on $35$ feasible
+small rational problems, including duplicate active constraints and a
+center-feasible zero-dual case; they also check an infeasible component,
+$16$ high-precision logarithmic enclosures, and unchanged integer counts
+in all $355$ saved epochs. These checks exercise the retained-candidate
+tie case in the floating solver and supplement, rather than replace,
+Theorem~\ref{thm:v5-enumeration}.
+
+\subsection{Predeclared paired experiment and measured tradeoffs}
+The \href{run:program_C_instances_V5.json}{instance file} records all
+feature vectors, supports, sequences, means, and source indices at
+repository commit
+\texttt{c9b11c0674b467cdda32a23ef57d558551675095}.
+The final experiment fixes eight paired seeds, a $256$-cycle game cap,
+eleven observation epochs, and the two matched protocols above.
+Initial one-seed pilot outputs are retained separately.  The cap was
+not increased until a favorable result appeared.
+
+The protein cases restrict the repository's two-edit GB1 and TrpB
+campaigns to five variants and two roots: one shared variant and two
+exclusive variants per root.  The root pair is the first legal pair in
+index order; the shared variant is the first index, and exclusive variants
+are the measured minimum and maximum in each side.  This uses measured
+fitness to construct designed subproblems, not a representative random
+sample of full campaigns.  The GB1 panel is
+\texttt{CAGV, CDWV, CYGV, AACV, AAGC}; the TrpB panel is
+\texttt{AAVS, AFVL, AIVS, VAVK, GAVS}.  In both cases the saturated
+model has $\phi_z=e_z$, the measured table values as arbitrary fixed
+means, and explicitly synthetic independent Gaussian noise with standard
+deviation $0.16$.  The tolerance is $0.05$.
+
+The third case uses all five terminals and exact three-dimensional feature
+geometry of the repository's \texttt{MotivationalProxyDAGProblem}, with
+its known common mean offset subtracted.  Its original bounded-noise
+oracle is explicitly replaced by Gaussian noise of the same stated
+standard deviation, and the tolerance is $0.025$.  These certificates
+concern the defined five-terminal problems.  They do not certify the
+original unrestricted protein DAGs or validate a fitted GP on measured
+fitness landscapes.
+
+All $48$ runs returned by the eleven-epoch cap, with zero censored runs
+and zero erroneous root certificates.  The
+\href{run:program_C_summary_V5.json}{summary},
+\href{run:program_C_analysis_V5.json}{paired analysis}, and
+\href{run:program_C_campaigns_V5.json}{full traces} give the complete
+results.  Descriptive observation comparisons are:
+\[
+\begin{array}{l|r|r|c|c}
+\text{panel}&\text{game mean}&\text{uniform mean}
+            &\text{earlier/same/later}&\text{capped/total}\\\hline
+\text{GB1}&550.625&680.000&2/6/0&63/63\\
+\text{TrpB}&631.125&761.250&2/6/0&61/63\\
+\text{proxy}&191.625&191.250&0/8/0&49/49
+\end{array}
+\]
+Small within-epoch count differences also arise from ceiling the designs.
+The sample reductions on the protein panels come from four paired runs
+stopping in earlier epochs.  Eight seeds per panel do not establish a
+broad distributional performance claim.
+
+The actual solve/time costs show the principal limitation:
+\[
+\begin{array}{l|r|r|r|r}
+\text{panel}&\text{mean QPs}
+ &\text{mean subsets}
+ &\text{median seconds}&\text{time ratio}\\\hline
+\text{GB1}&7869/63&43340/341&3.441/0.104&33.1\\
+\text{TrpB}&7996/64&43586/354&3.425/0.096&35.6\\
+\text{proxy}&4739/35&36562/274&2.520/0.054&46.4
+\end{array}
+\]
+Each slash-separated entry gives game/uniform results.
+These wall times are descriptive measurements on the present host, not
+portable latency guarantees.  The uniform comparator includes the same
+pilot projections and exact rational validation; its lower cost is not
+obtained by omitting statistical certification.  All preprocessing counts,
+solve orders, core arithmetic counters, observed rational sizes, and
+phase timings are available in the artifacts.
+
+\paragraph{Result and remaining work.}
+This iteration supplies an integrated executable acquisition policy and
+an independently checkable stopping mechanism, while explicitly exposing
+the cost of its optimization.  Under the predeclared cap, almost every
+game failed to certify its desired relative allocation quality.  Modest
+sample reductions on two designed panels did not offset solve overhead.
+The theorem establishes safety and conservative completion with arbitrary
+capped acquisition, not a runtime advantage or achieved instance optimality.
+The next useful improvement would need to reduce the actual active-set
+and game work, demonstrate value on a broader declared panel family, or
+show that a cheaper acquisition rule captures the same observation gains.
+The separate Program E full-campaign GP replay studies a different
+Bayesian stopping question; its results are not pooled with these
+frequentist acquisition comparisons.
+
+
+% Appended iteration V6; all prior text preserved.
+\clearpage
+\section{Iteration V6: a finite allocation menu with reused exact duals}
+\label{sec:v6-menu}
+\noindent\textbf{Added 28 November 2026.}
+V5 found that the iterated allocation game was expensive relative to its
+observational gains. This iteration replaces that game by one pass of
+reference-design projections and a small, explicitly scored menu. The
+new rule preserves a useful mathematical property: its chosen design's
+information at the \emph{pilot center} is at least the best uniform-design
+information there. This is a statement about a computable lower bound,
+not global allocation optimality or a guarantee of fewer observations
+on each sample path. All stopping decisions retain V5's exact rational
+dual checks, independent validation blocks, and checks of every action
+when the first candidate fails.
+
+The new implementation is
+\href{run:program_C_acquisition_V6.py}{the finite-menu acquisition program}.
+It imports V5 read-only. The prior manuscript already establishes
+finite-confidence discovery/confirmation policies; the contribution here
+is a concrete cheaper allocation interface, a finite computation bound,
+and a paired experimental audit of its costs.
+
+\subsection{One projection pass and an exact finite menu}
+Retain V4/V5's finite Gaussian linear-query model and positive tolerance.
+Every action support is nonempty, their union contains every terminal,
+and the normalized measurement vectors $u_x$ span $\R^d$. A universally
+$\varepsilon$-correct action whose screened alternative family is empty
+is returned before allocation. Work below in the remaining branch.
+Let $w^0_x=1/K$ and
+\[
+ M_0=\frac1K\sum_xu_xu_x^\top\succ0,
+ \qquad\calH_{a,z}=\{\lambda:A_{a,z}\lambda\ge\varepsilon\mathbf1\}.
+\]
+The retained components are nonempty. For pilot center $\vartheta$,
+compute each exact projection in $M_0$ once, using V5's complete finite
+active-set enumeration. Write its multiplier, displacement, and value as
+\[
+ \alpha_{a,z}\ge0,\quad
+ k_{a,z}=A_{a,z}^\top\alpha_{a,z},\quad
+ v_{a,z}=M_0^{-1}k_{a,z},\quad
+ J_{a,z}=\tfrac12v_{a,z}^\top M_0v_{a,z}.
+\]
+The case in which the center is already feasible has $\alpha=k=v=0$
+and $J=0$. Define fixed measurement leverages and pilot sensitivities by
+\[
+ \ell_x=u_x^\top M_0^{-1}u_x,
+ \qquad s_{a,z,x}=u_x^\top v_{a,z}.
+\]
+For a fixed step $t\in(0,1)$ and arm $x$, the proposed design and precision
+are
+\[
+ w^{t,x}=(1-t)w^0+te_x,
+ \qquad M_{t,x}=(1-t)M_0+tu_xu_x^\top.
+\]
+The predeclared menu consists of $w^0$ and all such moves with
+$t\in\{1/4,1/2\}$. There are $1+2K$ designs. Their reference floors are
+at least $1/2$, which also satisfies V5's weaker $\eta=0.3$ floor.
+
+\begin{theorem}[Exact reused-dual menu certificate]
+\label{thm:v6-menu}
+For every retained component, define
+\begin{align}
+ L_{a,z}(w^0)&=J_{a,z},\\
+ L_{a,z}(w^{t,x})
+ &=2J_{a,z}-\frac{1}{2(1-t)}
+       \left(2J_{a,z}-\frac{t s_{a,z,x}^2}{1-t+t\ell_x}\right).
+ \label{eq:v6-menu-score}
+\end{align}
+These are valid lower bounds on the component information at their
+respective designs. Set $L_a(w)=\min_z L_{a,z}(w)$ and choose $(a_*,w_*)$
+maximizing $L_a(w)$ over all actions and all menu designs. Then
+\begin{equation}\label{eq:v6-pilot-domination}
+ I_{a_*}(\vartheta,M(w_*))\ge L_{a_*}(w_*)
+       \ge\max_a I_a(\vartheta,M_0).
+\end{equation}
+No projection at a proposed nonuniform design is required. All scores
+and comparisons are rational when the model and pilot data are rational.
+\end{theorem}
+\begin{proof}
+Put $b=\varepsilon\mathbf1-A\vartheta$, suppressing component indices.
+The exact reference projection satisfies stationarity $M_0v=A^\top\alpha$
+and complementarity $\alpha^\top(Av-b)=0$. Therefore
+\[
+ \alpha^\top b=\alpha^\top Av=k^\top M_0^{-1}k=2J.
+\]
+In particular its dual objective at $M_0$ equals $J$, exactly the
+component optimum, including the zero-dual case. The same nonnegative
+multiplier is dual feasible at every positive definite precision $M$,
+giving lower bound $\alpha^\top b-k^\top M^{-1}k/2$.
+
+Let $r=1-t$. Direct multiplication gives the rank-one inverse identity
+\[
+ M_{t,x}^{-1}=\frac1r\left[M_0^{-1}
+       -\frac{t}{r+t\ell_x}M_0^{-1}u_xu_x^\top M_0^{-1}\right].
+\]
+The denominator is positive. Substitution, together with
+$k^\top M_0^{-1}k=2J$ and $u_x^\top M_0^{-1}k=s_x$, gives
+\eqref{eq:v6-menu-score}. Taking minima over all retained components
+preserves the lower bound. At the uniform design these minima equal the
+exact action informations, rather than merely bounding them. Because
+uniform is included in the maximization, \eqref{eq:v6-pilot-domination}
+follows. Rational arithmetic preserves every identity. The implementation
+uses a deterministic maximizing index, giving uniform global priority
+on exact score ties.
+\end{proof}
+
+The exact rational comparison protects the menu-selection claim itself;
+it is not inferred from a floating optimizer status. There may be better
+designs outside the menu or better dual multipliers at a proposed design.
+Neither is explored by this rule. Pilot domination does not compare
+informations at the unknown true parameter without an additional drift
+argument, and does not order the realized stopping times of two policies.
+
+\begin{proposition}[A half-step can be too large]
+\label{prop:v6-two-arm}
+Consider five independent, equal-variance measurements with
+$u_x=e_x/\sigma$ and uniform reference weights. Suppose a component's
+reference projection has one active contrast between two terminals,
+with positive gap $g$, and all other constraints remain inactive at the
+candidate projections. For a move toward either active terminal,
+the reused-dual score divided by the reference information is $13/12$
+at $t=1/4$ and $5/6$ at $t=1/2$. The actual component-information ratios
+are respectively $12/11$ and $6/7$.
+\end{proposition}
+\begin{proof}
+More generally with $K$ arms, the reference displacement is
+$v=(g/2)(e_z-e_y)$, so
+$J=g^2/(4K\sigma^2)$, $s_x^2=g^2/(4\sigma^2)$, and $\ell_x=K$.
+Formula~\eqref{eq:v6-menu-score} divided by $J$ becomes
+\[
+ 1+\frac{t}{1-t}\left(\frac{K}{2(1-t+tK)}-1\right).
+\]
+Substituting $K=5$ and the two steps gives the asserted dual ratios.
+For design masses $p$ and $q$ on the two active terminals, direct
+one-constraint projection gives information
+$g^2pq/[2\sigma^2(p+q)]$. At $t=1/4$, $(p,q)=(2/5,3/20)$;
+at $t=1/2$, $(p,q)=(3/5,1/10)$. Dividing by $J$ gives $12/11$ and $6/7$.
+The inactive-constraint condition can be realized by placing the other
+inside terminal means sufficiently below the active one.
+\end{proof}
+
+This algebraic example motivated the two-step menu \emph{before} V6
+campaigns were run. It is not an empirical selection of a favorable
+step size. Every quarter-step and half-step candidate score is retained
+in the traces, even when uniform is ultimately selected.
+
+\subsection{Observation validity, center drift, and completion}
+The pilot takes $\lceil n_j/K\rceil$ observations per arm at
+$n_j=2^j$. After selecting a menu design, validation takes exactly
+$N_x=\lceil n_jw_{*,x}\rceil$ observations using rational ceilings.
+Thus its precision satisfies $G_j\succeq n_jM(w_*)$ and its count is
+at most $n_j+K$. Pilot and validation tapes are independent. The returned
+action is checked by V5's exact dual lower bounds against
+$T_j=\overline{\log(2^d/\delta_j^2)}$, with
+$\delta_j=\delta/[2(j+1)^2]$. If it fails, all remaining actions are
+checked on that same validation block. If every action fails, proceed
+to the next epoch.
+
+\begin{theorem}[Safety and quantitative pilot-to-truth transfer]
+\label{thm:v6-transfer}
+Under the stated Gaussian model, the probability of ever returning an
+$\varepsilon$-incorrect action is at most $\delta$, regardless of whether
+the allocation rule improves upon uniform. Define
+\[
+ C_0(\theta)=\max_a I_a(\theta,M_0)\ge c_{\min}>0,
+ \quad R=\max\{1,\max_{t,x}(1-t+t\ell_x)\},
+ \quad B=2+\sqrt R.
+\]
+At a reached epoch write
+$P=\|\widetilde\theta-\theta\|_{G^{\rm pilot}}$ and
+$V=\|\widehat\theta-\theta\|_{G^{\rm validation}}$.
+The validation-center distance to the selected action's alternatives is
+at least
+\begin{equation}\label{eq:v6-progress}
+ \left[\sqrt{2n_jC_0(\theta)}-(1+\sqrt R)P-V\right]_+.
+\end{equation}
+Consequently the epoch returns if
+$P,V\le\sqrt{n_jC_0(\theta)/2}/B$ and
+$n_jC_0(\theta)\ge2q(d,\delta_j)+4$.
+\end{theorem}
+\begin{proof}
+V5's safety theorem applies directly: validation is fresh Gaussian,
+its precision is nonsingular, and accepted lower bounds cover every
+component. Checking several actions on the same common ellipsoid
+requires no additional union bound. It does not require allocation
+optimality.
+
+For any vector $h$, Cauchy--Schwarz in the $M_0$ metric gives
+$(u_x^\top h)^2\le\ell_x h^\top M_0h$. Hence every menu precision
+satisfies $M(w)\preceq RM_0$. Distance to a fixed union of closed sets
+is $1$-Lipschitz in its defining norm. The pilot precision is at least
+$n_jM_0$, so its center error in $M_0$ norm is at most $P/\sqrt{n_j}$.
+Theorem~\ref{thm:v6-menu}, followed by this Lipschitz property, gives
+the chosen pilot-centered distance at least
+$\sqrt{2C_0(\theta)}-P/\sqrt{n_j}$. Moving the center to $\theta$
+in the selected precision loses at most $\sqrt R P/\sqrt{n_j}$.
+Changing from normalized selected precision to validation precision
+multiplies the true-centered distance lower bound by $\sqrt{n_j}$;
+moving to the validation center loses at most $V$. Nonnegativity gives
+\eqref{eq:v6-progress} even when the intermediate lower bounds are
+negative.
+
+Under the stated bounds on $P,V$, the right side is at least
+$\sqrt{n_jC_0(\theta)/2}$. Exact complete validation therefore succeeds
+when $n_jC_0(\theta)\ge4T_j$. Since V5's rational enclosure obeys
+$4T_j\le2q(d,\delta_j)+4$, the asserted sufficient condition follows.
+\end{proof}
+
+\begin{corollary}[Explicit finite mean and reached-epoch bound]
+\label{cor:v6-mean}
+Put $C=C_0(\theta)$, $\gamma=C/(16B^2)$,
+$H=(1+d/2)\log2$, and $q_0=q(d,\delta/2)$.
+Let $j_0\ge1$ be the first integer with
+\[
+ 2^{j_0}C\ge\max\{2q_0+4+16j_0\log2,\ 16B^2H\},
+ \qquad t_0=2^{j_0},\quad e_0=e^{-\gamma t_0/2}.
+\]
+The unlimited-epoch exact-menu policy returns almost surely and
+\begin{align}
+ \mathbb E_\theta\tau
+ &\le4t_0+2K(j_0+1)
+       +\left(\frac8\gamma+\frac{4K}{\gamma t_0}\right)e_0,\\
+ \mathbb E_\theta N_{\rm epochs}
+ &\le S:=j_0+1+\frac{2e_0}{\gamma t_0}.
+\end{align}
+The parameter $C$ appears only in the analysis, not in the policy.
+V5's more conservative uniform-floor completion theorem remains
+available as well. Neither assertion treats finite experimental
+censoring as successful certification.
+\end{corollary}
+\begin{proof}
+At each reached epoch, conditional on earlier history, the pilot norm
+is a standard Gaussian norm; conditional further on the pilot, so is
+the validation norm. The exponential-moment calculation in V5 and a
+union bound give, once the sufficient observation threshold holds,
+\[
+ \Pr\{\text{epoch fails}\mid\text{earlier history}\}
+ \le2^{1+d/2}\exp\{-n_jC/(8B^2)\}\le e^{-\gamma n_j}.
+\]
+The last inequality follows from $n_jC\ge16B^2H$. Since
+$q(d,\delta_j)=q_0+8\log(j+1)\le q_0+8j\log2$, the first threshold
+in the definition of $j_0$ is sufficient. Both thresholds persist at
+all later epochs: the left side doubles and, for $j\ge1$, the linear
+right side is at least its next additive increment. Thus epoch
+$j\ge j_0+1$ is reached with probability at most
+$e^{-\gamma2^{j-1}}$. Each reached epoch costs at most $2(2^j+K)$
+observations. Summing the prefix and the two dyadic tails exactly as
+in V5 gives both displayed bounds. Finite expected observation count
+implies almost sure return.
+\end{proof}
+
+These probability assertions retain V5's assumptions and limitations:
+known correctly specified Gaussian observation noise, finite model
+inputs, and exact complete mathematical projection operations. Exact
+rational checking removes numerical ambiguity from saved inequalities;
+it does not prove that laboratory noise or a finite random-number
+generator follows the ideal Gaussian model. Positive tolerance is
+essential to the parameter-uniform $c_{\min}$ argument. No analogous
+uniform completion result is asserted at $\varepsilon=0$.
+
+\subsection{Computation is charged inside the allocation routine}
+Let $m_a$ be the number of retained components, $s_a$ their constraint
+count, and $m=\sum_am_a$. Use V5's explicit active-set field-operation
+bound $Q(d,s)$, which includes every attempted subset and its solve,
+Gram construction, multiplication, and feasibility checks.
+The implementation precomputes $M_0^{-1}$ by $d$ exact linear solves
+and all $\ell_x$, at cost $O(d^4+Kd^2)$ field operations after forming
+$M_0$. This fixed preparation is separately recorded. At each pilot,
+the shared exact projection pass costs
+\[
+ O\left(\sum_am_aQ(d,s_a)+\sum_am_a(s_ad+d^2)\right).
+\]
+The second term explicitly charges reconstructing $A^\top\alpha$ and
+$M_0^{-1}A^\top\alpha$ in the present implementation. The menu adds
+$O(mKd)$ field operations to form every $s_{a,z,x}$ and $O(2mK+m)$
+to score and compare the finite menu. It performs \emph{zero additional
+projection solves} at candidate designs. Its score record uses $O(mK)$
+storage; only current maxima would be needed if diagnostics were omitted.
+
+In particular there are exactly $m$ reference projection requests per
+reached epoch, except for trivial preprocessing exits. The expected
+number of such requests is at most $mS$ from
+Corollary~\ref{cor:v6-mean}. The same corollary bounds expected allocation
+field operations by the per-epoch bound displayed above
+times $S$, plus fixed preprocessing. For a fixed positive-tolerance
+instance, $S=O(1+\log\log(1/\delta))$. This bound counts the full
+finite active-set solver, not a unit-cost projection oracle.
+Validation adds at most $m$ projection requests and its separately
+charged precision inverse per reached epoch. Thus the total number of
+pilot-plus-validation projection requests has expectation at most $2mS$;
+there is no uncharged stream of candidate-design solves.
+
+The subset enumeration still has exponential dependence on support size
+and dimension; it is practical here only for tiny panels. Rational field
+operations are also not unit bit operations. Numerator and denominator
+lengths affect their cost, and the recorded core operation counter is
+partial, exactly as in V5. Actual policy wall time includes every
+allocation solve and arithmetic operation. There is no claimed polynomial
+bit-complexity or full-benchmark scalability theorem.
+
+\subsection{Frozen experiment and independent verification}
+The \href{run:program_C_predeclared_V6.json}{predeclared manifest} was
+written before the first V6 campaign and binds the acquisition source
+and imported V5 source by SHA-256. No menu step, seed, cap, or panel
+selection was changed after examining campaign outcomes. The two-step
+analytic check preceded that manifest and involved no sampled campaign.
+
+The six new protein panels comprise three GB1 and three TrpB support
+pairs. Legal pairs have at least one shared and two exclusive terminals
+on each side. SHA-256 ranks pairs and then ranks shared and exclusive
+terminal indices, using fixed documented keys independently of measured
+fitness. The first three pairs and the required five terminals form
+each dataset's family. The known source measured fitness values then
+serve as fixed means in a saturated five-dimensional model. As in V5,
+standard deviation $0.16$ and independent Gaussian observations are
+synthetic; the decision tolerance is $0.05$. These deterministic panels
+broaden the previous extrema-based examples but are not a probability
+sample of full campaigns. The seventh case retains the complete
+five-terminal motivational-proxy geometry with the explicitly substituted
+Gaussian observation model and tolerance $0.025$.
+
+All three methods use the same exact pilot projection initialization:
+uniform chooses its highest-information reference action; the menu
+uses the finite exact scores; and the V5-style game uses these same
+anchors followed by the original floating multiplicative-weights updates
+and $256$-cycle cap. Thus the game comparator has shared exact
+initialization rather than the literal V5 floating warm start. The new
+uniform comparison includes that same initialization overhead, which
+isolates allocation-rule cost; it is not asserted to be the cheapest
+possible valid uniform implementation. The game retains $\rho=0.5$ and
+floor $0.3$. Every method uses $\delta=0.05$, the same eight seeds, the
+same independent pilot/validation per-arm Gaussian tapes, and eleven
+maximum epochs. Method order rotates across seeds. Fixed preprocessing
+and JSON logging are outside campaign time and reported separately.
+
+The \href{run:program_C_verify_V6.py}{independent exact checker} imports
+the V5 standalone checker, never the acquisition implementation. It
+reconstructs pilot least squares, checks nonnegative dual multipliers,
+primal feasibility and complementarity, and verifies every reference
+optimum. For menu epochs it recomputes every candidate score, the exact
+maximizer including tie priority, the pilot-domination inequality, and
+rational validation counts. It also checks every saved validation
+certificate against V5's independent exact threshold and dual checker.
+
+The \href{run:program_C_verification_V6.json}{verification report}
+passes all $168$ campaigns and $1474$ reached epochs, including $5743$
+pilot component optima, $486$ complete menu choices, $5503$ validation
+dual bounds, and $120$ accepted certificates. Four deliberate alterations
+to a candidate score, selected menu index, pilot dual sign, or menu
+design were rejected. Separate
+\href{run:program_C_contract_checks_V6.json}{direct-solver contract checks}
+compare $280$ rank-one scores with independent direct matrix inverses
+and reoptimized exact projections on eight rational centers. All bounds
+hold, and menu scoring issues no extra projection request. These are
+finite implementation checks supporting the proved formulas, not a
+replacement for their proofs or for a noise-model audit.
+
+\subsection{All-panel results, including censoring}
+The \href{run:program_C_summary_V6.json}{summary},
+\href{run:program_C_analysis_V6.json}{paired analysis}, and
+\href{run:program_C_campaigns_V6.json}{complete traces} retain every
+predeclared run. Each method certified $40$ of $56$ runs and reached
+the observation cap without certification on $16$. There were no
+erroneous returned certificates. All runs on GB1 panels 2 and 3 were
+censored for all methods; all runs on the other five panels returned.
+The table gives mean observations \emph{spent by the stopping/censoring
+time}. The last column is returned/censored runs for \emph{each} method.
+Censored entries are not estimates of the uncensored mean stopping time.
+\[
+\begin{array}{l|r|r|r|c}
+ \text{panel}&\text{uniform}&\text{menu}&\text{game}&\text{return/cap}\\\hline
+ \text{GB1-1}&485.000&421.500&386.750&8/0\\
+ \text{GB1-2}&4150.000&4150.875&4149.375&0/8\\
+ \text{GB1-3}&4150.000&4150.750&4149.625&0/8\\
+ \text{TrpB-1}&1005.000&1007.125&874.625&8/0\\
+ \text{TrpB-2}&517.500&454.625&484.750&8/0\\
+ \text{TrpB-3}&1005.000&1200.250&1003.875&8/0\\
+ \text{proxy}&257.500&133.875&258.250&8/0
+\end{array}
+\]
+The paired epoch comparisons below use earlier/same/later relative to
+uniform \emph{only when both methods returned}. The last column counts
+pairs censored under both methods; it is the same for menu and game.
+\[
+\begin{array}{l|c|c|c}
+ \text{panel}&\text{menu E/S/L}&\text{game E/S/L}&\text{both capped}\\\hline
+ \text{GB1-1}&2/6/0&3/5/0&0\\
+ \text{GB1-2}&0/0/0&0/0/0&8\\
+ \text{GB1-3}&0/0/0&0/0/0&8\\
+ \text{TrpB-1}&1/6/1&2/6/0&0\\
+ \text{TrpB-2}&2/6/0&1/7/0&0\\
+ \text{TrpB-3}&0/6/2&0/8/0&0\\
+ \text{proxy}&7/1/0&0/8/0&0
+\end{array}
+\]
+Thus the menu returns earlier in $12$ completed pairs, at the same epoch
+in $25$, and later in $3$. It saves about $48\%$ of mean observations
+on the proxy, but increases them by about $19\%$ on TrpB panel 3.
+The latter is direct evidence that pilot-information domination does not
+imply pathwise or empirical observation domination. Smaller differences
+within an epoch can also arise from exact ceilings.
+
+The measured computational tradeoff is substantially better than V5's
+iterated game. Median complete-policy seconds, and ratios of those
+medians, are:
+\[
+\begin{array}{l|r|r|r|r|r}
+ \text{panel}&\text{uniform}&\text{menu}&\text{game}&\text{menu/U}&\text{game/M}\\\hline
+ \text{GB1-1}&0.123&0.132&3.426&1.07&26.0\\
+ \text{GB1-2}&0.182&0.210&5.228&1.16&24.9\\
+ \text{GB1-3}&0.212&0.231&5.272&1.09&22.8\\
+ \text{TrpB-1}&0.130&0.149&3.249&1.15&21.8\\
+ \text{TrpB-2}&0.106&0.117&2.920&1.10&24.8\\
+ \text{TrpB-3}&0.040&0.045&0.656&1.14&14.5\\
+ \text{proxy}&0.024&0.023&0.632&0.96&27.6
+\end{array}
+\]
+These are host-dependent measurements with rotating method order, not
+portable latency promises. In particular, absolute timings across
+panels can reflect changing concurrent host load. The menu is within
+approximately $7$--$16\%$ of the shared-initialization uniform runtime
+on protein panels and slightly faster on the proxy because it stops
+earlier. The game takes approximately $14.5$--$27.6$ times the menu's
+median time here.
+
+Across the same $56$ runs per method, total projection calls were $3788$
+for uniform, $3718$ for the menu, and $423176$ for the game. Attempted
+active subsets were respectively $22407$, $21896$, and $2698521$.
+These totals include both pilot and validation work; the menu's modestly
+smaller total than uniform is due to its different reached epochs, not
+an omitted solver charge. The game hit its declared compute cap in
+$460$ of $491$ epochs. Menu choices were uniform $90$ times, a quarter-step
+$357$ times, and a half-step $39$ times. All half-steps occurred in the
+proxy, while protein panels used quarter-steps or uniform; every rejected
+half-step score remains available for audit.
+
+\paragraph{What this iteration establishes.}
+The reused-dual finite menu is an implementable, exactly scored cheaper
+allocator with a proved pilot-information guarantee and the same
+fixed-confidence stopping protection. On these small, fully charged
+tests, it removes most of the game's computational burden while retaining
+some observation gains. It does not uniformly beat uniform allocation:
+one completed panel worsens and two panels remain censored for every
+method. The small fixed hash family, eight seeds, restricted terminal
+sets, and exponential active-set backend limit the empirical conclusion.
+General instance optimality, scalable projection solvers, and reliable
+improvement on full protein campaigns remain open.
+
+
+
+% Appended iteration V7; all prior text preserved.
+\clearpage
+\section{Iteration V7: exact diagonal projections and a larger-support allocation branch}
+\label{sec:v7-diagonal}
+\noindent\textbf{Added 28 November 2026.}
+V6's finite menu removed most allocation-game work, but its projection
+backend still enumerated active subsets exponentially. This iteration
+removes that bottleneck for saturated independent-arm Gaussian models.
+The new branch computes component projections by a sorted scalar
+threshold, shares prefix sums across all excluded terminals, and reduces
+the full V6 allocation menu to at most two candidate arms per action.
+Both reductions are exact. The independent finite-data stopping checks
+remain exact rational computations.
+
+This is a restricted computational result. Non-diagonal information
+matrices and general correlated features retain the earlier solver and
+fall outside the fast branch. A full independent-arm model also has
+dimension equal to its number of terminals; the resulting confidence
+ellipsoid can require very many observations even when computation is
+manageable. The experiments distinguish this statistical cost from
+the time to process sufficient statistics.
+
+\paragraph{Source and overlap audit.}
+Experiments continue to use the frozen local baseline
+\texttt{c9b11c0}. During this iteration the remote repository advanced
+to \href{https://github.com/AI-MathPhys/dag-cert/commit/0876cd3e85c6eb66540995bb418010f5271b8fc9}{commit \texttt{0876cd3}}.
+The separately downloaded latest manuscript and the relevant added
+acquisition/growing-search patches were inspected without modifying the
+local checkout. Both manuscript versions already contain the scalar
+Bernoulli clipping reduction in the theorem labelled
+\texttt{active-kl-projection}. Scalar reduction itself is therefore
+not a new claim here. The additions below are its diagonal-quadratic
+closed solution, shared prefix implementation, rational dual certificate,
+and exact menu pruning, integrated and measured on larger supports.
+The targeted remote comparison is not an exhaustive publication-priority
+review. The benchmark data and supports used here remain on the recorded
+baseline.
+
+\subsection{Diagonal component projection: a scalar root and exact multipliers}
+Consider a saturated mean vector $\theta\in\R^K$, a nonempty support
+$S\subsetneq\{1,\ldots,K\}$ and an excluded terminal $z\notin S$.
+Let the positive diagonal precision be
+$D=\operatorname{diag}(d_1,\ldots,d_K)$ with every $d_i>0$, and let
+$c$ be a center. The component is
+\[
+ \calH_{S,z}=\{\lambda:\lambda_z-\lambda_y\ge\varepsilon
+                                  \text{ for all }y\in S\}.
+\]
+The following geometric result allows $\varepsilon=0$; the later
+uniform stopping theorem continues to require $\varepsilon>0$.
+
+\begin{theorem}[Complete diagonal threshold projection]
+\label{thm:v7-threshold}
+Put $a=c_z-\varepsilon$. There is a unique real $t$ solving
+\begin{equation}\label{eq:v7-root}
+ d_z(t-a)=\sum_{y\in S}d_y(c_y-t)_+.
+\end{equation}
+The unique projection of $c$ onto $\calH_{S,z}$ in the $D$ metric is
+\[
+ \lambda_z=t+\varepsilon,\qquad
+ \lambda_y=\min(c_y,t)\ (y\in S),\qquad
+ \lambda_i=c_i\ (i\notin S\cup\{z\}).
+\]
+Its exact component information is
+\begin{equation}\label{eq:v7-information}
+ J=\frac12\left[d_z(t-a)^2+
+                         \sum_{y\in S}d_y(c_y-t)_+^2\right].
+\end{equation}
+Nonnegative optimal dual multipliers are
+$\alpha_y=d_y(c_y-t)_+$. Equalities $c_y=t$ have zero multiplier;
+they require no arbitrary active-set tie convention. If the center is
+feasible, $t=a$, all multipliers vanish, and $J=0$.
+\end{theorem}
+\begin{proof}
+Fix $\lambda_z=t+\varepsilon$. Each inside coordinate must be at most
+$t$; its separate strictly convex quadratic is minimized at
+$\min(c_y,t)$. Unconstrained other coordinates stay at their centers.
+Thus the whole problem reduces to minimizing the continuously
+differentiable function
+\[
+ f(t)=\tfrac12d_z(t-a)^2+
+                  \tfrac12\sum_{y\in S}d_y(c_y-t)_+^2.
+\]
+Its derivative is the left side minus the right side of
+\eqref{eq:v7-root}. It is strictly increasing: increasing $t$ by $h>0$
+increases its first term by $d_zh$, while every subtracted positive-part
+term can only decrease. The derivative tends to opposite infinities at
+the two ends of the line, so it has one zero, the unique global minimizer.
+This proves the projection and value formulas.
+
+For the claimed multipliers, stationarity at each inside coordinate is
+$d_y(\lambda_y-c_y)=-\alpha_y$. At $z$ it is
+$d_z(\lambda_z-c_z)=\sum_y\alpha_y$ by \eqref{eq:v7-root}.
+All other stationarity equations are zero. The projected point is
+feasible, the multipliers are nonnegative, and a positive multiplier
+implies $\lambda_z-\lambda_y=\varepsilon$. Hence complementarity holds.
+These equations give matching primal and dual values directly; no
+optimization status is used. If $a\ge\max_yc_y$, the root equation
+holds at $t=a$ with all multipliers zero. Conversely feasibility of the
+center is precisely this inequality. The component is always nonempty,
+so there is no feasibility-screening exception in this saturated branch.
+\end{proof}
+
+\begin{theorem}[Shared sorted prefixes and binary search]
+\label{thm:v7-prefix}
+Sort the inside centers as $r_1\ge\cdots\ge r_s$, where $s=|S|$, retaining
+their corresponding precisions $w_i$. Define
+\[
+ W_j=\sum_{i\le j}w_i,\quad P_j=\sum_{i\le j}w_ir_i,
+ \quad Q_j=\sum_{i\le j}w_ir_i^2,
+ \qquad W_0=P_0=Q_0=0.
+\]
+For a fixed outsider $z$, let $j$ be the number of strictly positive
+entries in the nonincreasing list
+\begin{equation}\label{eq:v7-derivative-breakpoints}
+ h_i=d_z(r_i-a)+r_iW_{i-1}-P_{i-1},\qquad i=1,\ldots,s.
+\end{equation}
+Then
+\begin{align}
+ t&=\frac{d_za+P_j}{d_z+W_j},\\
+ J&=\tfrac12\left[d_z(t-a)^2+Q_j-2tP_j+t^2W_j\right].
+ \label{eq:v7-prefix-value}
+\end{align}
+Sorting and forming these prefixes cost $O(s\log s)$ comparisons and
+$O(s)$ rational field operations. With the prefixes shared, each
+outsider's threshold and value take $O(\log(s+1))$ comparisons and field
+operations. For an action with $q$ excluded terminals, the total is
+$O(s\log s+q\log(s+1))$, rather than exponential active-subset work.
+\end{theorem}
+\begin{proof}
+At a breakpoint $r_i$, all preceding equal-valued centers contribute
+zero to $r_iW_{i-1}-P_{i-1}$. Thus \eqref{eq:v7-derivative-breakpoints}
+is exactly $f'(r_i)$, including ties. Since $f'$ is strictly increasing
+as a function of its argument and the $r_i$ decrease, the listed signs
+are nonincreasing. Moreover $f'(r_i)>0$ exactly when $r_i>t$, where $t$
+is the unique root. Binary search for the first nonpositive entry finds
+the number $j$ of strictly active coordinates, including $j=0$ and
+$j=s$. On that active prefix the root equation is linear and yields
+the first displayed formula. Expanding its squared inside displacements
+gives the second. Every tested sign uses a constant number of prefix
+lookups and rational operations, proving the complexity claims.
+\end{proof}
+
+A threshold and sorted cutoff specify every multiplier without storing
+a dense vector. Explicitly emitting all nonzero multipliers still costs
+$\Omega(j)$ operations for a component with $j$ positive coordinates,
+and emitting a full vector costs $\Omega(s)$. These output costs are not
+hidden inside the logarithmic threshold claim. The executable retains
+thresholds and cutoffs, with full component lists only for accepted
+actions. Its independent checker reconstructs positive multipliers and
+stationarity through a different linear scan.
+
+\subsection{Exact pruning of the V6 menu in the homoscedastic branch}
+Assume now equal known observation standard deviation $\sigma>0$,
+measurement vectors $u_x=e_x/\sigma$, and uniform reference design.
+Then $M_0=I/(K\sigma^2)$ and every leverage is $K$.
+For component $z$ of an action, write $J_z,t_z$ for its exact reference
+projection and $v_{z,x}$ for its displacement in coordinate $x$.
+For a menu step $t\in(0,1/2]$, define
+\[
+ A_t=\frac{1-2t}{1-t}\ge0,\qquad
+ B_t=\frac{t}{2(1-t)(1-t+tK)}>0.
+\]
+V6's exact reused-dual lower bound is
+\begin{equation}\label{eq:v7-menu-component}
+ L_z(t,x)=A_tJ_z+B_t(v_{z,x}/\sigma)^2.
+\end{equation}
+
+\begin{theorem}[At most two candidate arms per action]
+\label{thm:v7-menu-prune}
+Include the uniform design and a fixed finite set of steps in $(0,1/2]$.
+To maximize the minimum component bound for each action over \emph{all}
+$K$ measurement arms, it suffices to evaluate:
+\begin{enumerate}
+\item an inside arm with maximal pilot center; and
+\item the outsider whose reference component value $J_z$ is uniquely
+smallest, if such an outsider exists.
+\end{enumerate}
+All omitted candidates have score at most one of the retained candidates
+or the included uniform score. Uniform can therefore receive global
+priority on exact ties without altering the maximum. For the two V6
+steps, all action scores take $O(q)$ field operations after their $q$
+reference projections, plus finding the top inside arm. The chosen
+action/design achieves exactly the same best lower-bound value as the
+unpruned full V6 menu.
+\end{theorem}
+\begin{proof}
+For an inside arm $x$, the displacement is
+$v_{z,x}=-(c_x-t_z)_+$. For every fixed component, expression
+\eqref{eq:v7-menu-component} is nondecreasing in $c_x$. Hence a maximal
+inside center dominates every other inside arm componentwise and after
+taking the minimum over components.
+
+If $x$ is outside the action's support, it has nonzero displacement only
+in its own component. Any other component $z$ contributes $A_tJ_z$.
+If $x$ is not the unique minimizer of the $J_z$, some unaffected minimizer
+remains, so this candidate's action score is at most
+$A_t\min_zJ_z\le\min_zJ_z$, the included uniform score. This also
+handles tied minima, including zero values. Thus only a unique minimizer
+can improve uniform. For that candidate, compute its changed term and
+the smallest unchanged term; the latter is $A_t$ times the second-smallest
+$J_z$. A one-pass minimum computation suffices. If there is just one
+outsider, there is no unchanged term. Each inside candidate requires a
+single pass over the components; each retained outside candidate then
+takes constant additional work. This proves the result and its cost.
+\end{proof}
+
+The precision matrix in validation may be any positive diagonal matrix,
+so Theorems~\ref{thm:v7-threshold}--\ref{thm:v7-prefix} remain valid for
+unequal arm counts. In contrast, Theorem~\ref{thm:v7-menu-prune} uses
+homoscedastic measurements, uniform reference, and steps at most $1/2$.
+Heterogeneous noise scales or a different menu require a separate scoring
+analysis; they are not covered by the two-arm pruning assertion.
+
+\subsection{Statistical validity and explicit computational accounting}
+The policy retains independent pilot and validation blocks, geometric
+nominal epoch counts $n_j=2^j$, exact rational count ceilings, V5's
+Gaussian threshold, and checks of all candidate actions when needed.
+Every menu design has weights at least $1/(2K)$. Validation is permitted
+to reject an action as soon as one component value is below its threshold;
+an accepted action must have every excluded component checked.
+
+\begin{corollary}[Safety and completion of the diagonal implementation]
+\label{cor:v7-validity}
+Under the independent, known-variance Gaussian observation model, the
+unlimited-epoch exact diagonal policy has probability at most $\delta$
+of returning an $\varepsilon$-incorrect action. For $\varepsilon>0$,
+finite supports whose union covers the terminals, and the stated positive
+count floors, it returns almost surely with the finite expected-observation
+bound of V5's uniform-floor completion theorem. V6's pilot-information
+domination and center-drift bounds apply unchanged to the pruned menu.
+\end{corollary}
+\begin{proof}
+The threshold solver returns exact primal--dual component optima by
+Theorem~\ref{thm:v7-threshold}; every accepted component therefore has
+a valid lower bound. Conditional on the selected counts, fresh validation
+means have diagonal precision $D_x=N_x/\sigma^2$ and their normalized
+error is standard Gaussian in dimension $K$. Thus V5's Gaussian
+ellipsoid and epochwise union argument apply, including data-selected
+actions and all-action checks on a common block. The count floor gives
+$D\succeq n_j M_0/2$, so V5's termination proof applies with
+$\bar C=c_{\min}/2$ and $c_{\min}=\varepsilon^2/(8K\sigma^2)$.
+Finally the pruning theorem preserves exactly the maximum V6 certificate
+value, including its uniform option. Therefore every hypothesis of V6's
+pilot domination and transfer result is maintained.
+\end{proof}
+
+For action sizes $s_a$ and outsider counts $q_a$, put
+\[
+ \mathcal W=K+\sum_a\left[s_a\log(s_a+1)
+                          +q_a\log(s_a+1)+q_a\right].
+\]
+One complete pilot pass and pruned menu evaluation cost $O(\mathcal W)$
+field operations/comparisons. All-action validation has the same upper
+order, plus threshold evaluation; its early failure exits can reduce
+actual work. The implementation forms no dense precision inverse and
+solves no linear systems. Working storage for all retained pilot
+components, centers, and current prefix arrays is
+$O(K+\sum_aq_a+\max_as_a)$ rational numbers, apart from explicit support
+storage and recorded diagnostics. Expected projection-and-menu field
+work is bounded by the V5/V6 finite expected-epoch bound times this
+per-epoch cost; threshold arithmetic is charged separately. This counts
+the actual projection operations, rather than treating
+the oracle as a unit-cost black box.
+
+For rational input scalars with numerator/denominator bit length at most
+$b$, each prefix over $s$ terms, and each subsequent threshold or value,
+has bit length $O((s+1)b+\log(s+1))$. To see this, use the product of
+input denominators as a common denominator: sums of weighted first and
+second moments involve at most three input factors per term, and their
+numerators gain only the sum's logarithmic factor. Threshold division
+and the fixed-degree value formula increase this bound by constant
+factors. Comparison cross-products obey the same order. Consequently
+standard exact integer arithmetic yields a polynomial bit bound for
+this diagonal finite-input branch. This is not a unit-bit-cost claim:
+observed threshold/value bit lengths and arithmetic time are logged.
+The recorded bit maximum does not monitor every intermediate. Outputting
+explicit multiplier coordinates adds its stated cost. It is also not
+a polynomial guarantee for the earlier non-diagonal solver.
+
+The confidence region still has dimension $K$. Its threshold contains
+the term $K\log2$, while uniform precision per arm is proportional to
+$1/K$. The observation burden can therefore grow much faster than the
+projection work; a faster oracle does not remove this statistical loss.
+As in V5/V6, exact finite-data rational inequalities do not by themselves
+prove that a finite random-number generator or laboratory assays follow
+the continuous Gaussian model. A justified rounding-radius correction
+would be required to transfer literal ideal-law guarantees to rounded
+observations. The numerical experiments retain that explicit boundary.
+
+\subsection{Frozen larger-support protocol and exact solver checks}
+The \href{run:program_C_predeclared_V7.json}{frozen V7 manifest} precedes
+all campaigns and binds the program and imported V5 source hashes.
+The two source campaigns are GB1 from \texttt{VDGV} and TrpB from
+\texttt{VFVS}, three edits, \texttt{panel5}. Their complete supports have
+respectively $539$ terminals/$19$ root actions and $670$ terminals/$20$
+root actions. Full GB1 support sizes range from $41$ to $85$; each TrpB
+support has $91$ terminals. The corresponding numbers of excluded
+action/terminal components are $8791$ and $11580$.
+
+For each dataset, nested terminal subsets of size $32$ and $128$ are
+chosen by fixed SHA-256 ranks independent of measured fitness. Retain
+every original action with nonempty intersection, and separately run the
+full campaign without truncating any terminal or action. These six cases
+use four declared paired seeds and only uniform/menu methods: $48$
+campaigns in total. All cases use synthetic independent Gaussian standard
+deviation $0.16$, tolerance $0.05$, confidence target $0.05$, and at most
+$24$ epochs. The V6 quarter/half menu is unchanged. No expensive game
+is rerun at these sizes. The measured landscape values are fixed true
+means of a saturated model, not a GP draw or a validation of original
+experimental assay noise.
+
+The simulation draws Gaussian \emph{sufficient sums} directly:
+\[
+ S_x=N_x\theta_x+\sigma\sqrt{N_x}Z_x,\qquad Z_x\sim N(0,1).
+\]
+This is exactly the ideal distribution of the sum of $N_x$ independent
+Gaussian observations. Pilot and validation blocks, epochs, and arms
+have separate standard-normal tapes. Paired methods reuse the same
+standard normal for a given arm/block. When their counts differ, this
+is a common-normal coupling, not a shared prefix of individual rewards.
+Each method nevertheless has the correct conditional sufficient-statistic
+law, because validation normals are independent of count selection.
+
+Recorded observation totals are the number of \emph{represented}
+measurements. Generated-normal counts, solver work, and computation time
+are separate. No claim credits aggregate simulation with the time or
+physical cost of collecting millions of individual observations. Fixed
+dataset loading, JSON output, and the later independent verification are
+outside campaign time. All pilot projections, menu arithmetic, threshold
+tests, and validation projections are inside it. Exact sums of the
+recorded aggregate values, centers, and multipliers are checked as
+rational data; floating generation retains the preceding model caveat.
+
+The \href{run:program_C_checks_V7.json}{pre-experiment contract report}
+contains $63$ exact comparisons of the threshold solver with V5's
+exponential active-set solver, including heterogeneous diagonal weights,
+ties, and center-feasible cases. It also contains $40$ exact comparisons
+of the pruned menu with exhaustive all-arm scoring. Every comparison
+passes. The recorded larger-geometry timing checks use deterministic
+rational centers, not sampled campaign outcomes or empirical tuning.
+
+\subsection{All declared larger-support outcomes}
+The \href{run:program_C_summary_V7.json}{complete summary} and
+\href{run:program_C_analysis_V7.json}{paired analysis} report every
+declared campaign. All $48$ runs certified by the $24$-epoch cap, with
+no censoring and no erroneous returned action in these simulations.
+There are only four noise seeds per case; these counts do not establish
+a general empirical error rate. Mean represented observations are:
+\[
+\begin{array}{l|r|r|r|c}
+ \text{dataset}&K&\text{uniform}&\text{menu}&\text{menu E/S/L}\\\hline
+ \text{GB1 subset}&32&5376.00&4382.75&1/3/0\\
+ \text{GB1 subset}&128&263680.00&263789.00&0/4/0\\
+ \text{GB1 full}&539&4208512.00&4208804.50&0/4/0\\
+ \text{TrpB subset}&32&82176.00&41243.00&4/0/0\\
+ \text{TrpB subset}&128&2098688.00&1050239.00&4/0/0\\
+ \text{TrpB full}&670&4214300.00&3689678.50&1/3/0
+\end{array}
+\]
+The last column gives paired counts of earlier, equal, and later stopping
+epochs for the menu relative to uniform. Overall, it is earlier on ten pairs,
+equal on fourteen, and later on none. Small spending increases on the
+GB1 $128$-terminal and full cases arise within equal stopping epochs
+from ceiling the different designs. TrpB's $32$- and $128$-terminal
+subsets use approximately half as many represented observations under
+the menu. Its full campaign saves approximately $12.4\%$ on average,
+entirely from one of four pairs stopping one epoch earlier. Full GB1
+shows no epoch improvement. These are descriptive results on a fixed
+family, not an instance-optimality conclusion.
+
+The median times below include sufficient-statistic generation and all
+pilot/allocation/validation work. They exclude physical measurement time,
+dataset loading, JSON writing, and the independent post-run checker.
+\[
+\begin{array}{l|r|r|r|r}
+ \text{dataset}&K&\text{uniform seconds}&\text{menu seconds}&\text{menu/U}\\\hline
+ \text{GB1 subset}&32&0.2095&0.5525&2.64\\
+ \text{GB1 subset}&128&5.1510&6.4875&1.26\\
+ \text{GB1 full}&539&32.0084&38.3407&1.20\\
+ \text{TrpB subset}&32&0.8516&1.0500&1.23\\
+ \text{TrpB subset}&128&5.9607&7.0702&1.19\\
+ \text{TrpB full}&670&40.6947&49.5703&1.22
+\end{array}
+\]
+All comparisons use the same exact pilot-projection initialization in
+both methods; uniform is therefore a matched comparator, not a claim
+about its cheapest possible implementation. Timings are host-dependent
+and can reflect concurrent load despite alternating method order. The
+menu costs more computation in all six cases, even where it saves
+observations. The larger-support computational advance is removal of
+the exponential projection backend, not a universal runtime improvement
+over uniform sampling.
+
+For the full GB1 case, mean component projections per run are
+$188836.5$ for uniform and $188426.5$ for the menu; for full TrpB they are
+$244715.25$ and $241734.5$. These totals include all pilot projections
+and all validation projections actually attempted, including unsuccessful
+action checks. Candidate menu scores require no new projection solve.
+All nonuniform selected designs in the final campaigns use quarter-steps:
+$359$ quarter-step choices and $53$ uniform choices across the menu's
+$412$ reached epochs. The predeclared half-step remains in the scored
+menu and is never selected; it was not removed after inspecting results.
+
+The distinction between computation and acquisition is substantial.
+A full GB1 menu run generates $22638$ standard normals on average while
+representing about $4.209$ million individual observations. Full TrpB
+menu runs generate $27805$ normals on average while representing about
+$3.690$ million observations. Thus the reported seconds are not a claim
+that millions of assays were collected, or individually simulated, in
+that time. The dimension-$K$ confidence-region burden remains a major
+practical limitation despite the faster exact solver.
+
+On a $91$-constraint component, the old worst-case active-subset count is
+$2^{91}-1$; the new shared-prefix procedure uses at most seven breakpoint
+derivative evaluations for its threshold. This comparison with the old
+backend is an analytic operation bound. The measured runtime comparison
+is uniform versus menu with the new solver. Observed threshold/value
+rational bit lengths in the campaigns range up to $156$ bits; this
+does not measure the largest transient intermediate.
+
+\paragraph{Independent finite-data audit.}
+The \href{run:program_C_verify_V7.py}{independent verifier} does not
+import the new acquisition implementation. It builds each threshold by
+adding sorted active coordinates linearly, rather than binary-searching
+prefix derivatives. It reconstructs positive multipliers, exact
+stationarity and primal/dual objectives, all retained menu scores and
+maximizers, rational count ceilings, and each accepted action's complete
+excluded-terminal list. It binds confidence to the declared $1/20$ and
+each certificate epoch to its containing trace. Repeated pilot blocks
+are checked once and then compared exactly across paired methods.
+The checker also binds represented observation totals and generated
+normal counts to the saved traces. Its final report is
+\href{run:program_C_verification_V7.json}{the V7 verification report}.
+The completed audit passes all $48$ campaigns and $834$ reached epochs:
+$2\,087\,235$ pilot component optima, $37\,175$ allocation candidates,
+and $10\,584$ accepted validation components were checked exactly.
+All four deliberate certificate alterations were rejected. The separate
+audit took $465.5$ seconds, excluded from the policy times above.
+
+\paragraph{What changed and what remains open.}
+The diagonal threshold and menu-pruning theorems turn the V6 allocation
+interface into an exact polynomial computation for this finite rational,
+homoscedastic saturated branch, and the integrated program now reaches
+the complete $539$- and $670$-terminal repository support systems.
+It retains rigorous model-conditional validation and charges internal
+arithmetic. The results also expose limits: full GB1 has no observation
+gain, all cases pay menu overhead, and full campaigns still represent
+millions of measurements. Extending the computational result to general
+correlated features, reducing the confidence-region dimension loss, and
+establishing broader acquisition gains remain separate tasks.
+
+
+\end{document}
