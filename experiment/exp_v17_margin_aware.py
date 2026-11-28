@@ -65,6 +65,7 @@ from dagcert import (
     contrast_rank_of_kernel,
     default_check_schedule,
     select_gp_arm_with_beta,
+    select_linearized_margin_aware_query,
     select_margin_aware_query,
 )
 from dagcert._core.v12_bed_acquisition import (
@@ -173,7 +174,7 @@ def _select_with_telemetry(
     m = supports.m
     u_ell = means + beta * stds
 
-    if policy in ("ma_cd_joint", "ma_cd_joint_safe"):
+    if policy in ("ma_cd_joint", "ma_cd_joint_safe", "lma_cd_joint", "ac_ma_cd_joint"):
         cached_rc = None
         if cert_cache is not None:
             y_opt_m = int(np.argmax(u_ell))
@@ -209,20 +210,35 @@ def _select_with_telemetry(
                 cert_cache.clear()
                 cert_cache[int(kb)] = cb_m
                 cached_rc = (int(kb), cb_m)
-        sel = select_margin_aware_query(
-            supports=supports,
-            leaf_to_actions=leaf_to_actions,
-            posterior=posterior,
-            certifier=certifier,
-            beta=beta,
-            epsilon=epsilon,
-            step_idx=step - 1,
-            safe=(policy == "ma_cd_joint_safe"),
-            cd_stop_if_above_eps=cd_stop_if_above_eps,
-            cached_root_cert=cached_rc,
-            root_selection_mode=root_selection_mode,
-            use_cpp=True,
-        )
+        if policy in ("lma_cd_joint", "ac_ma_cd_joint"):
+            sel = select_linearized_margin_aware_query(
+                supports=supports,
+                leaf_to_actions=leaf_to_actions,
+                posterior=posterior,
+                certifier=certifier,
+                beta=beta,
+                epsilon=epsilon,
+                mode=policy,
+                cd_stop_if_above_eps=cd_stop_if_above_eps,
+                cached_root_cert=cached_rc,
+                root_selection_mode=root_selection_mode,
+                use_cpp=True,
+            )
+        else:
+            sel = select_margin_aware_query(
+                supports=supports,
+                leaf_to_actions=leaf_to_actions,
+                posterior=posterior,
+                certifier=certifier,
+                beta=beta,
+                epsilon=epsilon,
+                step_idx=step - 1,
+                safe=(policy == "ma_cd_joint_safe"),
+                cd_stop_if_above_eps=cd_stop_if_above_eps,
+                cached_root_cert=cached_rc,
+                root_selection_mode=root_selection_mode,
+                use_cpp=True,
+            )
         return sel.arm, {
             "safeguard": sel.safeguard_triggered,
             "inside_support": sel.inside_support,

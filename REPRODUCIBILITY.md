@@ -3,7 +3,7 @@
 This document maps **every table (Tables 1–69) and every figure (Figures 1–14)** of **Certify the Decision, Not the Outcome: Bayesian Experimental Design on Search Graphs** ([`manuscript/Joint_cert_manuscript.pdf`](manuscript/Joint_cert_manuscript.pdf)) to its executable script under `experiment/`, its SHA-256-verified archive under `results/`, and its reproduction command via `experiment/run_all.py`.
 
 **Coverage status: 100% complete — zero missing experiments, logs, supplementary figures, or formalizations.**
-All 50 extension/Bayesian/protein/workflow/growing/margin-aware suites (`exp1`–`exp15`, `e0`–`e6`, `v8_1`–`v8_6`, `v9_1`–`v9_4`, `v10_1`–`v10_3`, `v11_1`–`v11_3`, `v12`, `v13`, `v14`, `v15_synth`, `v15_prot`, `v15_worf`, `v16_scale`, `v16_fs`, `v16_prot`, `v16_mve`, `v17_phasea`, `v17_phaseb`), the frozen passive-UCT v1 archive (`results/uct_v1_manifest.json`), all supplementary vector PDFs (`figures/supp_*.pdf`), and the Lean 4 formalizations (`lean/` for the 62 core results of Appendices A–L) are included and verified in this repository. (Tables 2 and 6 are conceptual validity-regime summaries requiring no experimental archive.)
+All 58 extension/Bayesian/protein/workflow/growing/margin-aware suites (`exp1`–`exp15`, `e0`–`e6`, `v8_1`–`v8_6`, `v9_1`–`v9_4`, `v10_1`–`v10_3`, `v11_1`–`v11_3`, `v12`, `v13`, `v14`, `v15_synth`, `v15_prot`, `v15_worf`, `v16_scale`, `v16_fs`, `v16_prot`, `v16_mve`, `v16_real_prot`, `v17_phasea`, `v17_phaseb`, `v17b_phasea`, `v17b_phaseb`, `v18_adapt`, `v19_jcost`, `v20_real`, `v21_mix`, `v22_rob`), the frozen passive-UCT v1 archive (`results/uct_v1_manifest.json`), all supplementary vector PDFs (`figures/supp_*.pdf`), and the Lean 4 formalizations (`lean/` for the 62 core results of Appendices A–L) are included and verified in this repository. (Tables 2 and 6 are conceptual validity-regime summaries requiring no experimental archive.)
 
 Appendix letters follow the compiled PDF: A–F (theory & methods), **G** (simulated experiments), **H** (protein engineering), **I** (agentic workflows), **J** (extended validation & unknown variance), **K** (algorithms), **L** (computational performance & independent oracle audit), **M** (Margin-Aware CD-Joint), and **N** (Growing Implicit Search DAGs).
 
@@ -26,9 +26,9 @@ python -m pip install -e ".[all]"
 
 ```bash
 python scripts/fetch_data.py --check     # Verify bundled datasets, HF cache, and C++17 compiler
-python experiment/run_all.py verify      # SHA-256 check across passive-UCT v1 (31 files) + all 50 suites (v2--v17)
-python experiment/run_all.py test        # Run all 102 pytest unit, parity, API & oracle tests
-python experiment/run_all.py figures     # Regenerate all 17 manuscript data figures
+python experiment/run_all.py verify      # SHA-256 check across passive-UCT v1 (31 files) + all 58 suites (v2--v22)
+python experiment/run_all.py test        # Run all pytest unit, parity, API & oracle tests
+python experiment/run_all.py figures     # Regenerate all 20 manuscript data figures
 ```
 
 ---
@@ -49,6 +49,12 @@ Covers Section 2.3, Section 3.1, Appendix G, Appendix J, and Appendix L.
 
 | Key | Manuscript Evidence | Script (`experiment/simulated/`) | Verified Archive (`results/`) |
 |---|---|---|---|
+| `v22_rob` | **App. N** (Program F: smooth misspecification $\bar\xi/\varepsilon\in[0,2]$ & adversarial hidden-spike robustness, `supp_joint_cost_and_robustness.pdf`; 1,050 runs) | `exp_v22_growing_robustness.py` | `bayesian_ucd_v1/v22_growing_robustness/` |
+| `v21_mix` | **App. M** (Program E: 5-axis conic mixture-sparsity factorial & 1,108 Maurey bound audits, `supp_adaptive_and_mixtures.pdf`; 4,320 runs, 0 false certs) | `exp_v21_mixture_sparsity.py` | `bayesian_ucd_v1/v21_mixture_sparsity/` |
+| `v19_jcost` | **App. N** (Program A: zero-peek `Joint-Cost CD-Joint` across $c_{\mathrm{exp}}/c_{\mathrm{meas}}\in[0.01,100]$, `supp_joint_cost_and_robustness.pdf`; 24,500 paired rows, 0 false certs) | `exp_v19_joint_cost_growing.py` | `bayesian_ucd_v1/v19_joint_cost_growing/` |
+| `v18_adapt` | **App. M** (Program B: Dev $\gamma\times\tilde\kappa$ grid + frozen cross-domain Main evaluation, `supp_adaptive_and_mixtures.pdf`; 24,210 runs, 0 false certs) | `../exp_v18_adaptive_cd_joint.py` | `bayesian_ucd_v1/v18_adaptive_cd_joint/` |
+| `v17b_phasea` | **App. M** (Linearized MA-CD-Joint Phase A disjoint dev validation; 1,010 paired runs, 0 false certs) | `../exp_v17b_lma_cd_joint.py --phase A` | `bayesian_ucd_v1/v17b_lma_cd_joint_phasea/` |
+| `v17b_phaseb` | **App. M** (Linearized MA-CD-Joint Phase B full expanded evaluation + trajectories, `supp_margin_aware_cd_joint.pdf`; 5,050 paired runs, 0 false certs) | `../exp_v17b_lma_cd_joint.py --phase B` | `bayesian_ucd_v1/v17b_lma_cd_joint_phaseb/` |
 | `v17_phasea` | **App. M** (Phase A disjoint dev validation across 5 benchmarks, 3,030 paired runs, 0 false certs) | `../exp_v17_margin_aware.py --phase A` | `bayesian_ucd_v1/v17_ma_cd_joint_phasea/` |
 | `v17_phaseb` | **App. M** (Phase B full expanded 6-policy evaluation across 5 benchmarks + nested GB1 Orig. 10, mechanistic checkpoint trajectories, `supp_margin_aware_cd_joint.pdf`; 30,300 paired runs, 0 false certs) | `../exp_v17_margin_aware.py --phase B` | `bayesian_ucd_v1/v17_ma_cd_joint_phaseb/` |
 | `v16_scale` | **App. N** (Suite 1A commuting DAG scaling to $|Z^*|=52.2\mathrm{M}$ & Suite 1B formal $O(D)$ vs. $\Omega(2^D)$ separation on $G_D$, `supp_growing_dag_benchmarks.pdf`; 1,220 runs, 0 false certs) | `exp_v16_growing_scaling.py` | `bayesian_ucd_v1/v16_growing_scaling/` |
@@ -91,6 +97,8 @@ Covers Section 3.2, Appendix H, and Appendix J.2/J.4 on measured four-site GB1 (
 
 | Key | Manuscript Evidence | Script (`experiment/protein_engineering/`) | Verified Archive (`results/`) |
 |---|---|---|---|
+| `v20_real` | **App. N** (Program C: strict hidden-landscape lazy search on GB1 149k / TmTrpB 159k & 150 model-free $d=0$ SameGame endgames, `supp_real_implicit_search.pdf`; 2,130 rows) | `exp_v20_real_implicit_search.py` | `bayesian_ucd_v1/v20_real_implicit_search/` |
+| `v16_real_prot` | **App. N** (Suite 5: controlled $\bar\xi$ stress frontier on 2.30M proteins & unsubsampled 20-AA real GB1/TmTrpB audit, `supp_growing_real_and_stress.pdf`; 1,320 runs) | `exp_v16_growing_real_proteins_and_stress.py` | `bayesian_ucd_v1/v16_growing_real_proteins_and_stress/` |
 | `v16_prot` | **App. N** (Suite 3: 10-site deep protein mutagenesis calibrated to measured GB1/TmTrpB epistatic spectra, scaling to $|Z^*|=2.41\times 10^9$, `supp_growing_dag_benchmarks.pdf`; 700 runs, 0 false certs) | `exp_v16_growing_deep_proteins.py` | `bayesian_ucd_v1/v16_growing_deep_proteins/` |
 | `v15_prot` | **App. H.3** (complete 7-method Condition B table, 7×3 stopping factorial, `supp_7method_cross_domain.pdf`) — 2,050 paired campaigns/method (50 predeclared GB1 templates $\times 20$; all 21 TmTrpB templates $\times 50$) with paired & hierarchical bootstrap CIs, Parquet/CSV records | `exp_v15_protein_7method.py` | `bayesian_ucd_v1/v15_protein_7method/` |
 | `v14` | **Fig. 2f–h, Table 4** (§3.2); **App. H.3** — 410-campaign proper $\sqrt{\chi^2_{M-1,.95/.90}}$ joint credible ellipsoid, valid anytime direct posterior-risk MC & simultaneous contrast coverage audit | `exp_credible_ellipsoid_audit.py` | `bayesian_ucd_v1/v14_protein_credible_ellipsoid/` |
@@ -147,8 +155,12 @@ Figures 2–14 are vector PDFs generated at their printed size, in one shared st
 | **Fig. 13** (App. J.3) | `supp_sparse_variance_tracking.pdf` | `v9_1`, `v9_2` |
 | **Fig. 14** (App. L.5) | `supp_native_solver_and_workflows.pdf` | `v10_1`, `v10_2`, `v10_3` |
 | **Fig. 15** (App. H.3) | `supp_7method_cross_domain.pdf` | `v15_synth`, `v15_prot`, `v15_worf` |
-| **Fig. 16** (App. M) | `supp_margin_aware_cd_joint.pdf` | `v17_phaseb` |
-| **Fig. 17** (App. N) | `supp_growing_dag_benchmarks.pdf` | `v16_scale`, `v16_prot`, `v16_mve` |
+| **Fig. 16** (App. M) | `supp_margin_aware_cd_joint.pdf` | `v17_phaseb`, `v17b_phaseb` |
+| **Fig. 17** (App. M) | `supp_adaptive_and_mixtures.pdf` | `v18_adapt`, `v21_mix` |
+| **Fig. 18** (App. N) | `supp_growing_dag_benchmarks.pdf` | `v16_scale`, `v16_prot`, `v16_mve` |
+| **Fig. 19** (App. N) | `supp_growing_real_and_stress.pdf` | `v16_real_prot` |
+| **Fig. 20** (App. N) | `supp_real_implicit_search.pdf` | `v20_real` |
+| **Fig. 21** (App. N) | `supp_joint_cost_and_robustness.pdf` | `v19_jcost`, `v22_rob` |
 
 Pass `--all-suites` to `python experiment/run_all.py figures --all-suites` to also generate every detailed per-suite diagnostic figure into `figures/detailed/`.
 

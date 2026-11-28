@@ -51,6 +51,38 @@ SUITES: tuple[SuiteSpec, ...] = (
     # 1. SIMULATED EXPERIMENTS (Section 3.1 + Appendices G, J, L, M, N)
     # =========================================================================
     SuiteSpec(
+        "v22_rob", "simulated", "experiment/simulated/exp_v22_growing_robustness.py",
+        "results/bayesian_ucd_v1/v22_growing_robustness", "files_map", "--out-dir",
+        "Program F: Growing-DAG feature misspecification & adversarial hidden-spike robustness (1,050 runs; App. N)",
+    ),
+    SuiteSpec(
+        "v21_mix", "simulated", "experiment/simulated/exp_v21_mixture_sparsity.py",
+        "results/bayesian_ucd_v1/v21_mixture_sparsity", "files_map", "--out-dir",
+        "Program E: 5-axis conic mixture-sparsity factorial & Maurey bound audit (4,320 runs; App. M)",
+    ),
+    SuiteSpec(
+        "v19_jcost", "simulated", "experiment/simulated/exp_v19_joint_cost_growing.py",
+        "results/bayesian_ucd_v1/v19_joint_cost_growing", "files_map", "--out-dir",
+        "Program A: Unified zero-peek Joint-Cost CD-Joint across c_exp/c_meas in [0.01, 100] (24,500 paired rows; App. N)",
+    ),
+    SuiteSpec(
+        "v18_adapt", "simulated", "experiment/exp_v18_adaptive_cd_joint.py",
+        "results/bayesian_ucd_v1/v18_adaptive_cd_joint", "files_map", "--out-dir",
+        "Program B: Adaptive, Smooth & Progress-Gated CD-Joint (dev grid + frozen cross-domain main evaluation; App. M)",
+    ),
+    SuiteSpec(
+        "v17b_phasea", "simulated", "experiment/exp_v17b_lma_cd_joint.py",
+        "results/bayesian_ucd_v1/v17b_lma_cd_joint_phasea", "files_map", "--out-dir",
+        "Linearized MA-CD-Joint (LMA-CD-Joint + AC-MA-CD ablation) Phase A disjoint dev (1,010 paired runs; App. M)",
+        extra_args=("--phase", "A"),
+    ),
+    SuiteSpec(
+        "v17b_phaseb", "simulated", "experiment/exp_v17b_lma_cd_joint.py",
+        "results/bayesian_ucd_v1/v17b_lma_cd_joint_phaseb", "files_map", "--out-dir",
+        "Linearized MA-CD-Joint (LMA-CD-Joint) Phase B full expanded evaluation (5,050 paired runs + trajectories; App. M)",
+        extra_args=("--phase", "B"),
+    ),
+    SuiteSpec(
         "v17_phasea", "simulated", "experiment/exp_v17_margin_aware.py",
         "results/bayesian_ucd_v1/v17_ma_cd_joint_phasea", "files_map", "--out-dir",
         "Margin-Aware CD-Joint Phase A disjoint dev validation (3,030 runs across 5 benchmarks; App. M)",
@@ -220,6 +252,16 @@ SUITES: tuple[SuiteSpec, ...] = (
     # =========================================================================
     # 2. PROTEIN ENGINEERING (Section 3.2 + Appendices H, N: GB1 & TmTrpB)
     # =========================================================================
+    SuiteSpec(
+        "v20_real", "protein_engineering", "experiment/protein_engineering/exp_v20_real_implicit_search.py",
+        "results/bayesian_ucd_v1/v20_real_implicit_search", "files_map", "--out-dir",
+        "Program C: Strict hidden-landscape lazy search on GB1 (149k) / TmTrpB (159k) & 150 SameGame endgames (App. N)",
+    ),
+    SuiteSpec(
+        "v16_real_prot", "protein_engineering", "experiment/protein_engineering/exp_v16_growing_real_proteins_and_stress.py",
+        "results/bayesian_ucd_v1/v16_growing_real_proteins_and_stress", "files_map", "--out-dir",
+        "Growing Implicit DAGs Suite 5: controlled bar_xi stress frontier & unsubsampled 20-AA real wet-lab GB1 (149k) / TmTrpB (159k) audit (1,320 runs; App. N)",
+    ),
     SuiteSpec(
         "v16_prot", "protein_engineering", "experiment/protein_engineering/exp_v16_growing_deep_proteins.py",
         "results/bayesian_ucd_v1/v16_growing_deep_proteins", "files_map", "--out-dir",
@@ -418,7 +460,7 @@ def cmd_verify(_args: argparse.Namespace) -> None:
 
     print(
         f"PASS: Verified SHA-256 integrity across passive-UCT v1 ({len(v1_man['files'])} files) "
-        f"and all {len(SUITES)} experiment suites (v2--v17, zero gaps)."
+        f"and all {len(SUITES)} experiment suites (v2--v22, zero gaps)."
     )
 
 
@@ -486,8 +528,8 @@ def main() -> None:
     sub = ap.add_subparsers(dest="command", required=True)
 
     sub.add_parser("list", help="List all paper experiment suites grouped by domain")
-    sub.add_parser("verify", help="Cryptographically verify SHA-256 manifests for ALL v1--v17 suites")
-    sub.add_parser("test", help="Run full pytest verification suite (library API + v1--v17 tests)")
+    sub.add_parser("verify", help="Cryptographically verify SHA-256 manifests for ALL v1--v22 suites")
+    sub.add_parser("test", help="Run full pytest verification suite (library API + v1--v22 tests)")
 
     p_sum = sub.add_parser("summaries", help="Regenerate CSV summaries from archived JSONL logs")
     p_sum.add_argument("--domain", choices=("all", "simulated", "protein_engineering", "agentic_workflows"), default="all")

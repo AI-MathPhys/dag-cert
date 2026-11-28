@@ -1,0 +1,30 @@
+{
+  "experiment": "v21_mixture_sparsity",
+  "smoke": false,
+  "elapsed_s": 317.69,
+  "python": "3.12.14",
+  "platform": "Linux-7.1.6-1rodete1-amd64-x86_64-with-glibc2.43",
+  "files": {
+    "config.json": {
+      "sha256": "5282e5b71829c1157c4f97c9689836d1e45ac1f84acafb209df5eca88aa57532",
+      "bytes": 183
+    },
+    "v21_maurey_bound_audit.csv": {
+      "sha256": "9fab47ba25314661aef84fde1397a68624d2be0640ac79c1ed0a24c7c0f288ef",
+      "bytes": 55207
+    },
+    "v21_mixture_sparsity_records.csv": {
+      "sha256": "8aa52cd1eb2b2f11b29bae2465a2c4a0a7790575ba7481e5a95c43f8aa79c908",
+      "bytes": 352549
+    },
+    "v21_mixture_sparsity_records.parquet": {
+      "sha256": "bb8d26975c040ebfcb7705d4a80f6dc76f8b3090df3d919e8762fbdb8c02f98d",
+      "bytes": 80702
+    },
+    "v21_mixture_sparsity_summary.csv": {
+      "sha256": "c755c1e2941224f30ce70a0a29464ea9282e84465cf112fb0fb3c04daf70b3c6",
+      "bytes": 12212
+    }
+  },
+  "n_rows": 4320
+}

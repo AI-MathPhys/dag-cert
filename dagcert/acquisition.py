@@ -32,6 +32,7 @@ from dagcert.margin_aware import (
     build_witness_pool,
     compute_exact_standardized_margin,
     compute_mechanistic_snapshot,
+    select_linearized_margin_aware_query,
     select_margin_aware_query,
 )
 from dagcert.posteriors import (
@@ -203,6 +204,22 @@ def select_gp_arm_with_beta(
             epsilon=epsilon,
             step_idx=max(0, int(step) - 1),
             safe=(policy == "ma_cd_joint_safe"),
+            cd_stop_if_above_eps=cd_stop_if_above_eps,
+            root_selection_mode="ucb_lcb_sep",
+            use_cpp=use_cpp,
+        )
+        return sel.arm
+
+    if policy in ("lma_cd_joint", "ac_ma_cd_joint"):
+        sel = select_linearized_margin_aware_query(
+            supports=supports,
+            leaf_to_actions=leaf_to_actions,
+            posterior=posterior,
+            certifier=certifier,
+            beta=beta,
+            epsilon=epsilon,
+            step_idx=max(0, int(step) - 1),
+            mode=policy,
             cd_stop_if_above_eps=cd_stop_if_above_eps,
             root_selection_mode="ucb_lcb_sep",
             use_cpp=use_cpp,
@@ -401,10 +418,22 @@ class MACDJointSafePolicy(AcquisitionPolicy):
         return select_gp_arm_with_beta("ma_cd_joint_safe", supports, l2a, posterior, certifier, b, epsilon, step, delta)
 
 
+class LMACDJointPolicy(AcquisitionPolicy):
+    """Linearized Margin-Aware Contrast-Directed Joint Acquisition (LMA-CD-Joint)."""
+
+    name = "lma_cd_joint"
+
+    def select(self, posterior, supports, certifier, *, beta=None, epsilon=0.02, step=1, delta=0.05, leaf_to_actions=None):
+        b = posterior.beta() if beta is None else float(beta)
+        l2a = leaf_to_actions if leaf_to_actions is not None else _build_leaf_to_actions(supports)
+        return select_gp_arm_with_beta("lma_cd_joint", supports, l2a, posterior, certifier, b, epsilon, step, delta)
+
+
 def make_policy(name: str, seed: int = 0) -> AcquisitionPolicy:
     """Instantiate a named Bayesian acquisition policy."""
     registry: dict[str, Callable[[], AcquisitionPolicy]] = {
         "cd_joint": CDJointPolicy,
+        "lma_cd_joint": LMACDJointPolicy,
         "ma_cd_joint": MACDJointPolicy,
         "ma_cd_joint_safe": MACDJointSafePolicy,
         "kg": CorrelatedKGPolicy,
@@ -688,6 +717,7 @@ __all__ = [
     "GPOSPolicy",
     "GPTSPolicy",
     "GPUCBPolicy",
+    "LMACDJointPolicy",
     "MACDJointPolicy",
     "MACDJointSafePolicy",
     "MarginAwareSelection",
@@ -706,5 +736,6 @@ __all__ = [
     "noisy_gp_ei_log_scores",
     "select_bayesian_root_voi",
     "select_gp_arm_with_beta",
+    "select_linearized_margin_aware_query",
     "select_margin_aware_query",
 ]

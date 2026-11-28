@@ -1,0 +1,36 @@
+{
+  "experiment": "v20_real_implicit_search",
+  "git_commit": "c9b11c0674b467cdda32a23ef57d558551675095",
+  "smoke": false,
+  "part_C1_n_tasks": 1380,
+  "part_C2_n_boards": 150,
+  "part_C1_gb1_templates": [
+    "VDGV",
+    "FDGV",
+    "LDGV",
+    "WDGV",
+    "YDGV",
+    "IDGV",
+    "ADGV",
+    "VDGA",
+    "VWGV",
+    "LWGV"
+  ],
+  "part_C1_trpb_templates": [
+    "VFVS",
+    "AFVS",
+    "GFVS",
+    "IFVS",
+    "KFVS",
+    "LFVS",
+    "VAVS",
+    "VGVS",
+    "VIVS",
+    "VKVS"
+  ],
+  "part_C1_seeds": [
+    201,
+    202,
+    203
+  ]
+}

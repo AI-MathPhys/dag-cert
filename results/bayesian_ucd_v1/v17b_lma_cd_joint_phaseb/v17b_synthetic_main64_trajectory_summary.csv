@@ -1,0 +1,10 @@
+dataset,acquisition_method,checkpoint,n_active,mean_best_eval_retained_fitness,mean_retained_witness_margin,mean_active_contrast_var,mean_std_cert_margin,mean_std_cert_progress,mean_inside_query_frac,mean_safeguard_rate,mean_ma_query_frac
+synthetic_main64,lma_cd_joint,10,1000,0.530413,0.022165,0.01497138,0.39809,0.04382,0.9858,0.1634,0.8366
+synthetic_main64,lma_cd_joint,25,1000,0.55166,0.001506,0.01410832,0.40249,0.04431,0.90888,0.1308,0.8692
+synthetic_main64,lma_cd_joint,50,1000,0.571386,0.000749,0.01319057,0.51275,0.05644,0.80184,0.09586,0.90414
+synthetic_main64,lma_cd_joint,100,1000,0.602241,0.027052,0.0042471,0.98658,0.1086,0.67192,0.09189,0.90811
+synthetic_main64,lma_cd_joint,250,1000,0.610519,0.025917,0.00191233,1.34745,0.14832,0.38373,0.04189,0.95811
+synthetic_main64,lma_cd_joint,500,1000,0.612787,0.033197,0.00072034,2.51257,0.27658,0.26694,0.02386,0.97614
+synthetic_main64,lma_cd_joint,1000,963,0.613483,0.043938,0.00019674,5.24899,0.57779,0.21285,0.01407,0.98591
+synthetic_main64,lma_cd_joint,2000,381,0.601802,0.033608,7.57e-05,7.15699,0.78781,0.20081,0.00907,0.99092
+synthetic_main64,lma_cd_joint,5000,10,0.594476,0.000403,1.058e-05,7.82984,0.86178,0.30562,0.0013,0.99854
