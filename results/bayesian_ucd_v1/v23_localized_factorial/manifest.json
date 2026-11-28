@@ -1,0 +1,35 @@
+{
+  "experiment": "v23_localized_factorial",
+  "smoke": false,
+  "elapsed_s": 197.37,
+  "python": "3.12.14",
+  "platform": "Linux-7.1.6-1rodete1-amd64-x86_64-with-glibc2.43",
+  "files": {
+    "summary.json": {
+      "sha256": "33c316fc67ca9b31895e14d7756ba9f9b69f4cbf92a907a5b88902654be9cfd0",
+      "bytes": 63565
+    },
+    "v23_localized_factorial_runs.csv": {
+      "sha256": "dae63e1e1e37ae1079bc0e2c242f88bb205045b4700cd165a1e2237df34d5ee9",
+      "bytes": 1969811
+    },
+    "v23_localized_factorial_runs.parquet": {
+      "sha256": "9b4bcfce1c3afbd51ae0c70f00fc385f6c803974896af362842f0c7c35d888b6",
+      "bytes": 582800
+    }
+  },
+  "script": "experiment/exp_v23_localized_stopping_factorial.py",
+  "policies": [
+    "kg",
+    "gp_os",
+    "gp_root_info",
+    "cd_joint",
+    "adaptive_lma_cd",
+    "adaptive_lma_cd_tail_coupled"
+  ],
+  "stop_rules": [
+    "full_ellipsoid",
+    "summed_tails",
+    "direct_posterior_risk"
+  ]
+}

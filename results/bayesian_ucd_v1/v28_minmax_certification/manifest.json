@@ -1,0 +1,32 @@
+{
+  "experiment": "v28_minmax_certification",
+  "smoke": false,
+  "elapsed_s": 585.83,
+  "python": "3.12.14",
+  "platform": "Linux-7.1.6-1rodete1-amd64-x86_64-with-glibc2.43",
+  "files": {
+    "summary.json": {
+      "sha256": "8c4ce02c3181c998891a8790e0e1b7980116a1269b1c97ad47848c7ed0a381bd",
+      "bytes": 83837
+    },
+    "v28_minmax_certification_runs.csv": {
+      "sha256": "64115bd7280ee813709712bcd36e3a158c53237c07146ea7a4c2f7c445e758c4",
+      "bytes": 2293283
+    },
+    "v28_minmax_certification_runs.parquet": {
+      "sha256": "11d981ecc0d38aea33935b023bf5e8635fd2777312531687c4fa0ebf6007394e",
+      "bytes": 529269
+    }
+  },
+  "script": "experiment/simulated/exp_v28_minmax_certification.py",
+  "policies": [
+    "opposing_mixture_cd",
+    "marginal_minmax_lucb",
+    "best_leaf"
+  ],
+  "stop_modes": [
+    "exact_opposing",
+    "tractable_relaxation",
+    "marginal_interval"
+  ]
+}

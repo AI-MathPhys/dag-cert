@@ -48,8 +48,38 @@ class SuiteSpec:
 
 SUITES: tuple[SuiteSpec, ...] = (
     # =========================================================================
-    # 1. SIMULATED EXPERIMENTS (Section 3.1 + Appendices G, J, L, M, N)
+    # 1. SIMULATED EXPERIMENTS (Section 3.1 + Appendices G, J, L, M, N, O)
     # =========================================================================
+    SuiteSpec(
+        "v29_mixsep", "simulated", "experiment/simulated/exp_v29_mixture_separation_safeguard.py",
+        "results/bayesian_ucd_v1/v29_mixture_separation_safeguard", "files_map", "--out-dir",
+        "Program F V4: Bounded-feature unbounded O(1) vs. Theta(H log(eH)) mixture separation & production safeguard audit (4,800 runs; App. M)",
+    ),
+    SuiteSpec(
+        "v28_minmax", "simulated", "experiment/simulated/exp_v28_minmax_certification.py",
+        "results/bayesian_ucd_v1/v28_minmax_certification", "files_map", "--out-dir",
+        "Program IV (D): Adversarial MIN--MAX winning--blocking cancellation, opposing-mixture CD & exact planar surd oracle (18,795 runs; App. O)",
+    ),
+    SuiteSpec(
+        "v27_nuis", "simulated", "experiment/simulated/exp_v27_nuisance_local_frequentist.py",
+        "results/bayesian_ucd_v1/v27_nuisance_local_frequentist", "files_map", "--out-dir",
+        "Program I (E1): Decision-local anytime-valid frequentist inference under nuisance coupling & Schur-hybrid acquisition (14,400 runs; App. O)",
+    ),
+    SuiteSpec(
+        "v26_lp", "simulated", "experiment/simulated/exp_v26_exact_discovery_oracle.py",
+        "results/bayesian_ucd_v1/v26_exact_discovery_oracle", "files_map", "--out-dir",
+        "Program II (B3): Joint-Cost CD vs. exact finite-catalog occupation-flow LP oracle across 18 regimes (36,000 episodes; App. N)",
+    ),
+    SuiteSpec(
+        "v25_lip", "simulated", "experiment/simulated/exp_v25_lipschitz_robust_growing.py",
+        "results/bayesian_ucd_v1/v25_lipschitz_robust_growing", "files_map", "--out-dir",
+        "Program I (E2/E3): Local Lipschitz residual growing-DAG phase transition & Omega(N) hidden-spike impossibility (5,920 runs; App. N)",
+    ),
+    SuiteSpec(
+        "v23_loc", "simulated", "experiment/exp_v23_localized_stopping_factorial.py",
+        "results/bayesian_ucd_v1/v23_localized_factorial", "files_map", "--out-dir",
+        "Program I (E6/E7) + III: 5x3 matched localized stopping factorial (Full Ellipsoid vs. Summed Tails vs. Direct Post. Risk) & gap-to-T_*^eps (App. O)",
+    ),
     SuiteSpec(
         "v22_rob", "simulated", "experiment/simulated/exp_v22_growing_robustness.py",
         "results/bayesian_ucd_v1/v22_growing_robustness", "files_map", "--out-dir",
@@ -250,8 +280,13 @@ SUITES: tuple[SuiteSpec, ...] = (
         "Graph representation comparison & runtime selector (Tables 66-67)",
     ),
     # =========================================================================
-    # 2. PROTEIN ENGINEERING (Section 3.2 + Appendices H, N: GB1 & TmTrpB)
+    # 2. PROTEIN ENGINEERING (Section 3.2 + Appendices H, N, O: GB1 & TmTrpB)
     # =========================================================================
+    SuiteSpec(
+        "v24_protloc", "protein_engineering", "experiment/protein_engineering/exp_v24_measured_proteins_localized_and_gb1.py",
+        "results/bayesian_ucd_v1/v24_measured_proteins_localized", "files_map", "--out-dir",
+        "Program I (#2/#3): Localized summed-tail stopping on 2,050 measured GB1/TmTrpB campaigns + expanded 1,000-campaign GB1 Adaptive LMA-CD (App. O)",
+    ),
     SuiteSpec(
         "v20_real", "protein_engineering", "experiment/protein_engineering/exp_v20_real_implicit_search.py",
         "results/bayesian_ucd_v1/v20_real_implicit_search", "files_map", "--out-dir",
@@ -460,7 +495,7 @@ def cmd_verify(_args: argparse.Namespace) -> None:
 
     print(
         f"PASS: Verified SHA-256 integrity across passive-UCT v1 ({len(v1_man['files'])} files) "
-        f"and all {len(SUITES)} experiment suites (v2--v22, zero gaps)."
+        f"and all {len(SUITES)} experiment suites (v2--v29, zero gaps)."
     )
 
 
