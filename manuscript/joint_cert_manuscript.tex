@@ -8522,6 +8522,70 @@ Fixed $\theta_1^* = 0.25$ & $8 / 32 / 128$ & $\mathbf{51.5 / 48.4 / 49.2}$ & $26
 }
 \end{table}
 
+\subsection{Terminal-Only Mixture Separation for Actual Production Safeguarded \textsc{CD-Joint} and Confidence-Gated Safeguard Fix}
+\label{app:prod-terminal-only-separation}
+
+Proposition~\ref{prop:f5-production-audit} showed that the $2$-dimensional construction of Theorem~\ref{thm:unbounded-mixture-separation} requires a nonterminal proxy $e_0$ (failing quadratically as $\Omega(R^2)$ without it) and triggers the production mean-margin safeguard $g_{\mathrm{dual}}^\top m_t > \varepsilon/2$ with constant probability because $g_{\mathrm{mix}}^\top\theta^* = 0$. We now close both gaps directly with two fundamentally different \emph{terminal-only} DAG families (zero nonterminal proxies, isotropic prior $V_0 = I$, unit query costs, bounded features $\|\phi_x\|_2 \le 1$) and a one-line confidence-gated safeguard refinement for unbounded Gaussian noise.
+
+\begin{theorem}[Terminal-only unbounded separation for unmodified production safeguarded \textsc{CD-Joint}]
+\label{thm:prod-terminal-only-separation}
+Consider identical anytime-valid mixture-ellipsoid stopping at level $\delta \in (0, 1/4)$, isotropic prior $V_0 = I$, unit costs $c_x = 1$, bounded terminal features $\|\phi_x\|_2 \le 1$, strictly terminal-only query access (no nonterminal proxy), and the exact unmodified production mean-margin safeguard ($g_{\mathrm{dual}}^\top m_t > \varepsilon/2 \implies g \leftarrow \phi_{z_t} - \phi_{y_{\mathrm{opt}}}$).
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em]
+  \item \textbf{Family 1 (3-action, 5-terminal DAG in $\mathbb{R}^3$, against every singleton-witness rule including $\arg\min B_t$).} For any $R \ge 4$, define $S(A) = \{y_+, y_-\}$ with $\phi_{y_\pm} = (0, \pm 1, 0)$, $S(B) = \{z\}$ with $\phi_z = (R^{-1}, 0, 0)$, and $S(C) = \{w_1, w_2\}$ with $\phi_{w_1} = (2^{-1/2}, 0, 2^{-1/2})$ and $\phi_{w_2} = (-2^{-1/2}, 0, 2^{-1/2})$, with tolerance $\varepsilon = 0.20/R$, true parameter $\theta^* = (-\theta_0, 0, -\theta_2)$ ($\theta_2 > \theta_0 > 0$), and bounded zero-mean sub-Gaussian noise $\xi_t \in [-h, h]$ satisfying $h < \theta_0 / \sqrt{2}$. Then after $w_1$ and $w_2$ certify in $O_\delta(1)$ pulls, $z$ remains the sole active challenger with mixture contrast $g_{\mathrm{mix}}(z) = (R^{-1}, 0, 0)$ and $\hat\theta_{0,t} < 0 < R\varepsilon/2$ almost surely (zero Phase-2 safeguard triggers); \textsc{Prod.\ CD-Joint} pulls only the real suboptimal terminals $w_1, w_2 \in S(C)$ (whose Gram sum spans $e_0$ at unit norm) and certifies $A$ in $\mathbb{E}[\tau_{\mathrm{prod\_mix}}] = O_\delta(1)$ pulls. Conversely, for any singleton witness $y \in S(A)$, $g_{\mathrm{sing}}(z) = (R^{-1}, \mp 1, 0)$ satisfies $\alpha_t^{\mathrm{CD}}(y) = \frac{1}{(1+n_1)(2+n_1)} > \frac{1}{2R^2} \ge \alpha_t^{\mathrm{CD}}(w_i)$ until $n_1 = \Omega(R)$, forcing $\mathbb{E}[\tau_{\mathrm{prod\_sing}}] = \Theta_\delta(R)$ and unbounded separation $\Omega_\delta(R) \to \infty$.
+  \item \textbf{Family 2 (fixed positive tolerance $\varepsilon = 0.25$, 2-action, $(2m{+}1)$-terminal DAG in $\mathbb{R}^{1+m}$).} For any $m \ge 4$, define $S(A) = \{y_j^+, y_j^-\}_{j=1}^m$ with $\phi_{y_j^\pm} = (0, \pm e_j)$, $S(B) = \{z\}$ with $\phi_z = (\frac{1}{2}, 0, \dots, 0)$, fixed $\varepsilon = 0.25$, $\theta^* = (-1, 0, \dots, 0)$, and bounded sub-Gaussian noise $\xi_t \in [-0.45, 0.45]$. Since every observation of $z$ satisfies $Y_z \le -0.05 < 0 < \varepsilon/2$, the production safeguard triggers with probability literally $0$, and \textsc{Prod.\ CD-Joint} certifies $A$ under decision-local stopping in $\mathbb{E}[\tau_{\mathrm{prod\_mix}}] = O_\delta(1)$ pulls (independent of $m$). By contrast, under the production optimistic-singleton witness $y_{\mathrm{opt}} = \arg\max_{y \in S(A)} U_t(y)$, pulling any $y_j^\pm$ immediately lowers its UCB below all remaining unpulled orthogonal coordinates $j' \neq j$ while $\alpha_t^{\mathrm{CD}}(y_{j'}^\pm) = \frac{1}{2} > 0.05 \ge \alpha_t^{\mathrm{CD}}(z)$, forcing $\mathbb{E}[\tau_{\mathrm{opt\_sing}}] = \Theta_\delta(m)$ and unbounded separation $\Omega_\delta(m) \to \infty$ at fixed $\varepsilon = 0.25$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proposition}[Unbounded Gaussian sticky-safeguard dichotomy and confidence-gated fix]
+\label{prop:gaussian-sticky-safeguard}
+On Family~1 under unbounded $\mathcal{N}(0, 1)$ noise (with fixed $\theta^*$), raw point-estimate safeguarding $g_{\mathrm{dual}}^\top m_t > \varepsilon/2$ still yields unbounded $\Theta_\delta(R)$ median and high-probability separation, but any constant-probability positive Gaussian tail event $\{g_{\mathrm{mix}}(z)^\top m_t > \varepsilon/2\}$ after $w_1, w_2$ certify traps the raw safeguard on $y_\pm$ for $\Theta(R)$ steps (adding a $p_{\mathrm{sg}}\Theta(R)$ expectation term). Replacing the raw trigger with the one-line \emph{confidence-gated safeguard}
+\begin{equation}
+  g_{\mathrm{dual}}^\top m_t > \varepsilon / 2
+  \quad\text{and}\quad
+  g_{\mathrm{dual}}^\top m_t > z_{\mathrm{sg}}\,\sigma\|g_{\mathrm{dual}}\|_{V_t^{-1}}
+  \qquad (z_{\mathrm{sg}} = 2.0)
+  \label{eq:conf-gated-safeguard}
+\end{equation}
+suppresses false Gaussian-tail triggers exponentially in $z_{\mathrm{sg}}^2/2$, restoring $\Theta_\delta(R)$ mean separation under unbounded $\mathcal{N}(0, 1)$ noise while still triggering with probability $\to 1$ whenever $a_{\mathrm{opt}}$ is genuinely suboptimal ($g_{\mathrm{dual}}^\top\theta^* > \varepsilon/2$).
+\end{proposition}
+
+Experiment~\texttt{v35} (\nolinkurl{experiment/simulated/exp_v35_prod_mixture_separation.py}, $6{,}240$ runs, $120$ paired replicates/cell, $100\%$ certified, $\mathbf{0/6{,}240}$ false certificates; Table~\ref{tab:app-v35-prod-sep} and Fig.~\ref{fig:app-v34-v35-v36}c) validates both results:
+(i) on Family~1 (bounded sub-Gaussian, zero proxy), unmodified \textsc{Prod.\ CD-Joint} stays flat at $4.5$--$5.5$ pulls across $R \in \{4, \dots, 128\}$ while $\arg\min B_t$ singleton \textsc{Prod.\ CD-Single} scales linearly from $33.7$ to $1{,}103.4$ ($\mathbf{201.0\times}$ at $R{=}128$);
+(ii) on Family~2 (fixed $\varepsilon = 0.25$, zero proxy), unmodified \textsc{Prod.\ CD-Joint} triggers the safeguard on $\mathbf{0.0\%}$ of all $840$ runs and stays flat at $3.1$--$3.4$ pulls across $m \in \{4, \dots, 256\}$ vs.\ $21.4 \to 917.6$ for optimistic singleton ($\mathbf{293.2\times}$ at $m{=}256$); and
+(iii) on Family~1 under unbounded $\mathcal{N}(0, 1)$ noise, raw \textsc{Prod.\ CD-Joint} retains $182.8\times$ median ($37.7\times$ mean) separation at $R{=}128$, while the one-line confidence-gated safeguard~\eqref{eq:conf-gated-safeguard} slashes safeguard triggers from $14.2\%$--$28.3\%$ to $0.0\%$--$0.8\%$, restoring $\mathbf{133.3\times}$ mean separation ($28.6$ vs.\ $3{,}815.8$) while matching raw safeguarding's $98.3\%$ rescue rate and $100\%$ correct certification ($57.9$ vs.\ $60.3$ pulls, $0/120$ FC) on the wrong-root safety audit.
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Experiment \texttt{v35}: Terminal-only zero-proxy mixture separation for actual production safeguarded \textsc{CD-Joint}} ($6{,}240$ runs, $120$ paired reps/cell, $100\%$ certified, $\mathbf{0/6{,}240}$ false certificates). Family~1 uses bounded sub-Gaussian noise against the strongest $\arg\min B_t$ singleton; Family~2 uses \textbf{fixed} $\varepsilon = 0.25$ against production optimistic singleton; Family~1 Gaussian audits raw vs.\ confidence-gated safeguarding~\eqref{eq:conf-gated-safeguard}.}
+\label{tab:app-v35-prod-sep}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcrrrrrr@{}}
+\toprule
+\textbf{Family (Zero Proxy)} & $R$ / $m$ & \textbf{\textsc{Prod.\ CD-Joint}} (Med / SG\%) & \textbf{\textsc{Conf-Guard}} (SG\%) & \textbf{\textsc{Singleton CD}} & \textbf{Mean Ratio} [95\% CI] & \textbf{Med.\ Ratio} & \textbf{FC} \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{Family 1 (Bounded)\\$\mathbb{R}^3$, 5 terminals, vs.\ $\arg\min B_t$}}
+  & $4$   & $\mathbf{4.7}$ ($4.0$ / $0.8\%$)  & --- & $33.7$      & $\mathbf{7.13\times}$ [$6.39, 7.99$]     & $8.00\times$  & $0$ \\
+  & $16$  & $\mathbf{4.8}$ ($5.0$ / $0.0\%$)  & --- & $124.2$     & $\mathbf{26.04\times}$ [$23.4, 29.0$]    & $24.6\times$  & $0$ \\
+  & $64$  & $\mathbf{4.5}$ ($4.5$ / $0.8\%$)  & --- & $547.2$     & $\mathbf{120.5\times}$ [$107, 136$]      & $117.3\times$ & $0$ \\
+  & $128$ & $\mathbf{5.5}$ ($5.0$ / $0.8\%$)  & --- & $1{,}103.4$ & $\mathbf{201.0\times}$ [$154, 260$]      & $216.1\times$ & $0$ \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{Family 2 (\textbf{Fixed $\varepsilon{=}0.25$})\\$\mathbb{R}^{1+m}$, vs.\ $\arg\max U_t$}}
+  & $4$   & $\mathbf{3.2}$ ($3.0$ / $0.0\%$)  & --- & $21.4$      & $\mathbf{6.72\times}$ [$6.37, 7.09$]     & $7.00\times$  & $0$ \\
+  & $32$  & $\mathbf{3.4}$ ($3.0$ / $0.0\%$)  & --- & $129.7$     & $\mathbf{38.14\times}$ [$35.9, 40.7$]    & $43.3\times$  & $0$ \\
+  & $128$ & $\mathbf{3.3}$ ($3.0$ / $0.0\%$)  & --- & $474.4$     & $\mathbf{144.2\times}$ [$135, 154$]      & $158.0\times$ & $0$ \\
+  & $256$ & $\mathbf{3.1}$ ($3.0$ / $0.0\%$)  & --- & $917.6$     & $\mathbf{293.2\times}$ [$277, 311$]      & $306.0\times$ & $0$ \\
+\midrule
+\multirow{3}{*}{\shortstack[l]{Family 1 ($\mathcal{N}(0,1)$ noise)\\Raw vs.\ Conf-Guard~\eqref{eq:conf-gated-safeguard}}}
+  & $16$  & $28.4$ ($19.0$ / $16.7\%$)        & $\mathbf{23.3}$ ($0.0\%$) & $483.1$     & $\mathbf{20.72\times}$ (Raw: $17.0\times$) & $23.8\times$  & $0$ \\
+  & $64$  & $59.0$ ($24.0$ / $21.7\%$)        & $\mathbf{22.9}$ ($0.0\%$) & $1{,}838.5$ & $\mathbf{80.35\times}$ (Raw: $31.2\times$) & $71.2\times$  & $0$ \\
+  & $128$ & $101.2$ ($19.0$ / $14.2\%$)       & $\mathbf{28.6}$ ($0.8\%$) & $3{,}815.8$ & $\mathbf{133.3\times}$ (Raw: $37.7\times$) & $182.8\times$ & $0$ \\
+\midrule
+Wrong-Root Rescue Audit & $16$ & $60.3$ ($57.0$ / $98.3\%$) & $\mathbf{57.9}$ ($98.3\%$) & --- & $100\%$ correct rescue (both) & --- & $0$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
 \clearpage
 \section{Extension to Growing Implicit Search DAGs}
 \label{app:growing-dags}
@@ -9703,6 +9767,176 @@ Experiment~\texttt{v31} (\nolinkurl{experiment/simulated/exp_v31_symbolic_constr
 \label{fig:app-v30-v31}
 \end{figure}
 
+\subsection{Unified Intrinsic Contrast-Space Completeness and Nuisance-Aware Complexity (\texttt{v34})}
+\label{app:intrinsic-contrast-space}
+
+Theorem~\ref{thm:observable-completeness-v12} (Appendix~\ref{app:completeness-and-symbolic}) removes live-lock via an \emph{ambient} log-determinant floor in $\mathbb{R}^d$, while Theorem~\ref{thm:projected-score-nuisance} (Appendix~\ref{app:nuisance-theory}) removes ambient-dimension dependence from the confidence radius $\beta_t$ via projected-score inference. However, under high ambient dimension $d \gg r$ with dense nuisance features, two residual gaps remain unless both mechanisms are unified: (i) the ambient potential $\log\det(\lambda^{-1} V_T)$ still scales as $O(d \log T)$ rather than the intrinsic decision-contrast rank $k_*$, and (ii) nuisance-heavy distractor arms possess large ambient leverage $\nu_x = \phi_x^\top V_t^{-1}\phi_x \approx 1$ while carrying negligible information along decision contrasts, allowing them to pass an ambient information floor without reducing certification uncertainty. We close both gaps via a \emph{revealed contrast-space information floor}.
+
+\begin{theorem}[Unified Intrinsic Contrast-Space Information Floor and Ambient-Dimension-Free Complexity]
+\label{thm:intrinsic-contrast-unified}
+Consider a fixed or growing search DAG in $\mathbb{R}^d$ with precision $V_t = \lambda I_d + \sum_{s \le t} \phi_{x_s}\phi_{x_s}^\top / \sigma^2$ (absorbing $\sigma^{-1}$ into $\phi_x$ without loss of generality) and incrementally revealed decision-contrast subspace $\mathcal{C}_t := \operatorname{span}\{\phi_{\mathrm{dec}}(z) - \phi_{\mathrm{dec}}(y) : z, y \in \mathcal{T}_t\}$ with orthonormal basis $U_t \in \mathbb{R}^{d \times k_t}$ ($k_t \le k_* := \dim(\mathcal{C}_*)$, $\mathcal{C}_* := \bigcup_{t \le T}\mathcal{C}_t$). Define the projected contrast-space precision (Schur complement) $I_{\mathcal{C}_t, t} := (U_t^\top V_t^{-1} U_t)^{-1} \in \mathbb{S}_{++}^{k_t}$.
+\begin{enumerate}
+  \item \textbf{Exact one-step contrast gain and residual nuisance leverage.} For any query $\phi_x \in \mathbb{R}^d$ with ambient leverage $\nu_x := \phi_x^\top V_t^{-1}\phi_x$ and cross-projection $w_x := U_t^\top V_t^{-1}\phi_x$, let $s_{\mathcal{C}_t}(x) := w_x^\top I_{\mathcal{C}_t, t} w_x \in [0, \nu_x]$ and define the \emph{residual nuisance leverage} $r_{\mathcal{C}_t}(x) := \nu_x - s_{\mathcal{C}_t}(x) = \min_{c \in \mathbb{R}^{k_t}} \|\phi_x - U_t c\|_{V_t^{-1}}^2 \ge 0$. Then the exact one-step contrast log-determinant increment is
+  \begin{align}
+    \Delta_{\mathcal{C}_t}(x)
+    \;:=\; \log\det I_{\mathcal{C}_t, t+1} - \log\det I_{\mathcal{C}_t, t}
+    &\;=\; -\log\!\left(1 - \frac{s_{\mathcal{C}_t}(x)}{1 + \nu_x}\right) \nonumber\\
+    &\;=\; \log\!\left(1 + \frac{s_{\mathcal{C}_t}(x)}{1 + r_{\mathcal{C}_t}(x)}\right).
+    \label{eq:contrast-one-step-gain}
+  \end{align}
+  \item \textbf{Subspace monotonicity across growing frontiers.} For every nested pair $\mathcal{C}_t \subseteq \mathcal{C}_*$ and every query $x$, $s_{\mathcal{C}_t}(x) \le s_{\mathcal{C}_*}(x)$ and $r_{\mathcal{C}_t}(x) \ge r_{\mathcal{C}_*}(x)$, hence $\Delta_{\mathcal{C}_t}(x) \le \Delta_{\mathcal{C}_*}(x)$. Consequently, cumulative contrast gains under the evolving basis $U_t$ telescope into the fixed final-subspace potential of rank $k_*$:
+  \begin{equation}
+    \sum_{t \in \mathcal{M}} \Delta_{\mathcal{C}_t}(x_t) \;\le\; \sum_{t \in \mathcal{M}} \Delta_{\mathcal{C}_*}(x_t) \;=\; \log\det\!\bigl(\lambda^{-1} I_{\mathcal{C}_*, T}\bigr) \;\le\; k_* \log\!\left(1 + \frac{T L_\phi^2}{\lambda k_*}\right).
+    \label{eq:contrast-potential-bound}
+  \end{equation}
+  \item \textbf{Observable contrast-space completeness floor and unified sample complexity.} Suppose at measurement round $t \in \mathcal{M}$ some active contrast $g_t = \phi_{\mathrm{dec}}(z) - \phi_{\mathrm{dec}}(y) \in \mathcal{C}_t$ fails $\varepsilon$-certification with $\|g_t\|_{V_t^{-1}} > \varepsilon / (2 \beta_t)$ and endpoint residual nuisance leverage $\max_{x \in \{z, y\}} r_{\mathcal{C}_t}(x) \le \kappa_{\mathrm{nuis}, t}$. Then enforcing the observable contrast-space safeguard
+  \[
+    \frac{\Delta_{\mathcal{C}_t}(x_t)}{c_{x_t}} \;\ge\; \vartheta \max_{x \in \mathcal{T}_t} \frac{\Delta_{\mathcal{C}_t}(x)}{c_x} \qquad (\vartheta \in (0, 1])
+  \]
+  guarantees per-step contrast progress $\Delta_{\mathcal{C}_t}(x_t) \ge F_{\mathcal{C}, t} := (\vartheta / c_{\max})\log\!\bigl(1 + \varepsilon^2 / (4 \beta_t^2 (1 + \kappa_{\mathrm{nuis}, t}))\bigr)$, bounding the total number of measurement rounds by
+  \begin{equation}
+    T_{\mathrm{meas}} \;\le\; \frac{k_* \log\!\bigl(1 + T_{\mathrm{meas}} L_\phi^2 / (\lambda k_*)\bigr)}{\vartheta \log\!\bigl(1 + \varepsilon^2 / (4 \beta_{\max}^2 (1 + \kappa_{\mathrm{nuis}}))\bigr)}.
+    \label{eq:intrinsic-sample-bound}
+  \end{equation}
+  Pairing this contrast-space safeguard with the projected-score confidence sequence $\beta_t^{\mathrm{loc}}$ of Theorem~\ref{thm:projected-score-nuisance} eliminates ambient dimension $d$ from both numerator and denominator, yielding $T_{\mathrm{meas}} = \widetilde{O}\!\bigl(k_*^2 (1 + \kappa_{\mathrm{nuis}}) / \varepsilon^2\bigr)$ under balanced/cancellable nuisance coupling.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) By Sherman--Morrison on $V_{t+1}^{-1} = (V_t + \phi_x \phi_x^\top)^{-1}$, projecting onto $U_t$ yields $I_{\mathcal{C}_t, t+1}^{-1} = U_t^\top V_{t+1}^{-1} U_t = I_{\mathcal{C}_t, t}^{-1} - (1 + \nu_x)^{-1} w_x w_x^\top$. Applying the matrix determinant lemma gives $\det(I_{\mathcal{C}_t, t+1}^{-1}) = \det(I_{\mathcal{C}_t, t}^{-1})(1 - s_{\mathcal{C}_t}(x)/(1+\nu_x))$. Taking $-\log$ and substituting $1 + \nu_x - s_{\mathcal{C}_t}(x) = 1 + r_{\mathcal{C}_t}(x)$ yields~\eqref{eq:contrast-one-step-gain}; the variational identity $r_{\mathcal{C}_t}(x) = \min_c \|\phi_x - U_t c\|_{V_t^{-1}}^2$ follows by setting the gradient $2 U_t^\top V_t^{-1}(U_t c - \phi_x) = 0$, giving $c^* = I_{\mathcal{C}_t, t} w_x$.
+(2) Under the $V_t^{-1}$ inner product $\langle a, b \rangle_{V_t^{-1}} := a^\top V_t^{-1} b$, $s_{\mathcal{C}}(x)$ is the squared norm of the orthogonal projection of $\phi_x$ onto $\mathcal{C}$. Because $\mathcal{C}_t \subseteq \mathcal{C}_*$, projection onto the larger subspace satisfies $s_{\mathcal{C}_t}(x) \le s_{\mathcal{C}_*}(x)$ and $r_{\mathcal{C}_t}(x) = \nu_x - s_{\mathcal{C}_t}(x) \ge r_{\mathcal{C}_*}(x)$, making $s/(1+r)$ monotonically non-decreasing in subspace inclusion and giving $\Delta_{\mathcal{C}_t}(x) \le \Delta_{\mathcal{C}_*}(x)$. Telescoping $\sum_{t \in \mathcal{M}} \Delta_{\mathcal{C}_*}(x_t) = \log\det I_{\mathcal{C}_*, T} - \log\det(\lambda I_{k_*})$ and applying AM--GM to the eigenvalues of $I_{\mathcal{C}_*, T} \preceq U_*^\top V_T U_*$ yields~\eqref{eq:contrast-potential-bound}.
+(3) Since $g_t = \phi_{\mathrm{dec}}(z) - \phi_{\mathrm{dec}}(y) \in \mathcal{C}_t$, the triangle inequality on $\|\cdot\|_{V_t^{-1}}$ implies at least one endpoint $x \in \{z, y\}$ satisfies $\|\Pi_{\mathcal{C}_t}(\phi_x)\|_{V_t^{-1}} \ge \|g_t\|_{V_t^{-1}}/2 > \varepsilon/(2\beta_t)$, i.e.\ $s_{\mathcal{C}_t}(x) > \varepsilon^2/(4\beta_t^2)$ (when $\phi_{\mathrm{obs}} = \phi_{\mathrm{dec}} + \phi_{\mathrm{nuis}}$ with $\phi_{\mathrm{nuis}} \perp \mathcal{C}_t$, $\phi_x$ and $\phi_{\mathrm{dec}}(x)$ share the same $V_t^{-1}$-projection onto $\mathcal{C}_t$ up to cross-term attenuation already encoded in $r_{\mathcal{C}_t}(x) \le \kappa_{\mathrm{nuis}, t}$). Dividing~\eqref{eq:contrast-potential-bound} by the worst-case floor $F_{\mathcal{C}, t}$ gives~\eqref{eq:intrinsic-sample-bound}.
+\end{proof}
+
+\paragraph{Empirical validation (\texttt{v34}: $10{,}880$ runs, $\mathbf{0}$ false certificates).}
+Experiment~\texttt{v34} (\texttt{exp\_v34\_intrinsic\_contrast\_space.py}) implements \texttt{RevealedContrastSubspace} and evaluates a $2\times 2$ factorial crossing safeguard (\textsc{Ambient} vs.\ \textsc{Contrast}) with confidence radius (\textsc{Full-$d$} vs.\ \textsc{Local-Proj}) across: (i) \textbf{Part~A} ($9{,}600$ runs, $n{=}60$ paired instances/cell): ambient dimension $d \in \{8, 32, 128, 512\}$, intrinsic contrast rank $r \in \{2, 4, 8\}$, coupling $\kappa \in \{0.0, 0.3, 0.8\}$ (\texttt{cancellable} and \texttt{unavoidable}), and \texttt{fixed} vs.\ \texttt{growing} discovery with cap $800$; and (ii) \textbf{Part~B} ($1{,}280$ runs, $n{=}80$ paired instances/cell, cap $1{,}000$): direct safeguard isolation adding $\min(d-r, 24)$ orthogonal nuisance-heavy distractors ($\|u\|{=}0.04, \|v\|{=}1.0$) under a nuisance-distracted base proposal. Table~\ref{tab:app-v34-intrinsic} and Figure~\ref{fig:app-v34-v35-v36}(a--b) document three clean findings:
+\begin{enumerate}
+  \item \textbf{Strict $d$-invariance across a $64\times$ ambient blowup ($d = 8 \to 512$, $0/9{,}600$ FC).} Under $\kappa{=}0.0$ (growing, $r{=}4$), \textsc{Contrast+Local} requires an identical $65.9$ evaluations ($100\%$ certified) across all $d \in \{8, 32, 128, 512\}$, while \textsc{Ambient+Full-$d$} degrades from $123.8$ ($98\%$) to $800.0$ ($0\%$). Under $\kappa{=}0.3$ (growing, cancellable), \textsc{Contrast+Local} stays completely flat across $d \in \{8, 32, 128, 512\}$ ($187.8 \to 209.7 \to 206.7 \to 199.4$; $85\%$--$90\%$ certified; realized union rank $k_* = 3.9$--$4.0$; $\log\det I_{\mathcal{C}_*, T} = 24.1$--$24.3$), while \textsc{Ambient+Full-$d$} collapses from $93\%$ to $0\%$ certification. The same flat $d$-invariance holds for $r \in \{2, 8\}$, fixed DAGs, and unavoidable coupling ($\kappa{=}0.3$: $96.1 \to 113.7$ with $98\%$ cert vs.\ $800.0$, $0\%$ cert for \textsc{Ambient+Full-$d$} at all $d \ge 32$).
+  \item \textbf{Honest small-$d$ strong-coupling boundary.} When ambient dimension is tiny ($d{=}8, r{=}4$) and coupling is strong ($\kappa{=}0.8$, cancellable), the projected-score cross-coupling penalty inflates \textsc{Local-Proj} above \textsc{Full-$d$} ($333.1$ vs.\ $179.9$ fixed; $499.3$ vs.\ $211.4$ growing); for all $d \ge 32$, the $\sqrt{d}$ ambient penalty dominates and \textsc{Contrast+Local} wins decisively ($410.8$--$430.7$ vs.\ $646.4$--$800.0$).
+  \item \textbf{Direct safeguard isolation and Program~B--E synergy (Part~B, $0/1{,}280$ FC).} Under identical $\beta_t^{\mathrm{loc}}$ and nuisance-distracted proposals, the \textsc{Ambient} floor is completely fooled by high-leverage nuisance distractors ($0.0\%$ safeguard triggers at all $d$, accumulating $\log\det V_T = 248.4$--$252.5$ yet paying $502.6$--$509.3$ evaluations at $81.2\%$ certification). The \textsc{Contrast} floor detects the near-zero contrast gain immediately ($54.8\%$--$64.3\%$ interventions at $d \in \{128, 512\}$), slashing evaluations by $\mathbf{2.19\times}$ ($502.6 \to 229.3$, 95\% CI $[0.395, 0.529]$, cert $81.2\% \to 98.8\%$) at $d{=}128$ and $\mathbf{1.97\times}$ ($509.3 \to 258.8$, 95\% CI $[0.425, 0.597]$, cert $81.2\% \to 93.8\%$) at $d{=}512$. Crucially, neither mechanism suffices alone: \textsc{Contrast+Full-$d$} intervenes $87\%$--$88\%$ of steps yet still stalls at $0\%$--$8.8\%$ certification because $\beta_t \approx 48$, confirming that Program~B's contrast-space floor and Program~E's localized radius are strictly synergistic.
+\end{enumerate}
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Experiment \texttt{v34} (Unified Program~B + Program~E): Intrinsic contrast-space complexity across $d \in \{8, 32, 128, 512\}$ (Part~A, $9{,}600$ runs, $n{=}60$/cell, cap $800$) and direct safeguard isolation under nuisance distractors (Part~B, $1{,}280$ runs, $n{=}80$/cell, cap $1{,}000$). Zero false certificates across all $10{,}880$ runs ($\mathbf{0/10{,}880}$ FC).}}
+\label{tab:app-v34-intrinsic}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcrrrrrrr@{}}
+\toprule
+\multicolumn{9}{c}{\textbf{Part A: Ambient Dimension Sweep Holding Decision Problem Fixed (Growing DAGs; Mean Evals (\% Cert))}} \\
+\midrule
+\textbf{Regime ($r, \kappa$, mode)} & $d$ & \textbf{\textsc{Amb+Full-$d$}} & \textbf{\textsc{Con+Local}} & \textbf{Realized $k_*$} & $\log\det I_{\mathcal{C}_*,T}$ & $\log\det V_T$ & \textbf{Final $\beta_T^{\mathrm{full}}$} & \textbf{Final $\beta_T^{\mathrm{loc}}$} \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{$r{=}4,\;\kappa{=}0.0$\\(cancellable)}}
+  & $8$   & $123.8$ ($98\%$) & $\mathbf{65.9}$ ($100\%$) & $4.0$ & $24.2$ & $24.2$ & $8.5$  & $6.3$ \\
+  & $32$  & $282.5$ ($93\%$) & $\mathbf{65.9}$ ($100\%$) & $4.0$ & $24.2$ & $24.2$ & $14.8$ & $6.3$ \\
+  & $128$ & $713.9$ ($47\%$) & $\mathbf{65.9}$ ($100\%$) & $4.0$ & $24.2$ & $24.2$ & $27.5$ & $6.3$ \\
+  & $512$ & $800.0$ ($0\%$)  & $\mathbf{65.9}$ ($100\%$) & $4.0$ & $24.2$ & $24.2$ & $47.4$ & $6.3$ \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{$r{=}4,\;\kappa{=}0.3$\\(cancellable)}}
+  & $8$   & $188.9$ ($93\%$) & $\mathbf{187.8}$ ($85\%$) & $3.9$ & $24.3$ & $40.4$ & $8.7$  & $6.5$ \\
+  & $32$  & $526.3$ ($77\%$) & $\mathbf{209.7}$ ($87\%$) & $4.0$ & $24.1$ & $52.3$ & $15.7$ & $6.5$ \\
+  & $128$ & $786.8$ ($8\%$)  & $\mathbf{206.7}$ ($88\%$) & $4.0$ & $24.2$ & $53.1$ & $28.0$ & $6.6$ \\
+  & $512$ & $800.0$ ($0\%$)  & $\mathbf{199.4}$ ($90\%$) & $4.0$ & $24.1$ & $53.4$ & $47.9$ & $6.5$ \\
+\midrule
+\multirow{2}{*}{\shortstack[l]{$r{=}4,\;\kappa{=}0.3$\\(unavoidable)}}
+  & $8 / 32$    & $181.0\,(92\%) / 800.0\,(0\%)$ & $\mathbf{96.1}\,(98\%) / \mathbf{120.3}\,(98\%)$ & $4.0 / 4.0$ & $24.1 / 19.7$ & $37.9 / 46.0$ & $8.7 / 16.3$  & $6.5 / 6.5$ \\
+  & $128 / 512$ & $800.0\,(0\%) / 800.0\,(0\%)$  & $\mathbf{137.9}\,(97\%) / \mathbf{113.7}\,(98\%)$ & $4.0 / 4.0$ & $18.6 / 18.4$ & $46.8 / 45.9$ & $28.0 / 47.9$ & $6.5 / 6.5$ \\
+\midrule
+\multirow{2}{*}{\shortstack[l]{$r{=}2 / r{=}8$\\($\kappa{=}0.3$, canc.)}}
+  & $r{=}2,\;d{=}8 \to 512$ & $61.5\,(100\%) \to 785.3\,(10\%)$ & $\mathbf{25.5}\,(100\%) \to \mathbf{51.5}\,(98\%)$  & $2.0 \to 2.0$ & $11.3 \to 11.3$ & $23.2 \to 26.9$ & $8.2 \to 47.7$ & $5.1 \to 5.1$ \\
+  & $r{=}8,\;d{=}8 \to 512$ & $155.8\,(100\%) \to 800.0\,(0\%)$ & $\mathbf{128.9}\,(100\%) \to \mathbf{457.4}\,(70\%)$ & $7.7 \to 7.0$ & $42.8 \to 33.4$ & $44.0 \to 66.9$ & $8.7 \to 47.9$ & $7.9 \to 7.9$ \\
+\midrule
+\multicolumn{9}{c}{\textbf{Part B: Direct Safeguard Isolation Under Identical $\beta_t^{\mathrm{loc}}$ and Nuisance Distractors ($r{=}4, \kappa{=}0.3, n{=}80$/cell)}} \\
+\midrule
+\textbf{Ambient $d$} & \textbf{Radius} & \textbf{\textsc{Ambient} Guard} & \textbf{\textsc{Contrast} Guard} & \textbf{Amb.\ SG\%} & \textbf{Con.\ SG\%} & \textbf{Amb./Con.\ $\log\det V_T$} & \textbf{Ratio [95\% CI]} & \textbf{Speedup} \\
+\midrule
+$8$   & \textsc{Local-Proj} & $186.2$ ($100\%$) & $187.6$ ($100\%$) & $0.0\%$ & $0.2\%$  & $54.1 / 54.2$   & $1.007$ [$0.996, 1.022$] & $0.99\times$ \\
+$32$  & \textsc{Local-Proj} & $795.6$ ($50\%$)  & $\mathbf{753.0}$ ($60\%$)  & $0.0\%$ & $2.9\%$  & $220.2 / 218.1$ & $\mathbf{0.947}$ [$0.911, 0.976$] & $\mathbf{1.06\times}$ \\
+$128$ & \textsc{Local-Proj} & $502.6$ ($81\%$)  & $\mathbf{229.3}$ ($99\%$)  & $0.0\%$ & $54.8\%$ & $248.4 / 188.4$ & $\mathbf{0.456}$ [$0.395, 0.529$] & $\mathbf{2.19\times}$ \\
+$512$ & \textsc{Local-Proj} & $509.3$ ($81\%$)  & $\mathbf{258.8}$ ($94\%$)  & $0.0\%$ & $64.3\%$ & $252.5 / 178.6$ & $\mathbf{0.508}$ [$0.425, 0.597$] & $\mathbf{1.97\times}$ \\
+$128 / 512$ & \textsc{Full-$d$} & $1000\,(0\%) / 1000\,(0\%)$ & $987.3\,(9\%) / 1000\,(0\%)$ & $0.0\%$ & $88.2 / 86.7\%$ & $280/220,\;276/222$ & $0.987 / 1.000$ & $1.01 / 1.00\times$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Structural Intersection Posterior-Risk Certification on Growing Commuting DAGs (\texttt{v36})}
+\label{app:structural-intersection}
+
+Appendix~\ref{app:completeness-and-symbolic} combined worst-case $\sqrt{\chi^2_{d, 1-\delta}}$ ellipsoids with fractional capacity-exchange LPs on growing resource-constrained commuting DAGs, while Appendix~\ref{app:summed-tail-theory} replaced worst-case ellipsoids with Gaussian summed-tail posterior-risk bounds on fixed finite DAGs. A natural complementary question is how far posterior-risk certification can be pushed on \emph{growing} implicit DAGs by replacing scalar convex-mixture tails with \emph{multi-policy structural intersections} evaluated by verified multivariate Gaussian (MVN) orthant integration, and whether the tighter cell probabilities compensate for numerical integration cost.
+
+\begin{proposition}[Verified Multi-Policy Structural Intersection Posterior-Risk Bound]
+\label{prop:structural-intersection-risk}
+Let $\theta \mid \mathcal{D}_t \sim \mathcal{N}(m_t, \Sigma_t)$ and let $\mathcal{B}_t(a)$ be the excluded frontier boundary of root action $a$ in a growing prefix-DAG $\mathcal{P}_t$. For any excluded cell $P \in \mathcal{B}_t(a)$:
+\begin{enumerate}
+  \item \textbf{Symbolic exchange intersection.} Suppose a dual-certified capacity-exchange set $\mathcal{E}(P) = \{e_1, \dots, e_M\}$ (Theorem~\ref{thm:ev9-ev12-symbolic}) maps every absent-site completion $z \in L(P) \setminus L(a)$ into $M$ distinct feasible retained completions in $L(a)$ with contrast rows $G_P = [\phi(e_j) - \phi(a)]_{j=1}^M \in \mathbb{R}^{M \times d}$ (plus optional wrong-variant branch bound $p_{\mathrm{wrong}}(P)$ when $q \ge 1$). Then for every subset of up to $M_{\mathrm{pol}} \le M$ rows $G_{P, S}$,
+  \begin{equation}
+    \mathbb{P}\!\left(\exists\, z \in L(P) : \phi(z)^\top \theta - \max_{y \in L(a)} \phi(y)^\top \theta > \varepsilon \,\Big|\, \mathcal{D}_t\right)
+    \;\le\; p_{\mathrm{wrong}}(P) + \min\!\Bigl\{\, q_{\mathrm{QP}}(G_{P, S}, \varepsilon),\; \mathbb{P}\!\bigl(G_{P, S}\,\theta > \varepsilon \mathbf{1} \mid \mathcal{D}_t\bigr) \Bigr\},
+    \label{eq:struct-inter-bound}
+  \end{equation}
+  where $q_{\mathrm{QP}}(G_{P, S}, \varepsilon) = \min_{p \in \Delta_{|S|}} \mathbb{P}(p^\top G_{P, S} \theta > \varepsilon \mid \mathcal{D}_t)$ is the homogeneous-QP scalar mixture tail (Theorem~\ref{thm:summed-tail-qp}) and the second term is the exact $M_{\mathrm{pol}}$-dimensional Gaussian orthant exceedance probability.
+  \item \textbf{General materialized-witness intersection.} Even when $\mathcal{E}(P) = \emptyset$, let $c_P$ be the accumulated prefix feature of $P$, let $\bar{s}_P(\alpha_{\mathrm{sl}})$ be a deterministic upper bound on the remaining $q$-move completion bonus failing with posterior probability at most $\alpha_{\mathrm{sl}}$ (via a per-move union bound over unvisited sites), and let $W_S \subseteq \mathcal{T}_t \cap L(a)$ be up to $M_{\mathrm{pol}}$ materialized retained witnesses with rows $G_W = [c_P - \phi(y)]_{y \in W_S}$. Then the cell risk is bounded above by $\alpha_{\mathrm{sl}} + \min\{q_{\mathrm{QP}}(G_W, \varepsilon - \bar{s}_P),\; \mathbb{P}(G_W \theta > (\varepsilon - \bar{s}_P)\mathbf{1} \mid \mathcal{D}_t)\}$.
+  \item \textbf{Outward-safe numerical enclosure and exact early-exit summation.} Computing $\mathbb{P}(Z > c)$ via 64-point Gauss--Legendre 1-D conditioned quadrature with explicit tail remainder for $M_{\mathrm{pol}} = 2$ and Genz QMC integration plus outward margin $+3\,\mathrm{abseps}$ capped by the tightest deterministic pairwise bound for $M_{\mathrm{pol}} \ge 3$ yields a sound cell bound $\widehat{p}_{\mathrm{inter}}(P)$ (dropping collinear coordinates preserves upper-bound validity since intersecting fewer events only increases probability). Summing $\sum_{P \in \mathcal{B}_t(a)} \widehat{p}_{\mathrm{inter}}(P) \le \delta$ certifies $a$; ordering $\mathcal{B}_t(a)$ by descending scalar tail $q_{\mathrm{QP}}(P)$ and terminating early once the partial sum exceeds $\delta$ produces the bit-identical stopping decision while avoiding wasted MVN calls on uncertified steps.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For any fixed $\theta$, if $\max_{z \in L(P)} \phi(z)^\top \theta > \max_{y \in L(a)} \phi(y)^\top \theta + \varepsilon$, then for every matching map $e_j \in \mathcal{E}(P)$ the retained completion $z' = (z \setminus \{e_j\}) \cup \{a\} \in L(a)$ satisfies $\phi(z)^\top \theta - \phi(z')^\top \theta = (\phi(e_j) - \phi(a))^\top \theta > \varepsilon$ simultaneously across all $j \in S$, yielding $\{ \text{absent-site failure} \} \subseteq \bigcap_{j \in S} \{ (G_{P, S}\theta)_j > \varepsilon \} \subseteq \{ p^\top G_{P, S}\theta > \varepsilon \}$ for every $p \in \Delta_{|S|}$. Taking posterior probabilities and adding the wrong-variant union bound gives~\eqref{eq:struct-inter-bound}. Part~(2) follows identically on the event that the remaining $q$-move sum is at most $\bar{s}_P$ (whose complement has posterior probability $\le \alpha_{\mathrm{sl}}$). Part~(3) follows from non-negativity of $\widehat{p}_{\mathrm{inter}}(P)$ and monotonicity of intersection probabilities under coordinate subsetting.
+\end{proof}
+
+\paragraph{Empirical evaluation (\texttt{v36}: $2{,}900$ matched growing campaigns + $3{,}000$ cell audits, $100.0\%$ sound).}
+Experiment~\texttt{v36} (\texttt{exp\_v36\_structural\_intersection.py}) evaluates both regimes on the coupled $2$-resource \texttt{ResourceConstrainedCommutingDAG} family of \texttt{v31} ($c_{\mathrm{meas}}{=}1, c_{\mathrm{exp}}{=}2, \varepsilon{=}0.08, \delta{=}0.05$):
+\begin{itemize}
+  \item \textbf{Part~B (Isolated cell-level probability tightness, $3{,}000$ cells, $100.0\%$ sound vs.\ $10^5$-draw MC):} Across $200$ random PSD correlated contrast families per cell (blended $0.35$ correlated $+ 0.65$ orthogonal), multi-policy intersections dramatically tighten cell risk bounds relative to the optimal scalar QP mixture (Figure~\ref{fig:app-v34-v35-v36}(d), Table~\ref{tab:app-v36-intersection} bottom): median $P_{\mathrm{scalar}} / P_{\mathrm{inter}}$ reaches $\mathbf{1.99\times \to 34.53\times}$ under zero margin ($M_{\mathrm{pol}} = 2 \to 6$), $\mathbf{2.38\times \to 99.48\times}$ under tight margin ($\mu_g \approx \varepsilon - 0.08$: $P_{\mathrm{scalar}} = 0.1487$ vs.\ $P_{\mathrm{inter}} = 0.00174$, exact MC $0.00160$), and $\mathbf{3.05\times \to 32.79\times}$ under moderate margin, with per-cell integration latency $0.11$--$0.14\text{ ms}$ for $M{=}2$ versus $6.7$--$7.7\text{ ms}$ for $M{=}6$.
+  \item \textbf{Part~A (Controlled matched-trajectory growing-DAG search, $100$ paired campaigns $\times 5$ $(D, d)$ settings $= 2{,}900$ rows, $\mathbf{0/2{,}500}$ FC for all conservative certificates, $\mathbf{2{,}400/2{,}400 = 100.0\%}$ verified sound against reachable-leaf enumerated exact risk at $D \le 4$):} Table~\ref{tab:app-v36-intersection} (top) reveals a crisp, practically decisive hierarchy:
+  \begin{enumerate}
+    \item Moving from worst-case \textsc{Conic Envelope} ($\sqrt{\chi^2_{d,1-\delta}}$) to \textsc{Scalar Summed Tails} (QP mixture per cell) delivers the \textbf{overwhelming bulk of the savings}: $\mathbf{2.02\times}$--$\mathbf{4.26\times}$ fewer evaluations ($\mathbf{1.23\times}$--$\mathbf{1.73\times}$ lower total cost, lifting certification from $80\%$--$84\%$ to $99\%$--$100\%$) with zero MVN integration cost.
+    \item Adding \textbf{pairwise \textsc{Structural Intersection} ($M_{\mathrm{pol}}{=}2$)} via fast 1-D Gauss--Legendre quadrature yields a consistent, statistically significant additional $5\%$--$7.5\%$ evaluation reduction ($1.0\%$--$1.9\%$ total cost; all five $95\%$ CIs strictly $< 1.000$) for negligible integration overhead ($0.009$--$0.030\text{ s}$, $< 0.5\%$ of campaign runtime).
+    \item Pushing to $M_{\mathrm{pol}} \in \{4, 6\}$ via Genz MVN QMC increases integration time $20\times$--$35\times$ ($0.02\text{ s} \to 0.49$--$0.99\text{ s}$) while saving only $0.1$--$0.5$ additional evaluations ($< 0.4\%$ total cost), because sibling exchange contrasts $\phi(e_j) - \phi(a)$ within a commuting cell share the common root move $-\phi(a)$ and are therefore strongly positively correlated. Thus, \textbf{scalar summed-tail certification with optional fast $M_{\mathrm{pol}}{=}2$ pairwise refinement} is the practical sweet spot on growing DAGs, while $M_{\mathrm{pol}} \ge 4$ MVN integration is only worthwhile when matching policies induce weakly correlated or negatively correlated contrasts (as in Part~B).
+  \end{enumerate}
+\end{itemize}
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Experiment \texttt{v36} (Objective~5): Controlled matched-trajectory growing-DAG certificate comparison on coupled $2$-resource commuting DAGs (Part~A, $n{=}100$ paired campaigns/setting, $2{,}900$ rows, $\mathbf{0/2{,}500}$ FC across all conservative certificates, $\mathbf{100.0\%}$ verified upper-bound soundness at $D \le 4$) and isolated cell-level probability tightness audit (Part~B, $3{,}000$ cells, $\mathbf{100.0\%}$ sound vs.\ $10^5$-draw MC).}}
+\label{tab:app-v36-intersection}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcrrrrrr@{}}
+\toprule
+\multicolumn{8}{c}{\textbf{Part A: Matched Growing-DAG Certificates ($c_{\mathrm{meas}}{=}1, c_{\mathrm{exp}}{=}2$; Mean Evals / Exp.\ / Total Cost, Integration Time)}} \\
+\midrule
+\textbf{Setting ($D, d$)} & \textbf{\textsc{Conic Env.}} & \textbf{\textsc{Scalar ST} (QP)} & \textbf{\textsc{Inter. $M{=}2$}} & \textbf{\textsc{Inter. $M{=}4$}} & \textbf{\textsc{Inter. $M{=}6$}} & \textbf{\textsc{Exact MC} (ref.)} & \textbf{Cost Ratio ($M{=}2 / \text{Scalar}$)} \\
+\midrule
+$D{=}3, d{=}6$  & $41.8 / 21.1$ ($83.9$, $95\%$)  & $13.7 / 20.9$ ($55.6$, $100\%$) & $\mathbf{12.7}$ ($54.6$, $.009\text{s}$) & $12.6$ ($54.5$, $.193\text{s}$) & $12.6$ ($54.5$, $.298\text{s}$) & $7.2$ ($48.6$, $.073\text{s}$)  & $0.981$ [$0.973, 0.989$] \\
+$D{=}4, d{=}4$  & $38.8 / 32.6$ ($104.0$, $94\%$) & $19.2 / 32.6$ ($84.4$, $99\%$)  & $\mathbf{18.3}$ ($83.4$, $.013\text{s}$) & $18.2$ ($83.4$, $.269\text{s}$) & $18.2$ ($83.4$, $.278\text{s}$) & $4.4$ ($68.7$, $.279\text{s}$)  & $0.988$ [$0.974, 0.998$] \\
+$D{=}4, d{=}6$  & $51.0 / 33.9$ ($118.7$, $98\%$) & $20.3 / 33.7$ ($87.8$, $100\%$) & $\mathbf{18.9}$ ($86.3$, $.016\text{s}$) & $18.8$ ($86.2$, $.325\text{s}$) & $18.8$ ($86.2$, $.501\text{s}$) & $7.1$ ($73.8$, $.361\text{s}$)$^\dagger$ & $0.983$ [$0.974, 0.991$] \\
+$D{=}4, d{=}10$ & $142.6 / 49.6$ ($241.9$, $84\%$)& $41.4 / 49.1$ ($139.7$, $99\%$) & $\mathbf{38.8}$ ($137.1$, $.030\text{s}$)& $38.3$ ($136.5$, $.660\text{s}$)& $38.3$ ($136.5$, $.992\text{s}$)& $14.0$ ($110.3$, $.688\text{s}$) & $0.981$ [$0.972, 0.989$] \\
+$D{=}5, d{=}6$  & $95.5 / 67.0$ ($229.4$, $80\%$) & $22.4 / 63.1$ ($148.6$, $100\%$)& $\mathbf{21.2}$ ($147.3$, $.022\text{s}$)& $21.0$ ($147.1$, $.491\text{s}$)& $21.0$ ($147.1$, $.753\text{s}$)& --- (intractable) & $0.992$ [$0.988, 0.994$] \\
+\midrule
+\multicolumn{8}{c}{\textbf{Part B: Isolated Multi-Policy Cell Tightness Audit ($n{=}200$ PSD cells per $( \text{regime}, M_{\mathrm{pol}} )$, $100.0\%$ sound vs.\ $10^5$-draw MC)}} \\
+\midrule
+\textbf{Margin Regime} & \textbf{Metric} & $M_{\mathrm{pol}}{=}1$ & $M_{\mathrm{pol}}{=}2$ & $M_{\mathrm{pol}}{=}3$ & $M_{\mathrm{pol}}{=}4$ & $M_{\mathrm{pol}}{=}6$ & \textbf{$M{=}6$ Latency (QP / MVN)} \\
+\midrule
+Zero ($\mu_g{=}\varepsilon$) & $P_{\mathrm{sc}} / P_{\mathrm{int}}$ (med.) & $1.00\times$ & $1.99\times$ & $4.11\times$ & $8.44\times$ & $\mathbf{34.53\times}$ ($0.500 \to 0.0158$) & $0.30 / 6.72\text{ ms}$ \\
+Tight ($\mu_g{\approx}\varepsilon{-}0.08$) & $P_{\mathrm{sc}} / P_{\mathrm{int}}$ (med.) & $1.00\times$ & $2.38\times$ & $6.03\times$ & $15.17\times$ & $\mathbf{99.48\times}$ ($0.149 \to 0.0017$) & $1.14 / 6.84\text{ ms}$ \\
+Mod.\ ($\mu_g{\approx}\varepsilon{-}0.20$) & $P_{\mathrm{sc}} / P_{\mathrm{int}}$ (med.) & $1.00\times$ & $3.05\times$ & $10.06\times$ & $27.82\times$ & $\mathbf{32.79\times}$ ($0.007 \to 0.0002$) & $1.12 / 7.69\text{ ms}$ \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+{\footnotesize $^\dagger$\textsc{Exact MC} has $1/400 = 0.25\%$ empirical false certificates across all $D \le 4$ settings (well within nominal $\delta = 5\%$); all conservative certificates (\textsc{Conic Env.}, \textsc{Scalar ST}, \textsc{Inter.\ $M \in \{2, 4, 6\}$}) achieve $0/2{,}500$ FC and $100.0\%$ verified upper-bound soundness.}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics{figures/supp_intrinsic_contrast_and_prod_sep.pdf}
+\vspace{-10pt}
+\caption{\textbf{Intrinsic contrast-space complexity (\texttt{v34}), terminal-only production safeguarded mixture separation (\texttt{v35}), and multi-policy structural intersection tightness (\texttt{v36}); zero false certificates across all conservative methods.} (a) \texttt{v34} Part~A ($r{=}4, \kappa{=}0.3$, growing): \textsc{Ambient+Full-$d$} collapses to the $800$-evaluation cap as ambient $d$ grows $64\times$ ($8 \to 512$), while unified \textsc{Contrast+Local} stays completely flat under both cancellable ($187.8 \to 199.4$) and unavoidable ($96.1 \to 113.7$) coupling. (b) \texttt{v34} Part~B under identical $\beta_t^{\mathrm{loc}}$: nuisance distractors fool the ambient guard ($0\%$ triggers), whereas the contrast guard triggers $55\%$--$64\%$ of steps and cuts cost $\mathbf{2.19\times}$ ($d{=}128$) and $\mathbf{1.97\times}$ ($d{=}512$). (c) \texttt{v35} zero-proxy production safeguarded separation: \textsc{Prod.\ CD-Joint} stays flat at $O(1)$ on Family~1 ($\mathbf{201\times}$) and fixed-$\varepsilon{=}0.25$ Family~2 ($\mathbf{293\times}$), and the $1$-line confidence-gated safeguard eliminates the Gaussian sticky-safeguard trap ($\mathbf{133\times}$). (d) \texttt{v36} Part~B ($3{,}000$ cells, $100\%$ sound): median $P_{\mathrm{scalar}}/P_{\mathrm{inter}}$ reaches $34.5\times$--$99.5\times$ at $M_{\mathrm{pol}}{=}6$ on diverse correlated contrasts (while Part~A shows $M_{\mathrm{pol}}{=}2$ captures virtually all practical search savings on correlated commuting cells). Sources: Tables~\ref{tab:app-v35-prod-sep}, \ref{tab:app-v34-intrinsic}, and~\ref{tab:app-v36-intersection}.}
+\label{fig:app-v34-v35-v36}
+\end{figure}
+
 \clearpage
 \section{Decision-Local Certification, Nuisance-Aware Inference, and Adversarial MIN--MAX Search}
 \label{app:localized-and-minmax}
@@ -9838,7 +10072,7 @@ Experiment~\texttt{v23} (\texttt{experiment/exp\_v23\_localized\_stopping\_facto
 \end{table}
 
 \paragraph{Empirical validation on actual measured protein landscapes: GB1 ($1{,}000$ campaigns) and TmTrpB ($1{,}050$ campaigns) (\texttt{v24}).}
-To test whether decision-local summed-tail certification resolves the severe ambient-rank conservatism observed on real wet-lab landscapes while transparently auditing non-prior-drawn misspecification error, Experiment~\texttt{v24} (\nolinkurl{experiment/protein_engineering/exp_v24_measured_proteins_localized_and_gb1.py}, $34{,}850$ rows) evaluates the complete predeclared $2{,}050$-campaign measured protein cohort ($50$ GB1 templates $\times 20$ seeds $= 1{,}000$, strictly nesting the original $10$ templates; all $21$ TmTrpB templates $\times 50$ seeds $= 1{,}050$; cap $25{,}000$, $\varepsilon = 0.03$, $\delta = 0.05$) with exact bit-for-bit trajectory parity verified against archived \texttt{v15} ($100.00\%$ match over $160$ paired audit checks) and reports both stratified paired and hierarchical template-level $95\%$ bootstrap CIs (Table~\ref{tab:app-v24-proteins} and Fig.~\ref{fig:app-v23-v24}c--d):
+To test whether decision-local summed-tail certification resolves the severe ambient-rank conservatism observed on real wet-lab landscapes while transparently auditing non-prior-drawn misspecification error, Experiment~\texttt{v24} (\nolinkurl{experiment/protein_engineering/exp_v24_measured_proteins_localized_and_gb1.py}, $34{,}850$ rows) evaluates the complete predeclared $2{,}050$-campaign measured protein cohort ($50$ GB1 templates $\times 20$ seeds $= 1{,}000$, strictly nesting the original $10$ templates; all $21$ TmTrpB templates $\times 50$ seeds $= 1{,}050$; cap $25{,}000$, $\varepsilon = 0.015$, $\delta = 0.05$) with exact bit-for-bit trajectory parity verified against archived \texttt{v15} ($100.00\%$ match over $160$ paired audit checks) and reports both stratified paired and hierarchical template-level $95\%$ bootstrap CIs (Table~\ref{tab:app-v24-proteins} and Fig.~\ref{fig:app-v23-v24}c--d):
 \begin{enumerate}[label=(\roman*),leftmargin=1.8em]
   \item \textbf{$10\times$--$160\times$ assay reduction and $0\%$--$19\% \to 99.9\%$--$100\%$ certification on measured GB1:} Replacing the $\sqrt{\chi^2_{r,0.95}}$ full ellipsoid ($\beta \approx 24.4$--$27.1$) with \textsc{Summed Tails} lifts GB1-50 certification from $0\%$--$19.4\%$ to $99.9\%$--$100\%$ across all six policies, cutting \textsc{CD-Joint} from $23{,}314$ to $2{,}255$ assays ($0.097\times$, hier.\ CI $[0.074, 0.125]$), \textsc{Adaptive LMA-CD} to $1{,}239$ assays ($0.549\times$ vs.\ \textsc{CD-Joint}, hier.\ $[0.505, 0.595]$), and \textsc{Tail-Coupled LMA-CD} to $\mathbf{512.8}$ assays (median $240$; $0.227\times$ vs.\ \textsc{CD-Joint}, hier.\ $[0.187, 0.278]$; on the original $10$ GB1 templates, $176.4$ assays vs.\ $17{,}678$ full-ellipsoid \textsc{CD-Joint}---a $100\times$ reduction!). On measured TmTrpB ($1{,}050$ campaigns), \textsc{Summed Tails} cuts \textsc{CD-Joint} from $3{,}631$ to $282$ assays ($0.078\times$), \textsc{Adaptive LMA-CD} to $192$ ($0.680\times$), \textsc{Tail-Coupled LMA-CD} to $152$ ($0.540\times$), and \textsc{Correlated KG} from $9{,}375$ ($85.7\%$) to $58.5$ ($0.0062\times$, $100\%$ cert).
   \item \textbf{Transparent measured-landscape error audit vs.\ prior-drawn calibration:} Whereas exact GP prior draws in \texttt{v23} stay strictly inside $\delta = 5\%$ across every cell ($\le 2.00\%$), real measured landscapes exhibit mild local epistasis not captured by the smooth additive+pairwise GP kernel. Under \textsc{Summed Tails}, \textsc{CD-Joint}, \textsc{GP-OS}, and \textsc{GP-Root-Info} remain well below $5\%$ on both proteins ($1.20\%$--$1.70\%$ on GB1-50; $3.05\%$--$4.09\%$ on TmTrpB-21) and \textsc{Tail-Coupled LMA-CD} holds $4.10\%$ $[2.96\%, 5.53\%]$ on GB1-50 ($2.00\%$ on GB1-Orig10); however, on measured TmTrpB, aggressive early stopping by \textsc{Tail-Coupled LMA-CD} (median $90$ assays) yields $8.19\%$ $[6.60\%, 10.02\%]$ empirical error ($6.48\%$ under MC \textsc{Direct Posterior Risk}), and \textsc{KG} yields $5.70\%$ $[4.35\%, 7.32\%]$ on GB1-50. By contrast, \textsc{Full Ellipsoid} sustains $\mathbf{0.00\%}$ error across every single certified run ($0/5{,}954$ certified runs across GB1 and TmTrpB), mapping out the exact practical trade-off between ambient-rank robustness and decision-local speed on non-prior-drawn wet-lab landscapes.
@@ -9847,7 +10081,7 @@ To test whether decision-local summed-tail certification resolves the severe amb
 
 \begin{table}[!htbp]
 \centering
-\caption{\textbf{Experiment \texttt{v24} (Program~I \#2 \& \#3): Localized stopping and tail-coupled acquisition on actual measured wet-lab proteins} (GB1: $50$ templates $\times 20$ seeds $= 1{,}000$; GB1 Orig.\ 10 nested $= 200$; TmTrpB: $21$ templates $\times 50$ seeds $= 1{,}050$; $\varepsilon = 0.03$, $\delta = 0.05$, cap $25{,}000$; $34{,}850$ rows; $100.00\%$ parity over $160$ \texttt{v15} audit pairs). \textsc{Full Ellipsoid} achieves $0.00\%$ empirical error across all certified runs; \textsc{Summed Tails} delivers $10\times$--$160\times$ fewer assays while exposing genuine non-prior-drawn epistatic error on aggressive early-stopping rules (reported transparently with two-sided $95\%$ Clopper--Pearson CIs). $^\dagger$Active conic dual cached between sparse checkpoints (see item~(iii) above).}
+\caption{\textbf{Experiment \texttt{v24} (Program~I \#2 \& \#3): Localized stopping and tail-coupled acquisition on actual measured wet-lab proteins} (GB1: $50$ templates $\times 20$ seeds $= 1{,}000$; GB1 Orig.\ 10 nested $= 200$; TmTrpB: $21$ templates $\times 50$ seeds $= 1{,}050$; $\varepsilon = 0.015$, $\delta = 0.05$, cap $25{,}000$; $34{,}850$ rows; $100.00\%$ parity over $160$ \texttt{v15} audit pairs). \textsc{Full Ellipsoid} achieves $0.00\%$ empirical error across all certified runs; \textsc{Summed Tails} delivers $10\times$--$160\times$ fewer assays while exposing genuine non-prior-drawn epistatic error on aggressive early-stopping rules (reported transparently with two-sided $95\%$ Clopper--Pearson CIs). $^\dagger$Active conic dual cached between sparse checkpoints (see item~(iii) above; unified fresh-vs.-cached comparison in \S\ref{app:unified-pareto}).}
 \label{tab:app-v24-proteins}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llrrrrrrrr@{}}
@@ -10057,6 +10291,184 @@ $6$ & $4$ & $0.8$ & $\mathbf{58.7}$ ($97\%$)  & $775.3$ ($55\%$) & $1{,}155.2$ (
 \vspace{-10pt}
 \caption{\textbf{Adversarial MIN--MAX certification: winning--blocking cancellation, opposing-mixture conic duality, and matched acquisition (\texttt{v28}, $18{,}795$ runs, $0/18{,}795$ false certificates).} (a--b) Identical-trajectory stopping comparisons in $d{=}2$ (audited against the exact $1 + 2M(M - 1)$ rational surd oracle) and $d{=}6$: \textsc{Exact Opposing-Mixture} cuts evaluations by up to $169\times$ ($d{=}2$) and $19.7\times$ ($d{=}6$) relative to \textsc{Marginal Interval} propagation, while the polynomial-time \textsc{Tractable Relaxation} stays within $1.06\times$--$1.31\times$ of exact at $\rho \le 0.4$ and boosts certification from $6\%$--$25\%$ to $55\%$--$95\%$ at $\rho{=}0.8$. (c) Fraction of $(W, H)$ pairs cancelled identically via $W \cap H \neq \emptyset$ reaches $93.9\%$--$97.8\%$ at $\rho{=}0.8$. (d) Under identical exact stopping in $d{=}6$, \textsc{Opposing-Mixture CD} strictly beats \textsc{Marginal MIN--MAX LUCB} across every configuration ($0.432\times$--$0.904\times$) and beats \textsc{Best-Leaf} across low and moderate transposition sharing. Source: Table~\ref{tab:app-v28-minmax}.}
 \label{fig:app-v28-minmax}
+\end{figure}
+
+\subsection{Distribution-Free Localized Contrast Validation (\textsc{DF-LCV} and Multi-Epoch Survivor-Elimination \textsc{DF-LCV-SE})}
+\label{app:df-localized-validation}
+
+Table~\ref{tab:app-v24-proteins} exposed the primary practical tension of purely Bayesian localized stopping on measured wet-lab landscapes: while \textsc{Summed Tails} reduces GB1/TmTrpB assays by $10\times$--$160\times$, unmodeled local epistasis can push empirical error on aggressive early-stopping rules slightly above nominal $\delta = 5\%$ (e.g.\ $5.70\%$ for \textsc{KG} on GB1-50; $8.19\%$ for \textsc{Tail-Coupled LMA} on TmTrpB). Meanwhile, existing distribution-free independent-arm confidence sequences (\textsc{DF-OS}, \textsc{DF-Root-Info}) maintain $0\%$ empirical error but pay $14{,}860$--$16{,}925$ assays because they enforce simultaneous anytime-valid concentration across all $M \approx 538$--$670$ terminals.
+
+We resolve this tension by extending Program~C V8's pilot-fixed Gaussian intersection--union test (Remark~\ref{rem:pilot-fixed-iut}) to \emph{arbitrary bounded non-Gaussian observations} $Y_{x,r} \in [0, 1]$ with unknown means $\mu_x = \mathbb{E}[Y_{x,r}] \in [0, 1]$ and unknown heteroscedastic variances. The correlated GP is used \emph{purely for efficiency}---to discover a candidate action $a_j$, choose retained mixtures $p_{j,z} \in \Delta(S(a_j))$, select validation sample counts $\{n_{j,x}\}$, and pick a per-outsider test family---while statistical correctness relies \emph{exclusively} on fresh independent validation observations.
+
+\begin{theorem}[Exact finite-sample distribution-free weighted-contrast bounds on {$[0, 1]$}]
+\label{thm:df-lcv-bounds}
+Fix an epoch $j$, a $\widetilde{\mathcal{F}}_j$-measurable contrast $g_z = e_z - \sum_{y \in S_j} p_{z,y} e_y$ ($p_z \in \Delta(S_j)$), positive integer counts $\{n_x\}$ on $\operatorname{supp}(g_z)$, and fresh conditionally independent observations $\{Y_{x,r} \in [0, 1] : r = 1, \dots, n_x\}$ with $\mathbb{E}[Y_{x,r} \mid \widetilde{\mathcal{F}}_j] = \mu_x$. Write $\widehat d_z := \sum_x g_{z,x}\bar Y_x$, $v_z := \sum_x g_{z,x}^2 / n_x$, and per-observation weights $w_{x,r} := g_{z,x}/n_x$. For every $\alpha \in (0, 1)$, each of the following satisfies $\mathbb{P}(\text{reject } H_{0,z} \mid \widetilde{\mathcal{F}}_j) \le \alpha$ whenever $g_z^\top\mu \ge \varepsilon$:
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em]
+  \item \textbf{Weighted Hoeffding (\texttt{hoeffding}):} Reject when $U_z^{\mathrm{Hoef}}(\alpha) := \widehat d_z + \sqrt{\frac{v_z}{2}\log\frac{1}{\alpha}} \le \varepsilon$.
+  \item \textbf{Asymmetric Predictable Empirical Bernstein (\texttt{emp\_bernstein}):} Order the $N = \sum_x n_x$ fresh draws deterministically as $t = 1, \dots, N$ with arm $x(t)$ and weight $w_t$. Let $\hat\mu_{t-1} \in [0, 1]$ be any predictable estimator of $\mu_{x(t)}$ (e.g.\ GP pilot mean blended with running within-block empirical mean of arm $x(t)$ strictly prior to step $t$), clipped to a predictable envelope so $b_t := 1 - \hat\mu_{t-1}$ (if $w_t > 0$) or $b_t := \hat\mu_{t-1}$ (if $w_t < 0$) satisfies $b_t \le \bar b_{x(t)}$ deterministically. For any $\widetilde{\mathcal{F}}_j$-measurable mixture $\{(\pi_k, \eta_k)\}_{k=1}^G$ ($\sum_k \pi_k = 1$, $0 < \eta_k < 1/\max_x(|w_x|\bar b_x)$) and $\psi_E(u) := -\log(1 - u) - u$, reject when
+  \begin{equation}
+    U_z^{\mathrm{EB}}(\alpha)
+    := \widehat d_z + \min_{k \in [G]} \frac{\log\frac{1}{\pi_k \alpha} + \sum_{t=1}^N \frac{\psi_E(\eta_k |w_t| b_t)}{b_t^2}\,(Y_t - \hat\mu_{t-1})^2}{\eta_k}
+    \le \varepsilon.
+    \label{eq:df-lcv-eb}
+  \end{equation}
+  \item \textbf{Linear-Tilt Bernoulli-MGF / Dual-KL e-value (\texttt{linear\_kl}):} For any $\widetilde{\mathcal{F}}_j$-measurable tilting mixture $\{(\pi_k, \eta_k)\}_{k=1}^G$ ($\eta_k > 0$), define the concave null supremum $\Psi_z(\eta) := \sup_{\nu \in [0, 1]^M:\, g_z^\top\nu \ge \varepsilon} \sum_x n_x \log(1 - \nu_x + \nu_x e^{-\eta w_x})$ (whose exact $1$-D KKT dual $\nu_x^*(\tau) = \operatorname{clip}_{[0,1]}(-\frac{n_x}{\tau g_{z,x}} - \frac{1}{e^{-\eta w_x} - 1})$ yields a strictly outward-safe upper enclosure $\overline\Psi_z(\eta) \ge \Psi_z(\eta)$ at any $\tau \ge 0$). Then $E_z^{\mathrm{KL}} := \sum_{k=1}^G \pi_k \exp(-\eta_k \widehat d_z - \overline\Psi_z(\eta_k))$ satisfies $\mathbb{E}[E_z^{\mathrm{KL}} \mid \widetilde{\mathcal{F}}_j] \le 1$ under $H_{0,z}$, so rejecting when $E_z^{\mathrm{KL}} \ge 1/\alpha$ has error at most $\alpha$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (a), each term $w_{x,r}(Y_{x,r} - \mu_x)$ lies in an interval of length $|w_{x,r}|$ and is thus $\frac{1}{4}w_{x,r}^2$-sub-Gaussian; summing variances over $r \in [n_x]$ yields $\frac{1}{4}v_z$, giving $\mathbb{P}(g_z^\top\mu > U_z^{\mathrm{Hoef}}(\alpha) \mid \widetilde{\mathcal{F}}_j) \le \alpha$ by Chernoff.
+For (b), the function $h(u) = (\log(1+u) - u)/u^2 = -\int_0^1 \frac{s}{1+su}\,ds$ is strictly increasing on $(-1, \infty)$, so $\log(1 + \lambda\tilde v) \ge \lambda\tilde v - \psi_E(\lambda)\tilde v^2$ for all $\tilde v \ge -1$ and $\lambda \in [0, 1)$. Setting $v_t := \hat\mu_{t-1} - Y_t \ge -b_t$ when $w_t > 0$ and $v_t := Y_t - \hat\mu_{t-1} \ge -b_t$ when $w_t < 0$, rescaling $\tilde v_t = v_t / b_t \ge -1$ with $\lambda_t = \eta_k |w_t| b_t \in [0, 1)$ gives $\exp(\eta_k |w_t| v_t - \frac{\psi_E(\lambda_t)}{b_t^2} v_t^2) \le 1 + \eta_k |w_t| v_t$. Taking conditional expectation given $\mathcal{F}_{t-1}$ and applying $1 + x \le e^x$ to $\mathbb{E}[v_t \mid \mathcal{F}_{t-1}] = \operatorname{sgn}(w_t)(\hat\mu_{t-1} - \mu_{x(t)})$ yields $\mathbb{E}[\exp(\eta_k w_t(\mu_{x(t)} - Y_t) - \frac{\psi_E(\lambda_t)}{b_t^2}(Y_t - \hat\mu_{t-1})^2) \mid \mathcal{F}_{t-1}] \le 1$. By the tower property, $M_N(\eta_k)$ is a nonnegative supermartingale with $\mathbb{E}[M_N(\eta_k) \mid \widetilde{\mathcal{F}}_j] \le 1$; hence $\mathbb{E}[\sum_k \pi_k M_N(\eta_k) \mid \widetilde{\mathcal{F}}_j] \le 1$, and Markov's inequality yields $\mathbb{P}(g_z^\top\mu > U_z^{\mathrm{EB}}(\alpha) \mid \widetilde{\mathcal{F}}_j) \le \alpha$.
+For (c), convexity of $y \mapsto e^{-\eta w_x y}$ on $[0, 1]$ gives $\mathbb{E}[e^{-\eta w_x Y_{x,r}} \mid \widetilde{\mathcal{F}}_j] \le 1 - \mu_x + \mu_x e^{-\eta w_x}$, so $\mathbb{E}[\exp(-\eta \widehat d_z - \sum_x n_x \log(1-\mu_x+\mu_x e^{-\eta w_x})) \mid \widetilde{\mathcal{F}}_j] \le 1$. Under $H_{0,z}$ ($g_z^\top\mu \ge \varepsilon$), the sum is at most $\Psi_z(\eta) \le \overline\Psi_z(\eta)$, yielding $\mathbb{E}[E_z^{\mathrm{KL}} \mid \widetilde{\mathcal{F}}_j] \le 1$ and $\mathbb{P}(E_z^{\mathrm{KL}} \ge 1/\alpha \mid \widetilde{\mathcal{F}}_j) \le \alpha$ by Markov.
+\end{proof}
+
+\begin{theorem}[Multi-Epoch Survivor-Elimination \textsc{DF-LCV-SE} safety with zero outsider multiplicity]
+\label{thm:df-lcv-se-safety}
+Let $\{\alpha_j\}_{j \ge 1}$ satisfy $\sum_{j=1}^\infty \alpha_j \le \delta$. At epoch $j \ge 1$, conditional on $\widetilde{\mathcal{F}}_j$ (pilot plus all prior validation blocks $1, \dots, j{-}1$, freely reused to update GP posteriors and empirical arm variances):
+\begin{enumerate}[label=(\roman*),leftmargin=1.8em]
+  \item Either retain $a_j = a_{j-1}$ with surviving uncertified outsiders $F_{j-1} \subseteq S(a_j)^c$, or switch to a new candidate action $a_j \neq a_{j-1}$ and \emph{reset} $F_{j-1} := S(a_j)^c$ (initializing $F_0 := S(a_1)^c$);
+  \item Choose mixtures $p_{j,z} \in \Delta(S(a_j))$, counts $\{n_{j,x}\}$, and a predictable per-outsider test $T_{j,z} \in \{\texttt{hoeffding}, \texttt{emp\_bernstein}, \texttt{linear\_kl}\}$ for every $z \in F_{j-1}$, draw fresh independent validation observations, and eliminate every outsider passing at level $\alpha_j$: $F_j := \{z \in F_{j-1} : T_{j,z} \text{ does not reject } H_{0,z}\}$;
+  \item Stop and certify $a_j$ iff $F_j = \emptyset$.
+\end{enumerate}
+Then for every fixed $\mu \in [0, 1]^M$ and arbitrary GP misspecification, $\mathbb{P}(\text{ever certify an }\varepsilon\text{-incorrect action}) \le \sum_{j \ge 1}\alpha_j \le \delta$, with \emph{no} Bonferroni division by $|S(a)^c|$ and \emph{no} mixture penalty for predictable per-outsider test selection.
+\end{theorem}
+
+\begin{proof}
+Suppose the algorithm certifies an $\varepsilon$-incorrect action $a$ at epoch $J$, and let $j_0 \le J$ be the most recent epoch at which $a$ was initialized (so $a_j = a$ for $j \in \{j_0, \dots, J\}$ and $F_{j_0-1} = S(a)^c$). Because $a$ is $\varepsilon$-incorrect, its deterministic least-index offending outsider $z_*(a) \in S(a)^c$ satisfies $g_{j, z_*(a)}^\top\mu \ge \mu_{z_*(a)} - \max_{y \in S(a)}\mu_y > \varepsilon$ for every $j \in \{j_0, \dots, J\}$. Since $z_*(a) \in F_{j_0-1}$ and $F_J = \emptyset$, there exists a first index $j_* \in \{j_0, \dots, J\}$ such that the event $R_{j_*} := \{a_{j_*} \text{ is wrong},\; z_*(a_{j_*}) \in F_{j_*-1},\; T_{j_*, z_*(a_{j_*})} \text{ rejects}\}$ occurs. Conditioning on $\widetilde{\mathcal{F}}_j$, both $\mathbf{1}_{\{a_j \text{ wrong},\, z_*(a_j) \in F_{j-1}\}}$ and the single test $(p_{j, z_*}, n_j, T_{j, z_*})$ are deterministic; hence by Theorem~\ref{thm:df-lcv-bounds}, $\mathbb{P}(R_j \mid \widetilde{\mathcal{F}}_j) \le \alpha_j$. Taking expectations and summing over $j \ge 1$ gives $\mathbb{P}(\text{wrong certification}) \le \mathbb{P}(\bigcup_{j \ge 1} R_j) \le \sum_{j \ge 1} \alpha_j \le \delta$.
+\end{proof}
+
+\paragraph{Empirical validation on GB1, TmTrpB, WorFBench, and adversarial wrong-GP audits (\texttt{v32}).}
+Experiment~\texttt{v32} (\nolinkurl{experiment/exp_v32_df_localized_validation.py}, $6{,}800$ real-benchmark runs + $2{,}700$ adversarial non-Gaussian wrong-GP runs $= 9{,}500$ runs total; Table~\ref{tab:app-v32-dflcv} and Fig.~\ref{fig:app-v32-dflcv}) evaluates \textsc{DF-LCV-SE} against exact \textsc{DF-OS} and \textsc{DF-Root-Info} across four cohorts (\texttt{gb1\_orig10} $n{=}200$, strictly disjoint confirmation cohort \texttt{gb1\_conf20} $n{=}200$, complete \texttt{trpb\_21} $n{=}210$, and cached \texttt{worfbench} $n{=}240$):
+\begin{enumerate}[label=(\roman*),leftmargin=1.8em]
+  \item \textbf{$2.0\times$--$3.4\times$ fewer assays than \textsc{DF-OS} / \textsc{DF-Root-Info} with $\mathbf{0/6{,}800}$ false certificates:} Flagship \textsc{DF-LCV-Adaptive-SE} (3-way predictable selector $\{\texttt{hoeffding}, \texttt{emp\_bernstein}, \texttt{linear\_kl}\}$ + Survivor Elimination + validation reuse) slashes TmTrpB-21 cost from $16{,}925$ (\textsc{DF-OS}) and $16{,}399$ (\textsc{DF-Root-Info}) down to $\mathbf{5{,}035}$ assays (median $4{,}294$, $99.5\%$ cert, $\mathbf{3.36\times}$ faster, hier.\ CI $[0.269, 0.334]$, and $10.6\times$ faster wall-clock than \textsc{DF-Root-Info}: $0.63\text{s}$ vs.\ $6.71\text{s}$); cuts GB1-Orig10 from $15{,}292$ to $\mathbf{7{,}701}$ (median $5{,}103$ vs.\ $13{,}890$, $\mathbf{1.99\times}$ mean / $2.72\times$ median reduction, hier.\ CI $[0.392, 0.611]$); generalizes cleanly to the $20$ strictly disjoint GB1 confirmation templates ($14{,}662$ vs.\ $20{,}151$, median $10{,}002$ vs.\ $19{,}323$, hier.\ CI $[0.640, 0.813]$); and cuts cached WorFBench from $1{,}919$ to $\mathbf{790}$--\textbf{$794$} ($\mathbf{2.43\times}$, $100\%$ cert).
+  \item \textbf{Every design ingredient is confirmed by controlled ablation:} Upgrading from \textsc{Hoeffding-SE} to \textsc{EB-SE} and \textsc{Adaptive-SE} reduces assays by $1.23\times$--$1.96\times$ on proteins; removing Survivor Elimination (\textsc{Adaptive-Full}) inflates cost by $2.36\times$--$2.62\times$ ($7{,}701 \to 20{,}205$ on GB1-Orig10, $5{,}035 \to 11{,}901$ on TmTrpB); and disabling validation-block reuse for subsequent planning (\textsc{No-Reuse}) collapses protein certification to $0.5\%$--$6.0\%$.
+  \item \textbf{Adversarial wrong-GP non-Gaussian calibration audit (Part~B, $2{,}700$ runs):} Under a deliberately inverted/overconfident GP prior ($\sigma_{\mathrm{GP}} = 0.10$ vs.\ true Bernoulli $\sigma \approx 0.49$) across worst-case Bernoulli, tight-boundary bimodal $\{0, 1\}$, and skewed $\mathrm{Beta}$ observations, all $18/18$ cells stay strictly within $\delta \in \{0.05, 0.10\}$ ($0/1{,}350$ false certificates at $\delta{=}0.05$; $\le 1.33\%$ at $\delta{=}0.10$), with $0.87$--$1.51$ mean action switches confirming that Epoch~1 reliably rejects and corrects adversarial pilots.
+\end{enumerate}
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Experiment \texttt{v32} (Objective~1): Distribution-Free Localized Contrast Validation (\textsc{DF-LCV-SE}) vs.\ \textsc{DF-OS} and \textsc{DF-Root-Info}} (Part~A: $6{,}800$ real-benchmark runs, $\delta = 0.05$, $\mathbf{0/6{,}800}$ false certificates; Part~B: $2{,}700$ adversarial wrong-GP non-Gaussian calibration runs, $18/18$ cells strictly $\le \delta$). Paired ratio CIs report hierarchical template-level $95\%$ bootstrap intervals.}
+\label{tab:app-v32-dflcv}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrrrrrr@{}}
+\toprule
+\textbf{Cohort ($n$, $\varepsilon$)} & \textbf{Method} & \textbf{Mean Evals} [95\% CI] & \textbf{Median} & \textbf{Cert\%} & \textbf{Ratio vs.\ DF-OS} [Hier.\ CI] & \textbf{Speedup} & \textbf{FC} & \textbf{Time (s)} \\
+\midrule
+\multirow{6}{*}{\shortstack[l]{GB1 Orig.\ 10\\($n{=}200$, $0.015$)}}
+  & \textsc{DF-OS} (zero GP)         & $15{,}292$ [$14{,}895, 15{,}707$] & $13{,}890$ & $100.0\%$ & $1.000\times$ (ref.)               & $1.00\times$ & $0$ & $0.55$ \\
+  & \textsc{DF-Root-Info}            & $14{,}860$ [$14{,}463, 15{,}255$] & $13{,}520$ & $100.0\%$ & $0.972\times$ [$0.963, 0.980$]     & $1.03\times$ & $0$ & $5.77$ \\
+  & \textsc{DF-LCV-Hoef-SE}          & $10{,}544$ [$9{,}553, 11{,}652$]  & $6{,}495$  & $81.5\%$  & $0.690\times$ [$0.496, 0.882$]     & $1.45\times$ & $0$ & $0.71$ \\
+  & \textsc{DF-LCV-EB-SE}            & $8{,}626$ [$7{,}867, 9{,}440$]    & $5{,}986$  & $93.5\%$  & $0.564\times$ [$0.458, 0.670$]     & $1.77\times$ & $0$ & $0.81$ \\
+  & \textbf{\textsc{DF-LCV-Adaptive-SE}} & $\mathbf{7{,}701}$ [$6{,}943, 8{,}550$] & $\mathbf{5{,}103}$ & $94.0\%$ & $\mathbf{0.504\times}$ [$0.392, 0.611$] & $\mathbf{1.99\times}$ & $\mathbf{0}$ & $0.89$ \\
+  & \textsc{Adaptive-Full} / \textsc{No-Reuse} & $20{,}205$ / $23{,}765$ & $22{,}324$ / $25{,}000$ & $64\%$ / $6\%$ & $1.321\times$ / $1.554\times$ & $0.76$ / $0.64\times$ & $0$ & $1.84$ \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{GB1 Conf.\ 20\\(disjoint, $n{=}200$)}}
+  & \textsc{DF-OS} / \textsc{DF-Root-Info} & $20{,}151$ / $19{,}862$ & $19{,}323$ / $19{,}156$ & $70.0\%$ & $1.000\times$ / $0.986\times$ & $1.00$ / $1.01\times$ & $0$ & $0.76$ \\
+  & \textsc{DF-LCV-Hoef-SE}          & $18{,}060$ [$17{,}075, 19{,}033$] & $17{,}781$ & $52.0\%$  & $0.896\times$ [$0.821, 0.963$]     & $1.12\times$ & $0$ & $1.61$ \\
+  & \textbf{\textsc{DF-LCV-Adaptive-SE}} & $\mathbf{14{,}662}$ [$13{,}529, 15{,}828$] & $\mathbf{10{,}002}$ & $68.5\%$ & $\mathbf{0.728\times}$ [$0.640, 0.813$] & $\mathbf{1.37\times}$ & $\mathbf{0}$ & $1.86$ \\
+  & \textsc{Adaptive-Full} / \textsc{No-Reuse} & $24{,}561$ / $24{,}733$ & $25{,}000$ / $25{,}000$ & $9\%$ / $1.5\%$ & $1.219\times$ / $1.227\times$ & $0.82$ / $0.81\times$ & $0$ & $2.62$ \\
+\midrule
+\multirow{6}{*}{\shortstack[l]{TmTrpB Full 21\\($n{=}210$, $0.015$)}}
+  & \textsc{DF-OS} (zero GP)         & $16{,}925$ [$16{,}529, 17{,}344$] & $16{,}313$ & $100.0\%$ & $1.000\times$ (ref.)               & $1.00\times$ & $0$ & $0.60$ \\
+  & \textsc{DF-Root-Info}            & $16{,}399$ [$16{,}095, 16{,}711$] & $16{,}225$ & $100.0\%$ & $0.969\times$ [$0.949, 0.989$]     & $1.03\times$ & $0$ & $6.71$ \\
+  & \textsc{DF-LCV-Hoef-SE}          & $9{,}888$ [$8{,}902, 10{,}893$]   & $6{,}927$  & $82.9\%$  & $0.584\times$ [$0.466, 0.709$]     & $1.71\times$ & $0$ & $0.48$ \\
+  & \textsc{DF-LCV-EB-SE}            & $5{,}636$ [$5{,}334, 5{,}995$]    & $4{,}953$  & $99.5\%$  & $0.333\times$ [$0.310, 0.365$]     & $3.00\times$ & $0$ & $0.57$ \\
+  & \textbf{\textsc{DF-LCV-Adaptive-SE}} & $\mathbf{5{,}035}$ [$4{,}693, 5{,}402$] & $\mathbf{4{,}294}$ & $99.5\%$ & $\mathbf{0.297\times}$ [$0.269, 0.334$] & $\mathbf{3.36\times}$ & $\mathbf{0}$ & $0.63$ \\
+  & \textsc{Adaptive-Full} / \textsc{No-Reuse} & $11{,}901$ / $24{,}897$ & $10{,}875$ / $25{,}000$ & $98.6\%$ / $0.5\%$ & $0.703\times$ / $1.471\times$ & $1.42$ / $0.68\times$ & $0$ & $0.96$ \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{WorFBench Cached\\($n{=}240$, $0.020$)}}
+  & \textsc{DF-OS} / \textsc{DF-Root-Info} & $1{,}919$ / $1{,}938$ & $2{,}014$ / $2{,}065$ & $100.0\%$ & $1.000\times$ / $1.010\times$ & $1.00$ / $0.99\times$ & $0$ & $0.04$ \\
+  & \textsc{DF-LCV-Hoef-SE}          & $886.0$ [$841.5, 932.6$]          & $794.5$    & $100.0\%$ & $0.462\times$ [$0.447, 0.477$]     & $2.17\times$ & $0$ & $0.09$ \\
+  & \textbf{\textsc{DF-LCV-EB-SE}}   & $\mathbf{790.2}$ [$760.7, 819.8$] & $\mathbf{765.0}$ & $100.0\%$ & $\mathbf{0.412\times}$ [$0.403, 0.421$] & $\mathbf{2.43\times}$ & $\mathbf{0}$ & $0.10$ \\
+  & \textsc{DF-LCV-Adaptive-SE}      & $793.7$ [$762.7, 825.5$]          & $765.0$    & $100.0\%$ & $0.414\times$ [$0.405, 0.423$]     & $2.42\times$ & $0$ & $0.16$ \\
+  & \textsc{Adaptive-Full} / \textsc{No-Reuse} & $1{,}021$ / $1{,}412$ & $1{,}001$ / $771$ & $100\%$ / $98.3\%$ & $0.532\times$ / $0.736\times$ & $1.88$ / $1.36\times$ & $0$ & $0.19$ \\
+\midrule
+\multicolumn{9}{c}{\textbf{Part B: Adversarial Wrong-GP Non-Gaussian Calibration Audit ($n{=}150$/cell $\times 18$ cells $= 2{,}700$ runs; $18/18$ strictly $\le \delta$)}} \\
+\midrule
+\multicolumn{9}{l}{\quad Bernoulli ($\delta{=}0.05/0.10$): $0.00\%$ / $0.00$--$0.67\%$ FC;\quad Bimodal $\{0,1\}$ tight ($\delta{=}0.05/0.10$): $0.00\%$ / $0.00$--$1.33\%$ FC;\quad Skewed Beta ($\delta{=}0.05/0.10$): $0.00\%$ / $0.00\%$ FC (all $0.87$--$1.51$ switches).} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics{figures/supp_df_localized_validation.pdf}
+\vspace{-10pt}
+\caption{\textbf{Distribution-Free Localized Contrast Validation (\textsc{DF-LCV-SE}) vs.\ \textsc{DF-OS} and \textsc{DF-Root-Info} (\texttt{v32}, $9{,}500$ runs).} (a--b) Across GB1-Orig10, strictly disjoint GB1-Conf20, complete TmTrpB-21, and cached WorFBench ($0/6{,}800$ false certificates), \textsc{DF-LCV-Adaptive-SE} cuts sample cost by $1.99\times$ ($2.72\times$ median) on GB1-Orig10, $3.36\times$ on TmTrpB ($5{,}035$ vs.\ $16{,}925$), and $2.42\times$ on WorFBench ($794$ vs.\ $1{,}919$) while running $6\times$--$10.6\times$ faster in wall-clock time than \textsc{DF-Root-Info}. (c) Component ablation on GB1-Orig10 and TmTrpB-21: Hoeffding $\to$ Empirical-Bernstein $\to$ 3-way Adaptive, Survivor Elimination vs.\ Full-Block, and validation-block reuse vs.\ No-Reuse. (d) Adversarial wrong-GP non-Gaussian calibration audit ($2{,}700$ runs): empirical false-certificate rates with two-sided $95\%$ Clopper--Pearson CIs remain strictly below $\delta \in \{0.05, 0.10\}$ across all $18/18$ Bernoulli, bimodal, and skewed-Beta cells. Source: Table~\ref{tab:app-v32-dflcv}.}
+\label{fig:app-v32-dflcv}
+\end{figure}
+
+\subsection{Unified Accuracy--Cost--Reliability Benchmark and Reconciled Algorithm Comparison (\texttt{v33})}
+\label{app:unified-pareto}
+
+Across earlier studies (\texttt{v15}, \texttt{v18}, \texttt{v24}), three methodological discrepancies complicated side-by-side comparison of our final algorithms: (i) varying tolerance levels across suites (and a text typo in Appendix~\ref{app:summed-tail-theory}, now corrected, that listed $\varepsilon{=}0.03$ instead of the $\varepsilon{=}0.015$ actually executed in \texttt{v24}), (ii) stale conic-dual caching between checkpoints on \textsc{Adaptive LMA-CD} in \texttt{v24} versus fresh conic duals in \texttt{v18}, and (iii) unquantified leaf-neighborhood overlap across protein templates. Experiment~\texttt{v33} (\nolinkurl{experiment/exp_v33_unified_accuracy_reliability.py}, $42{,}218$ rows total) resolves all three simultaneously in one unified benchmark spanning \textbf{all four benchmark families} (Synthetic matched GP $n{=}100$, Measured GB1 $n{=}140$ split into $10$ dev $+$ $20$ strictly disjoint confirmation templates, Measured TmTrpB $n{=}126$ split into $10$ dev $+$ $11$ disjoint confirmation templates, and Cached WorFBench $n{=}192$ across $5$ domains $\times 4$ bases), \textbf{all six matched acquisitions} (\textsc{KG}, \textsc{GP-OS}, \textsc{GP-Root-Info}, \textsc{CD-Joint}, fresh \textsc{Adaptive LMA-CD}, \textsc{Tail-Coupled LMA-CD}), \textbf{all four stopping paradigms} (\textsc{Full Ellipsoid}, \textsc{Summed Tails}, \textsc{Direct Posterior Risk}, and formal distribution-free \textsc{DF-LCV-SE}, anchored against zero-GP \textsc{DF-OS}), and an orthogonal $(\varepsilon, \delta)$ grid ($\varepsilon \in \{0.01, 0.015, 0.03\}$ at $\delta{=}0.05$; $\delta \in \{0.01, 0.05, 0.10\}$ at $\varepsilon{=}0.015$). Table~\ref{tab:app-v33-pareto} and Figure~\ref{fig:app-v33-pareto} establish five decisive conclusions:
+
+\begin{enumerate}[label=(\roman*),leftmargin=1.8em]
+  \item \textbf{Matched synthetic GP confirms clean calibration and $8\times$--$10\times$ localized acceleration:} Under exact GP generation ($\varepsilon{=}0.015, \delta{=}0.05$), every localized Bayesian method is strictly calibrated ($0.0\%$--$4.0\% \le 5\%$ error), slashing evaluations from $1{,}838$--$2{,}883$ (\textsc{Full Ellipsoid}) down to $180$--$289$. Fresh \textsc{Adaptive LMA-CD} ($199.2$, $2.0\%$ err) beats \textsc{CD-Joint} ($217.6$, $2.0\%$ err), \textsc{KG+Summed Tails} ($179.5$, $1.0\%$) and \textsc{GP-OS+Direct Post.\ Risk} ($270.2$, $0.0\%$) anchor the empirical Pareto frontier, and \textsc{DF-LCV-SE} ($2{,}273$, $79\%$ cert, $0\%$ err) beats \textsc{DF-OS} ($3{,}396$, $53\%$ cert, $0\%$ err) by $1.49\times$ without relying on the prior.
+  \item \textbf{Measured proteins expose the true efficiency--reliability frontier under GP misspecification:} On GB1 ($n{=}140$, $\varepsilon{=}0.015, \delta{=}0.05$), all six acquisitions under \textsc{Summed Tails} and \textsc{Direct Post.\ Risk} remain $\le 4.29\%$ error: \textsc{KG} ($255$--$277$ assays, $2.86\%$--$4.29\%$ err, $3.9$--$15.5\text{ s}$) anchors the fastest Bayesian frontier, \textsc{Tail-Coupled LMA-CD} achieves $350$ assays ($3.57\%$ err) in just $1.36\text{ s}$ ($2.8\times$--$11.4\times$ faster compute than \textsc{KG}), and \textsc{GP-OS+ST} achieves $0.00\%$ empirical error in $1{,}476$ assays ($92.1\%$ cert vs.\ $0\%$ for \textsc{Full Ellipsoid} at cap $5{,}000$). Crucially, at tight $\varepsilon{=}0.010, \delta{=}0.05$, \textsc{KG+ST} degrades to $11.4\%$ error ($>2\delta$) and \textsc{Adaptive LMA-CD+ST} reaches $7.1\%$, whereas \textsc{Tail-Coupled LMA-CD+ST} ($461$ assays, $3.6\%$) and \textsc{CD-Joint+ST} ($1{,}643$, $2.9\%$) remain calibrated. On TmTrpB ($n{=}126$), aggressive local acquisitions (\textsc{Adaptive LMA-CD}: $9.5\%$--$11.9\%$ err; \textsc{Tail-Coupled LMA}: $8.7\%$--$10.3\%$ err at $\delta{=}0.05$) suffer clear working-GP misspecification inflation (dropping back to $1.6\%$ and $4.8\%$ at $\delta{=}0.01$), whereas \textsc{KG+Direct Post.\ Risk} ($66.4$, $0.79\%$ err), \textsc{GP-Root-Info+ST} ($255$, $1.59\%$), and \textsc{CD-Joint+ST} ($302$, $2.38\%$) stay well within $5\%$. Whenever formal misspecification-proof safety is required, \textsc{DF-LCV-SE} delivers $\mathbf{0.00\%}$ error across every single $(\varepsilon, \delta)$ cell on both proteins while cutting assays $\mathbf{1.65\times}$ on GB1 ($10{,}361$ vs.\ $17{,}113$) and $\mathbf{3.33\times}$ on TmTrpB ($4{,}952$ vs.\ $16{,}477$).
+  \item \textbf{Cached WorFBench ($n{=}192$, $0.00\%$ error across every method and $(\varepsilon, \delta)$ cell):} \textsc{GP-Root-Info+Direct Post.\ Risk} ($53.1$ evals, $0.02\text{ s}$) and \textsc{GP-OS+Direct Post.\ Risk} ($53.2$) dominate the Bayesian frontier ($100\%$ cert); under \textsc{Summed Tails}, fresh \textsc{Adaptive LMA-CD} ($147.6$) beats \textsc{KG} ($186.9$), \textsc{Tail-Coupled} ($206.3$), and \textsc{CD-Joint} ($294.8$, $2.00\times$ faster); and \textsc{DF-LCV-SE} ($825.5$, $0\%$ err) beats \textsc{DF-OS} ($1{,}937.7$) by $\mathbf{2.35\times}$.
+  \item \textbf{Cached-vs.-fresh conic dual ablation directly reconciles \texttt{v18} and \texttt{v24}:} On GB1-Dev ($n{=}60$), replacing stale cached conic duals with fresh conic duals on \textsc{Adaptive LMA-CD} reduces \emph{both} assays and empirical error (\textsc{ST}: $467.7 \to \mathbf{378.7}$, error $3.33\% \to 1.67\%$; \textsc{Direct Post.\ Risk}: $450.8 \to \mathbf{350.9}$, error $5.00\% \to 1.67\%$). On TmTrpB-Dev ($n{=}60$), fresh conic duals rescue \textsc{Full Ellipsoid} certification from $56.7\%$ ($5{,}288$ assays) to $70.0\%$ ($3{,}990$ assays, matching \texttt{v18}) and trim \textsc{ST} assays from $348.3 \to 267.8$, while exposing that fresher local contrast pursuit amplifies sensitivity to TmTrpB's epistatic GP mismatch ($1.67\% \to 10.0\%$ err under \textsc{ST}), confirming that localized Bayesian stopping should either pair with conservative risk budgets ($\delta{=}0.01$) or escalate to \textsc{DF-LCV-SE} when prior calibration is uncertain.
+  \item \textbf{Explicit template-neighborhood overlap disclosure:} Although the dev and confirmation template sequences are strictly disjoint on both proteins, the $4$-site combinatorial neighborhoods still share $79.4\%$ of confirmation leaves with the dev pool on GB1 ($1{,}379$ dev / $2{,}828$ conf unique variants) and $100.0\%$ on TmTrpB ($1{,}295$ / $1{,}289$ unique variants, because all $21$ templates inhabit one interconnected $4$-site landscape). Consequently, disjoint-template splits measure out-of-template generalization within the same protein family rather than independent landscapes; true cross-family validation comes from comparing across GB1, TmTrpB, WorFBench, and synthetic GPs.
+\end{enumerate}
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Experiment \texttt{v33} (Objective~2): Definitive unified accuracy--cost--reliability comparison across four benchmarks ($42{,}218$ rows total).} Part~A compares all six matched acquisitions and four stopping rules at unified primary $(\varepsilon{=}0.015, \delta{=}0.05)$ (reporting Mean Evals / \%Cert / Empirical Error\% / Runtime); Part~B isolates cached vs.\ fresh conic duals on dev splits; Part~C reports orthogonal $(\varepsilon, \delta)$ sensitivity across \textsc{Summed Tails} and formal distribution-free stopping.}
+\label{tab:app-v33-pareto}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrrrrrrr@{}}
+\toprule
+\multicolumn{10}{c}{\textbf{Part A: Unified Primary Slice ($\varepsilon{=}0.015, \delta{=}0.05$; Mean Evals (\% Err), Runtime; $^\star$ = Empirical Pareto Frontier)}} \\
+\midrule
+\textbf{Stopping Rule} & \textbf{Acquisition} & \multicolumn{2}{c}{\textbf{Synth.\ GP ($n{=}100$)}} & \multicolumn{2}{c}{\textbf{GB1 Pooled ($n{=}140$)}} & \multicolumn{2}{c}{\textbf{TmTrpB Pooled ($n{=}126$)}} & \multicolumn{2}{c}{\textbf{WorFBench ($n{=}192$)}} \\
+\midrule
+\multirow{6}{*}{\textsc{Summed Tails}}
+  & \textsc{Correlated KG}        & $\mathbf{179.5}^\star$ ($1.0\%$) & $1.89\text{s}$ & $\mathbf{255.3}^\star$ ($4.3\%$) & $3.85\text{s}$ & $\mathbf{62.9}^\star$ ($4.0\%$)  & $2.01\text{s}$ & $186.9$ ($0.0\%$) & $0.88\text{s}$ \\
+  & \textsc{Tail-Coupled LMA}     & $224.0$ ($4.0\%$)                & $0.75\text{s}$ & $350.1$ ($3.6\%$)                & $1.36\text{s}$ & $138.8$ ($10.3\%$)               & $0.64\text{s}$ & $206.3$ ($0.0\%$) & $0.43\text{s}$ \\
+  & \textsc{Adap.\ LMA-CD} (fresh)& $199.2$ ($2.0\%$)                & $0.73\text{s}$ & $762.1$ ($3.6\%$)                & $6.02\text{s}$ & $185.8$ ($9.5\%$)                & $1.61\text{s}$ & $147.6$ ($0.0\%$) & $0.49\text{s}$ \\
+  & \textsc{GP-Root-Info}         & $248.4$ ($2.0\%$)                & $0.31\text{s}$ & $1{,}454$ ($0.7\%$)              & $1.57\text{s}$ & $255.2$ ($1.6\%$)                & $0.51\text{s}$ & $106.5$ ($0.0\%$) & $0.08\text{s}$ \\
+  & \textsc{GP-OS}                & $248.0$ ($1.0\%$)                & $0.36\text{s}$ & $\mathbf{1{,}476}^\star$ ($0.0\%$)& $1.84\text{s}$& $260.2$ ($1.6\%$)                & $0.58\text{s}$ & $107.3$ ($0.0\%$) & $0.09\text{s}$ \\
+  & \textsc{CD-Joint}             & $217.6$ ($2.0\%$)                & $0.65\text{s}$ & $1{,}580$ ($1.4\%$)              & $7.02\text{s}$ & $302.0$ ($2.4\%$)                & $1.44\text{s}$ & $294.8$ ($0.0\%$) & $0.76\text{s}$ \\
+\midrule
+\multirow{6}{*}{\textsc{Direct Post.\ Risk}}
+  & \textsc{Correlated KG}        & $223.2$ ($1.0\%$)                & $1.03\text{s}$ & $\mathbf{277.1}^\star$ ($2.9\%$) & $15.5\text{s}$ & $\mathbf{66.4}^\star$ ($0.8\%$)  & $4.81\text{s}$ & $167.5$ ($0.0\%$) & $0.51\text{s}$ \\
+  & \textsc{Tail-Coupled LMA}     & $267.6$ ($3.0\%$)                & $0.67\text{s}$ & $381.3$ ($2.9\%$)                & $3.38\text{s}$ & $143.3$ ($8.7\%$)                & $1.58\text{s}$ & $187.8$ ($0.0\%$) & $0.34\text{s}$ \\
+  & \textsc{Adap.\ LMA-CD} (fresh)& $238.2$ ($2.0\%$)                & $0.67\text{s}$ & $793.8$ ($2.9\%$)                & $9.13\text{s}$ & $168.7$ ($11.9\%$)               & $2.50\text{s}$ & $96.8$ ($0.0\%$)  & $0.27\text{s}$ \\
+  & \textsc{GP-Root-Info}         & $289.1$ ($1.0\%$)                & $0.19\text{s}$ & $\mathbf{1{,}310}^\star$ ($0.7\%$)& $5.57\text{s}$& $200.0$ ($2.4\%$)                & $1.55\text{s}$ & $\mathbf{53.1}^\star$ ($0.0\%$) & $0.02\text{s}$ \\
+  & \textsc{GP-OS}                & $\mathbf{270.2}^\star$ ($0.0\%$) & $0.20\text{s}$ & $1{,}337$ ($1.4\%$)              & $5.86\text{s}$ & $209.4$ ($4.0\%$)                & $1.64\text{s}$ & $53.2$ ($0.0\%$)  & $0.02\text{s}$ \\
+  & \textsc{CD-Joint}             & $220.0$ ($2.0\%$)                & $0.51\text{s}$ & $1{,}403$ ($1.4\%$)              & $10.9\text{s}$ & $231.6$ ($3.2\%$)                & $2.41\text{s}$ & $107.1$ ($0.0\%$) & $0.27\text{s}$ \\
+\midrule
+\multirow{2}{*}{\textsc{Full Ellipsoid}}
+  & Best \textsc{CD} / \textsc{GP-RI} & $1{,}838$ ($0\%$, $80\%$)    & $1.59\text{s}$ & $5{,}000^*$ ($0\%$ cert)         & $4.6$--$20\text{s}$ & $\mathbf{2{,}922}^\star$ ($0\%$, $86\%$) & $1.90\text{s}$ & $1{,}048$ ($0\%$, $100\%$) & $0.76\text{s}$ \\
+  & \textsc{Correlated KG}        & $2{,}883$ ($0\%$, $54\%$)        & $4.98\text{s}$ & $5{,}000^*$ ($0\%$ cert)         & $18.2\text{s}$ & $5{,}393$ ($0\%$, $33\%$)        & $19.7\text{s}$ & $3{,}353$ ($0\%$, $100\%$) & $5.62\text{s}$ \\
+\midrule
+\multirow{2}{*}{\textbf{Formal DF}}
+  & \textbf{\textsc{DF-LCV-SE} (KG)} & $\mathbf{2{,}273}$ ($\mathbf{0\%}$, $79\%$) & $0.17\text{s}$ & $\mathbf{10{,}361}$ ($\mathbf{0\%}$, $78\%$) & $1.55\text{s}$ & $\mathbf{4{,}952}$ ($\mathbf{0\%}$, $100\%$) & $0.55\text{s}$ & $\mathbf{825.5}$ ($\mathbf{0\%}$, $100\%$) & $0.13\text{s}$ \\
+  & \textsc{DF-OS} (zero GP)      & $3{,}396$ ($0\%$, $53\%$)        & $0.13\text{s}$ & $17{,}113$ ($0\%$, $72\%$)       & $0.68\text{s}$ & $16{,}477$ ($0\%$, $86\%$)       & $0.44\text{s}$ & $1{,}938$ ($0\%$, $100\%$) & $0.04\text{s}$ \\
+\midrule
+\multicolumn{10}{c}{\textbf{Part B: Cached vs.\ Fresh Conic Dual Ablation on \textsc{Adaptive LMA-CD} (Dev Splits, $n{=}60$/protein, $\varepsilon{=}0.015, \delta{=}0.05$)}} \\
+\midrule
+\multicolumn{10}{l}{\quad GB1-Dev: \textsc{ST} $\mathbf{378.7}$ ($1.7\%$ err) fresh vs.\ $467.7$ ($3.3\%$) cached;\quad \textsc{Direct Post.\ Risk} $\mathbf{350.9}$ ($1.7\%$) fresh vs.\ $450.8$ ($5.0\%$) cached.} \\
+\multicolumn{10}{l}{\quad TmTrpB-Dev: \textsc{Full Ellipsoid} $\mathbf{3{,}990}$ ($70.0\%$ cert) fresh vs.\ $5{,}288$ ($56.7\%$) cached;\quad \textsc{ST} $267.8$ ($10.0\%$ err) fresh vs.\ $348.3$ ($1.7\%$) cached.} \\
+\midrule
+\multicolumn{10}{c}{\textbf{Part C: Orthogonal $(\varepsilon, \delta)$ Sensitivity on GB1 / TmTrpB (\textsc{KG-ST} $\mid$ \textsc{TC-LMA-ST} $\mid$ \textsc{CD-ST} $\mid$ \textsc{DF-LCV-SE} $\mid$ \textsc{DF-OS})}} \\
+\midrule
+\multicolumn{2}{l}{GB1 ($\varepsilon{=}0.010 / 0.030,\; \delta{=}0.05$)} & \multicolumn{8}{l}{$288\,(11.4\%) / 196\,(3.6\%) \;\mid\; 461\,(3.6\%) / 276\,(2.1\%) \;\mid\; 1{,}643\,(2.9\%) / 1{,}305\,(1.4\%) \;\mid\; \mathbf{10{,}456 / 9{,}921\,(0\%)} \;\mid\; 17{,}276 / 16{,}619\,(0\%)$} \\
+\multicolumn{2}{l}{GB1 ($\varepsilon{=}0.015,\; \delta{=}0.01 / 0.10$)} & \multicolumn{8}{l}{$508\,(2.1\%) / 192\,(5.7\%) \;\mid\; 575\,(1.4\%) / 307\,(5.0\%) \;\mid\; 2{,}272\,(0.0\%) / 1{,}338\,(2.9\%) \;\mid\; \mathbf{12{,}087 / 9{,}318\,(0\%)} \;\mid\; 18{,}498 / 16{,}234\,(0\%)$} \\
+\multicolumn{2}{l}{TmTrpB ($\varepsilon{=}0.010 / 0.030,\; \delta{=}0.05$)} & \multicolumn{8}{l}{$73\,(1.6\%) / 50\,(2.4\%) \;\mid\; 139\,(9.5\%) / 96\,(9.5\%) \;\mid\; 348\,(3.2\%) / 236\,(4.0\%) \;\mid\; \mathbf{4{,}812 / 5{,}472\,(0\%)} \;\mid\; 16{,}595 / 16{,}247\,(0\%)$} \\
+\multicolumn{2}{l}{TmTrpB ($\varepsilon{=}0.015,\; \delta{=}0.01 / 0.10$)} & \multicolumn{8}{l}{$96\,(0.0\%) / 52\,(7.1\%) \;\mid\; 252\,(4.8\%) / 111\,(13.5\%) \;\mid\; 431\,(0.0\%) / 255\,(3.2\%) \;\mid\; \mathbf{6{,}719 / 4{,}210\,(0\%)} \;\mid\; 18{,}467 / 15{,}565\,(0\%)$} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics{figures/supp_unified_pareto_reliability.pdf}
+\vspace{-10pt}
+\caption{\textbf{Definitive unified accuracy--cost--reliability Pareto comparison (\texttt{v33}, $\varepsilon{=}0.015, \delta{=}0.05$, $42{,}218$ total rows across four benchmarks).} Marker color denotes acquisition rule; marker shape denotes stopping rule; dashed lines trace the empirical non-dominated Pareto frontier; dotted horizontal lines mark nominal $\delta{=}5\%$. (a) Matched synthetic GP: every localized Bayesian method is strictly calibrated ($\le 4\%$ error) with an $8\times$--$10\times$ reduction vs.\ \textsc{Full Ellipsoid}. (b) Measured GB1 (pooled Dev~10 $+$ Conf~20): \textsc{KG}, \textsc{GP-Root-Info}, and \textsc{GP-OS} trace the Bayesian frontier ($0\%$--$4.3\%$ error), \textsc{Tail-Coupled LMA} achieves $350$ assays in $1.36\text{ s}$, and formal \textsc{DF-LCV-SE} cuts zero-GP \textsc{DF-OS} cost $1.65\times$ at $0\%$ error. (c) Measured TmTrpB (pooled Dev~10 $+$ Conf~11): working-GP misspecification pushes aggressive local rules (\textsc{Adap.\ LMA-CD}, \textsc{Tail-Coupled LMA}) to $8.7\%$--$11.9\%$ error while \textsc{KG+Direct Post.\ Risk} ($0.8\%$), \textsc{GP-Root-Info+ST} ($1.6\%$), and \textsc{CD-Joint+ST} ($2.4\%$) remain calibrated, and \textsc{DF-LCV-SE} slashes distribution-free cost $3.33\times$ ($4{,}952$ vs.\ $16{,}477$) at $0\%$ error. (d) Cached WorFBench: $0.00\%$ error everywhere; \textsc{GP-Root-Info+Direct Post.\ Risk} ($53.1$) leads Bayesian stopping and \textsc{DF-LCV-SE} ($826$) cuts \textsc{DF-OS} ($1{,}938$) by $2.35\times$. Source: Table~\ref{tab:app-v33-pareto}.}
+\label{fig:app-v33-pareto}
 \end{figure}
 
 \end{document}

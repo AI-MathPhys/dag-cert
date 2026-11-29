@@ -1,0 +1,30 @@
+{
+  "experiment": "v36_structural_intersection",
+  "smoke": false,
+  "elapsed_s": 533.88,
+  "python": "3.12.14",
+  "platform": "Linux-7.1.6-1rodete1-amd64-x86_64-with-glibc2.43",
+  "files": {
+    "summary.json": {
+      "sha256": "ac70a6cae8c3d6de9e2d9fb4b5497c787a1d4f69410959c9c7ddb18c51582e10",
+      "bytes": 19195
+    },
+    "v36_part_a_growing_campaigns.csv": {
+      "sha256": "9167c2ab0ede2c4d65c0daa75c649b43e953545f235f94bb1d8d0fe705ffa8f3",
+      "bytes": 335754
+    },
+    "v36_part_a_growing_campaigns.parquet": {
+      "sha256": "9b4abd1330b185a35750ae845b6557de77ea5915ed991d98f2d5ac3c66c5bf8a",
+      "bytes": 84533
+    },
+    "v36_part_b_cell_tightness.csv": {
+      "sha256": "c30983a0aee114871a13ff92dc97207e95f2058b2231d39be278854594082377",
+      "bytes": 199049
+    },
+    "v36_part_b_cell_tightness.parquet": {
+      "sha256": "430e75374f9eb7d068e900bdb1c19a95c1b8c1190a5da80ebd63537a592c9185",
+      "bytes": 132522
+    }
+  },
+  "script": "experiment/simulated/exp_v36_structural_intersection.py"
+}

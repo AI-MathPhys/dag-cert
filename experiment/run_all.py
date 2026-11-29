@@ -51,6 +51,21 @@ SUITES: tuple[SuiteSpec, ...] = (
     # 1. SIMULATED EXPERIMENTS (Section 3.1 + Appendices G, J, L, M, N, O)
     # =========================================================================
     SuiteSpec(
+        "v36_sinter", "simulated", "experiment/simulated/exp_v36_structural_intersection.py",
+        "results/bayesian_ucd_v1/v36_structural_intersection", "files_map", "--out-dir",
+        "Structural intersection posterior risk certification on resource-constrained commuting DAGs (Conic vs. Scalar vs. Intersection vs. Exact; App. N.15)",
+    ),
+    SuiteSpec(
+        "v35_psep", "simulated", "experiment/simulated/exp_v35_prod_mixture_separation.py",
+        "results/bayesian_ucd_v1/v35_prod_mixture_separation", "files_map", "--out-dir",
+        "Terminal-only zero-proxy mixture separation for actual production safeguarded CD-Joint (fixed-eps & confidence-gated fix; App. M.11)",
+    ),
+    SuiteSpec(
+        "v34_icomp", "simulated", "experiment/simulated/exp_v34_intrinsic_contrast_space.py",
+        "results/bayesian_ucd_v1/v34_intrinsic_contrast_space", "files_map", "--out-dir",
+        "Unified Program B + Program E intrinsic contrast-space complexity & safeguard isolation across d in {8,32,128,512} (App. N.14)",
+    ),
+    SuiteSpec(
         "v31_symex", "simulated", "experiment/simulated/exp_v31_symbolic_constrained_exchange.py",
         "results/bayesian_ucd_v1/v31_symbolic_constrained_exchange", "files_map", "--out-dir",
         "Program E V9-V12 & syn:v12-composition: Dual-certified fractional capacity exchange on resource-constrained commuting DAGs & joint (theta,b) residual-flow LP (App. N.13)",
@@ -293,6 +308,16 @@ SUITES: tuple[SuiteSpec, ...] = (
     # 2. PROTEIN ENGINEERING (Section 3.2 + Appendices H, N, O: GB1 & TmTrpB)
     # =========================================================================
     SuiteSpec(
+        "v33_pareto", "protein_engineering", "experiment/exp_v33_unified_accuracy_reliability.py",
+        "results/bayesian_ucd_v1/v33_unified_accuracy_reliability", "files_map", "--out-dir",
+        "Definitive unified accuracy-cost-reliability benchmark (eps x delta sweeps, 6 acquisitions x 4 stopping rules + DF-OS, 4 domains, Pareto frontier; App. O.4)",
+    ),
+    SuiteSpec(
+        "v32_dflcv", "protein_engineering", "experiment/exp_v32_df_localized_validation.py",
+        "results/bayesian_ucd_v1/v32_df_localized_validation", "files_map", "--out-dir",
+        "Distribution-free localized contrast validation (DF-LCV & Survivor-Elimination DF-LCV-SE vs. DF-OS/DF-Root-Info on GB1/TmTrpB/WorFBench + adversarial audit; App. O.3)",
+    ),
+    SuiteSpec(
         "v24_protloc", "protein_engineering", "experiment/protein_engineering/exp_v24_measured_proteins_localized_and_gb1.py",
         "results/bayesian_ucd_v1/v24_measured_proteins_localized", "files_map", "--out-dir",
         "Program I (#2/#3): Localized summed-tail stopping on 2,050 measured GB1/TmTrpB campaigns + expanded 1,000-campaign GB1 Adaptive LMA-CD (App. O)",
@@ -505,7 +530,7 @@ def cmd_verify(_args: argparse.Namespace) -> None:
 
     print(
         f"PASS: Verified SHA-256 integrity across passive-UCT v1 ({len(v1_man['files'])} files) "
-        f"and all {len(SUITES)} experiment suites (v2--v31, zero gaps)."
+        f"and all {len(SUITES)} experiment suites (v2--v36, zero gaps)."
     )
 
 
@@ -573,8 +598,8 @@ def main() -> None:
     sub = ap.add_subparsers(dest="command", required=True)
 
     sub.add_parser("list", help="List all paper experiment suites grouped by domain")
-    sub.add_parser("verify", help="Cryptographically verify SHA-256 manifests for ALL v1--v31 suites")
-    sub.add_parser("test", help="Run full pytest verification suite (library API + v1--v31 tests)")
+    sub.add_parser("verify", help="Cryptographically verify SHA-256 manifests for ALL v1--v36 suites")
+    sub.add_parser("test", help="Run full pytest verification suite (library API + v1--v36 tests)")
 
     p_sum = sub.add_parser("summaries", help="Regenerate CSV summaries from archived JSONL logs")
     p_sum.add_argument("--domain", choices=("all", "simulated", "protein_engineering", "agentic_workflows"), default="all")
