@@ -2063,6 +2063,45 @@ Table~\ref{tab:app-v18-main} establishes that the accumulated-progress credit ga
 (ii) enforcing per-step hard gating (\textsc{Adaptive MA-CD}, $\bar\rho \ge 0.90$) protects worst-case safety and strictly beats \textsc{CD-Joint} on every benchmark ($0.927\times$--$0.992\times$), but forfeits most orthogonal witness-discovery queries ($4\%$--$15\%$ inside);
 (iii) banking contrast-information credit (\textsc{Adaptive LMA-CD} and \textsc{Adaptive Smooth MA}, $\bar\rho \in [0.75, 0.80] \ge \gamma^* = 0.75$) selectively spends banked credit on high-value witness discovery while retaining the exact $\le 1.333\times$ Theorem~\ref{thm:adaptive-smooth-cd} bound, delivering the strongest cross-domain performance in the entire paper ($0.708\times$ WorFBench, $0.870\times$ / $0.857\times$ Synth $M{=}64$, $0.958\times$ Synth $d{=}8$ AY, and $0.914\times$ TmTrpB with hierarchical CI $[0.883, 0.935]$).
 
+\paragraph{Expanded $50$-template GB1 fresh-dual completion and complete $8$-method ellipsoidal curves (\texttt{v39}).}
+Because \texttt{v18} did not include the $50$-template GB1 cohort and \texttt{v24} evaluated \textsc{Adaptive LMA-CD} on GB1 with sparse cached conic duals, \texttt{experiment/\allowbreak protein\_engineering/\allowbreak exp\_v39\_gb1\_adaptive\_lma\_ellipsoid.py} (archive \texttt{v39\_gb1\_adaptive\_lma\_fresh/}, $1{,}000$ campaigns $= 50\text{ templates}\times 20\text{ paired seeds}$, $3{,}000$ rows across three simultaneously monitored stopping rules) completes the full eight-method matched benchmark with \emph{fresh per-step conic duals} ($\gamma^*=0.75$, $\varepsilon=0.015$, $\delta=0.05$, cap $25{,}000$). Table~\ref{tab:app-v39-gb1-adaptive} and Figure~\ref{fig:app-v39-8method-curves} summarize all four domains and cleanly separate two regimes:
+(1)~\textbf{Localized stopping ($100.0\%$ certified across all $1{,}000$ GB1 campaigns):} fresh conic duals yield a decisive speedup over \texttt{v24}'s cached duals and over \textsc{CD-Joint}---under \textsc{Summed Tails}, \textsc{Adaptive LMA-CD (fresh)} stops in $930.7$ assays (median $540$) with $4.00\%$ empirical error (CP95 $[2.87\%, 5.41\%]$, below $\delta=5\%$), cutting assays by $1.331\times$ vs.\ \texttt{v24} cached ($1{,}238.5$, $5.00\%$ error; hierarchical CI $[0.702, 0.804]$) and $2.423\times$ vs.\ \textsc{CD-Joint} ($2{,}255.1$; hierarchical CI $[0.377, 0.448]$); under \textsc{Direct Posterior Risk}, it stops in $975.0$ assays ($5.00\%$ error), $1.312\times$ faster than \texttt{v24} cached ($1{,}279.0$) and $1.903\times$ faster than \textsc{CD-Joint} ($1{,}855.3$);
+(2)~\textbf{Full $\sqrt{\chi^2_{r,0.95}}$ ellipsoid ($\beta \approx 23.2$, $0/1{,}000$ false certificates):} fresh duals still significantly improve over \texttt{v24} cached ($23{,}902.2$ vs.\ $24{,}072.5$, paired ratio $0.9929$ $[0.9884, 0.9975]$; on \texttt{Orig.\ 10}: $19{,}606.4$ vs.\ $20{,}530.5$, $0.9550\times$ $[0.9304, 0.9799]$) and strictly dominate all four generic BO baselines ($0\%$ cert., $25{,}000^*$; ratio vs.\ \textsc{KG} $0.9561$ $[0.948, 0.964]$, hierarchical $[0.921, 0.984]$), while matching \textsc{GP-Root-Info} ($23{,}827.4$, ratio $1.0031$ $[0.9988, 1.0077]$) and \textsc{GP-OS} ($23{,}837.2$, $1.0027$ $[0.9977, 1.0078]$) and certifying first at $b=10{,}000$ ($0.4\%$ vs.\ $0.0\%$ for all other methods). Original \textsc{CD-Joint} remains the strongest full-ellipsoid policy on GB1 ($19.4\%$ cert., $23{,}314.0$; \textsc{Adaptive LMA-CD} ratio $1.0252$, hierarchical CI $[1.0048, 1.0505]$; \texttt{Orig.\ 10} $1.1091\times$) because under GB1's extreme $\beta \approx 23.2$ radius the credit gate continues allocating $25\%$ of banked progress to squared-deficit margin queries (mean MA usage $97.8\%$, inside fraction $13.8\%$) long after witness discovery has finished---an empirical verification of Theorem~\ref{thm:adaptive-smooth-cd}'s $\le 1/\gamma^* = 1.333\times$ worst-case overhead bound.
+
+\begin{table}[!htbp]
+\caption{\textbf{Expanded $50$-template GB1 fresh-dual \textsc{Adaptive LMA-CD} completion and \texttt{v24} cached-dual reconciliation (\texttt{v39}, $n=1{,}000$ paired campaigns $= 50\text{ templates}\times 20\text{ seeds}$, $\varepsilon=0.015$, $\delta=0.05$, cap $25{,}000$).} Reports certification rate, restricted mean assays (RM) [95\% CI], median assays, empirical error (\%), and $10{,}000$-resample paired and hierarchical template-level $95\%$ ratio CIs ($\text{new}/\text{ref}$) against archived \texttt{v15} \textsc{CD-Joint}, \textsc{GP-Root-Info}, \textsc{Correlated KG}, and \texttt{v24} cached \textsc{Adaptive LMA-CD}.}
+\label{tab:app-v39-gb1-adaptive}
+\uniformaligntable{0.93}{%
+\begin{tabular}{@{}llrrrrrrrr@{}}
+\toprule
+\textbf{Stopping Rule} & \textbf{GB1 Slice ($n$)} & \textbf{Cert (\%)} & \textbf{RM [95\% CI]} & \textbf{Med.} & \textbf{Err (\%)} & \textbf{vs.\ CD [Hier.\ CI]} & \textbf{vs.\ GRI} & \textbf{vs.\ KG} & \textbf{vs.\ v24 Cach.\ [Hier.]} \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{Full Ellipsoid\\($\sqrt{\chi^2_{r,0.95}}$,\\$0$ FC everywhere)}}
+  & Full $50$ ($1{,}000$)       & $13.2$ & $23{,}902$ [$23{,}707, 24{,}094$] & $25{,}000$ & $\mathbf{0.00}$ & $1.025$ [$1.005, 1.051$] & $1.003$ & $\mathbf{0.956}$ & $\mathbf{0.993}$ [$0.983, 1.002$] \\
+  & Orig.\ $10$ ($200$)         & $61.5$ & $19{,}606$ [$18{,}928, 20{,}303$] & $18{,}530$ & $\mathbf{0.00}$ & $1.109$ [$1.000, 1.256$] & $1.011$ & $\mathbf{0.784}$ & $\mathbf{0.955}$ [$0.902, 1.006$] \\
+  & Single-Peak ($380$)         & $26.6$ & $22{,}799$ [$22{,}387, 23{,}189$] & $25{,}000$ & $\mathbf{0.00}$ & $1.046$ [$0.999, 1.105$] & $0.996$ & $\mathbf{0.912}$ & $\mathbf{0.978}$ [$0.952, 1.000$] \\
+  & Epistatic Ridge ($620$)     & $5.0$  & $24{,}578$ [$24{,}408, 24{,}735$] & $25{,}000$ & $\mathbf{0.00}$ & $1.014$ [$1.000, 1.039$] & $1.008$ & $\mathbf{0.983}$ & $1.002$ [$0.996, 1.010$] \\
+\midrule
+\multirow{2}{*}{\shortstack[l]{Summed Tails\\(localized)}}
+  & Full $50$ ($1{,}000$)       & $\mathbf{100.0}$ & $\mathbf{930.7}$ [$856, 1{,}012$] & $540$ & $\mathbf{4.00}$ & $\mathbf{0.413}$ [$0.377, 0.448$] & --- & --- & $\mathbf{0.752}$ [$0.702, 0.804$] \\
+  & Orig.\ $10$ ($200$)         & $\mathbf{100.0}$ & $\mathbf{410.8}$ [$369, 457$]     & $310$ & $\mathbf{4.00}$ & --- & --- & --- & --- \\
+\midrule
+\multirow{2}{*}{\shortstack[l]{Direct Post.\ Risk\\(anytime MC)}}
+  & Full $50$ ($1{,}000$)       & $\mathbf{100.0}$ & $\mathbf{975.0}$ [$878, 1{,}078$] & $470$ & $5.00$ & $\mathbf{0.526}$ [$0.466, 0.596$] & --- & --- & $\mathbf{0.762}$ [$0.689, 0.850$] \\
+  & Orig.\ $10$ ($200$)         & $\mathbf{100.0}$ & $\mathbf{370.4}$ [$335, 411$]     & $280$ & $6.00$ & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics{figures/supp_gb1_adaptive_lma_and_8method_curves.pdf}
+\vspace{-10pt}
+\caption{\textbf{Complete eight-method matched ellipsoidal empirical certification-probability curves $F_{\mathrm{cert}}(b) = \Pr(\tau \le b)$ across all four domains (\texttt{v15} + \texttt{v18} + \texttt{v39}, $0$ false certificates everywhere).} Consistent taxonomy across every panel: generic BO (\textsc{GP-UCB}, \textsc{GP-TS}, \textsc{Noisy GP-EI}, \textsc{Correlated KG}), root-aware comparators (\textsc{GP-OS}, \textsc{GP-Root-Info}), and proposed conic acquisitions (\textsc{CD-Joint}, \textsc{Adaptive LMA-CD} with fresh duals). \textbf{(a)} Synthetic $M{=}64$ ($n{=}1{,}000$, cap $12\mathrm{k}$). \textbf{(b)} TmTrpB $21$ templates ($n{=}1{,}050$, cap $25\mathrm{k}$). \textbf{(c)} GB1 $50$ templates ($n{=}1{,}000$, cap $25\mathrm{k}$) including \texttt{v39} fresh-dual \textsc{Adaptive LMA-CD} alongside \texttt{v24}'s cached-dual curve (dotted). \textbf{(d)} Cached WorFBench ($n{=}1{,}000$, cap $35\mathrm{k}$). Sources: Tables~\ref{tab:app-v18-main}, \ref{tab:app-v39-gb1-adaptive}, and~\ref{tab:app-v15-protein-7method}.}
+\label{fig:app-v39-8method-curves}
+\end{figure}
+
 \subsection{Controlled Conic Mixture-Sparsity Factorial and Maurey Audit (\texttt{v21})}
 \label{app:v21-mixture-results}
 
@@ -9202,6 +9241,79 @@ To establish a rigorous empirical bridge from finite measured benchmarks to trul
 \label{fig:app-v20-real-implicit}
 \end{figure}
 
+\subsection{Search-Policy-Independent Matched-Trajectory Joint Certification on 450 SameGame Endgames (\texttt{v40})}
+\label{app:v40-samegame-ablation}
+
+While Table~\ref{tab:app-v20-c2} demonstrates that outside-support stopping dramatically outperforms marginal methods on implicit SameGame search graphs, comparing distinct algorithms conflates the choice of exploration policy with the choice of certification monitor. To isolate the effect of shared-frontier cancellation \emph{strictly independently of the search algorithm}, \texttt{experiment/simulated/exp\_v40\_samegame\_policy\_indep\_cert.py} (archive \texttt{v40\_samegame\_policy\_indep\_cert/}, $4{,}050$ total runs across $450$ boards) executes a crossed $3 \times 2$ matched-trajectory factorial plus a separate no-merge tree control under the exact frozen \texttt{v20} SameGame protocol ($\varepsilon=0.05$, $\delta=0.05$, cap $1{,}000$ evals / $400$ expansions, pure model-free $d=0$ provably sound combinatorial envelopes $[L_{\mathrm{det}}(v), U_{\mathrm{det}}(v)]$ and range-tightened Hoeffding/Empirical Bernstein confidence intervals):
+(i)~\textbf{Three search policies:} Progressive-Widening UCT (\textsc{PW-UCT}), Best-First Branch-and-Bound (\textsc{Best-First B\&B}), and \textsc{Growing CD-Joint} (using its original acquisition rule independently of either stopping monitor);
+(ii)~\textbf{Two matched DAG stopping monitors on the exact same trajectory:} \textsc{Marg.-DAG} evaluates $R_t^{\mathrm{marg}}(a) = [\max_{b \ne a} U_t(b) - L_t(a)]_+$ and \textsc{Joint-DAG} evaluates $R_t^{\mathrm{joint}}(a) = [\max_{v \in O_t(a)} U_t(v) - L_t(a)]_+$ at \emph{every} checkpoint along the identical revealed graph, observations, and uncertainty intervals, without permitting either monitor to stop or alter exploration until both certify or the budget cap is reached;
+(iii)~\textbf{Structural transposition-merging control (\textsc{Marg.-Tree}):} separate executions of each policy with canonical state merging disabled, cleanly decomposing canonical transposition merging (\textsc{Marg.-Tree} $\to$ \textsc{Marg.-DAG}) from pure matched-trajectory shared-frontier cancellation (\textsc{Marg.-DAG} $\to$ \textsc{Joint-DAG}); and
+(iv)~\textbf{Two cohorts ($450$ boards total):} the exact $150$ existing \texttt{v20} boards (\texttt{val\_150}, $50$/stratum) plus $300$ strictly disjoint independent confirmation boards (\texttt{conf\_300}, $100$/stratum) evaluated with identical frozen settings.
+
+\paragraph{End-to-end correctness audits.}
+Offline dynamic-programming ground-truth root values are strictly isolated from the online trajectory engine and used solely for post-hoc regret auditing. Across all $450$ boards ($1{,}350$ matched DAG trajectories, $4{,}050$ total runs, $827{,}468$ audited checkpoints):
+(1)~exact pathwise dominance $R_t^{\mathrm{joint}}(a) \le R_t^{\mathrm{marg}}(a)$ and $\tau_{\mathrm{joint}} \le \tau_{\mathrm{marg}}$ holds with \textbf{$0/827{,}468$ violations};
+(2)~an independent revealed-DAG BFS triggered at every \textsc{Joint-DAG} certification verifies \textbf{$1{,}033/1{,}033$ ($0$ violations)} that every cancelled frontier/terminal sink is reachable from the certified root strictly via revealed edges (zero hidden descendant leakage);
+(3)~empirical decision error is \textbf{$0/4{,}050$ false certificates} (CP95 $\le 0.24\%$ per $n{=}450$ cell) with \textbf{$0/4{,}050$ unsound bounds}; and
+(4)~on $50/50$ fully enumerated compact $S_1$ boards with exact leaf means, $R^{\mathrm{joint}}(a)$ matches offline exact DP root regret with maximum absolute error \textbf{$0.0$} ($<10^{-12}$).
+
+\begin{table}[!htbp]
+\caption{\textbf{Search-policy-independent matched-trajectory joint certification on $450$ SameGame endgames (\texttt{v40}, $4{,}050$ runs, $0/4{,}050$ false certificates, $0/4{,}050$ unsound bounds, $0/827{,}468$ dominance violations, $1{,}033/1{,}033$ BFS checks passed).} Reports certification rate (\%), restricted mean evaluations (RM, cap $1{,}000$), median evaluations (Med.), and certificate-maintenance wall time (ms) for \textsc{Marg.-Tree} (no merge), \textsc{Marg.-DAG} (merge only), and \textsc{Joint-DAG} (matched trajectory), together with board-level $10{,}000$-resample paired bootstrap $95\%$ CIs for \textsc{Joint-DAG} vs.\ \textsc{Marg.-DAG} certification gain ($\Delta$Cert) and speedup ($M_{\mathrm{marg}}/M_{\mathrm{joint}}$), plus the separate merge-only gain (\textsc{Marg.-DAG} vs.\ \textsc{Marg.-Tree}).}
+\label{tab:app-v40-samegame}
+\uniformaligntable{0.93}{%
+\begin{tabular}{@{}llrrrrrrrr@{}}
+\toprule
+\textbf{Cohort / Stratum} & \textbf{Search Policy} & \textbf{Tree} & \textbf{Marg.-DAG} & \textbf{Joint-DAG} & \textbf{Joint Med.} & \textbf{$\Delta$Cert [95\% CI]} & \textbf{Speedup [95\% CI]} & \textbf{Merge $\Delta$} & \textbf{Maint.\ (ms)} \\
+ & & \scriptsize Cert\% (RM) & \scriptsize Cert\% (RM) & \scriptsize Cert\% (RM) & \scriptsize Evals & \scriptsize (Joint vs.\ MargD) & \scriptsize ($M_{\mathrm{m}}/M_{\mathrm{j}}$) & \scriptsize (MargD$-$Tree) & \scriptsize Tree/MD/JD \\
+\midrule
+\multirow{3}{*}{\shortstack[l]{\texttt{val\_150}\\ALL ($n{=}150$)}}
+  & \textsc{PW-UCT}          & $41.3$ ($601.3$) & $44.0$ ($573.4$) & $\mathbf{75.3}$ ($\mathbf{250.0}$) & $5.0$ & $\mathbf{+31.3}$ [$24.0, 38.7$] & $\mathbf{2.29\times}$ [$1.86, 2.99$] & $+2.7$ ($1.05\times$) & $144/35/24$ \\
+  & \textsc{Best-First B\&B} & $44.0$ ($585.8$) & $46.0$ ($562.5$) & $\mathbf{76.0}$ ($\mathbf{248.4}$) & $3.0$ & $\mathbf{+30.0}$ [$22.7, 37.3$] & $\mathbf{2.26\times}$ [$1.83, 2.99$] & $+2.0$ ($1.04\times$) & $77/24/15$ \\
+  & \textsc{Growing CD-Joint}& $44.0$ ($586.7$) & $39.3$ ($614.8$) & $\mathbf{75.3}$ ($\mathbf{255.5}$) & $3.5$ & $\mathbf{+36.0}$ [$28.7, 44.0$] & $\mathbf{2.41\times}$ [$1.95, 3.16$] & $-4.7$ ($0.95\times$) & $68/24/13$ \\
+\midrule
+\multirow{3}{*}{\shortstack[l]{\texttt{conf\_300}\\ALL ($n{=}300$,\\disjoint held-out)}}
+  & \textsc{PW-UCT}          & $38.7$ ($634.5$) & $40.0$ ($613.5$) & $\mathbf{77.3}$ ($\mathbf{236.8}$) & $5.0$ & $\mathbf{+37.3}$ [$31.7, 42.7$] & $\mathbf{2.59\times}$ [$2.19, 3.16$] & $+1.3$ ($1.03\times$) & $145/37/20$ \\
+  & \textsc{Best-First B\&B} & $40.0$ ($619.0$) & $42.3$ ($596.9$) & $\mathbf{76.3}$ ($\mathbf{241.7}$) & $3.0$ & $\mathbf{+34.0}$ [$28.7, 39.3$] & $\mathbf{2.47\times}$ [$2.09, 2.99$] & $+2.3$ ($1.04\times$) & $83/28/15$ \\
+  & \textsc{Growing CD-Joint}& $40.3$ ($618.0$) & $35.0$ ($658.9$) & $\mathbf{77.3}$ ($\mathbf{242.1}$) & $4.0$ & $\mathbf{+42.3}$ [$36.7, 48.0$] & $\mathbf{2.72\times}$ [$2.31, 3.30$] & $-5.3$ ($0.94\times$) & $73/24/12$ \\
+\midrule
+\multirow{3}{*}{\shortstack[l]{\texttt{pooled\_450}\\ALL ($n{=}450$)}}
+  & \textsc{PW-UCT}          & $39.6$ ($623.4$) & $41.3$ ($600.2$) & $\mathbf{76.7}$ ($\mathbf{241.2}$) & $5.0$ & $\mathbf{+35.3}$ [$30.9, 39.8$] & $\mathbf{2.49\times}$ [$2.17, 2.91$] & $+1.8$ ($1.04\times$) & $145/36/21$ \\
+  & \textsc{Best-First B\&B} & $41.3$ ($607.9$) & $43.6$ ($585.4$) & $\mathbf{76.2}$ ($\mathbf{244.0}$) & $3.0$ & $\mathbf{+32.7}$ [$28.4, 37.1$] & $\mathbf{2.40\times}$ [$2.10, 2.79$] & $+2.2$ ($1.04\times$) & $81/27/15$ \\
+  & \textsc{Growing CD-Joint}& $41.6$ ($607.6$) & $36.4$ ($644.2$) & $\mathbf{76.7}$ ($\mathbf{246.5}$) & $4.0$ & $\mathbf{+40.2}$ [$35.8, 44.7$] & $\mathbf{2.61\times}$ [$2.29, 3.04$] & $-5.1$ ($0.94\times$) & $71/24/13$ \\
+\midrule
+\multirow{3}{*}{\shortstack[l]{$S_1$ ($12$--$18$ t.)\\Pooled ($n{=}150$)}}
+  & \textsc{PW-UCT}          & $76.7$ ($256.2$) & $80.0$ ($222.3$) & $\mathbf{92.7}$ ($\mathbf{77.2}$)  & $3.0$ & $\mathbf{+12.7}$ [$7.3, 18.0$]  & $\mathbf{2.88\times}$ [$1.98, 5.27$] & $+3.3$ ($1.15\times$) & $37/9/3$ \\
+  & \textsc{Best-First B\&B} & $79.3$ ($237.0$) & $82.0$ ($200.3$) & $\mathbf{93.3}$ ($\mathbf{71.5}$)  & $3.0$ & $\mathbf{+11.3}$ [$6.7, 16.7$]  & $\mathbf{2.80\times}$ [$1.91, 5.20$] & $+2.7$ ($1.18\times$) & $16/8/3$ \\
+  & \textsc{Growing CD-Joint}& $80.0$ ($235.2$) & $71.3$ ($300.6$) & $\mathbf{92.7}$ ($\mathbf{79.5}$)  & $3.0$ & $\mathbf{+21.3}$ [$15.3, 28.0$] & $\mathbf{3.78\times}$ [$2.55, 6.95$] & $-8.7$ ($0.78\times$) & $13/8/2$ \\
+\midrule
+\multirow{3}{*}{\shortstack[l]{$S_2$ ($19$--$26$ t.)\\Pooled ($n{=}150$)}}
+  & \textsc{PW-UCT}          & $28.7$ ($728.3$) & $30.7$ ($705.6$) & $\mathbf{78.7}$ ($\mathbf{223.6}$) & $6.0$ & $\mathbf{+48.0}$ [$40.0, 56.0$] & $\mathbf{3.16\times}$ [$2.47, 4.34$] & $+2.0$ ($1.03\times$) & $174/40/21$ \\
+  & \textsc{Best-First B\&B} & $30.7$ ($714.3$) & $33.3$ ($693.9$) & $\mathbf{78.0}$ ($\mathbf{226.1}$) & $3.0$ & $\mathbf{+44.7}$ [$36.7, 52.7$] & $\mathbf{3.07\times}$ [$2.41, 4.21$] & $+2.7$ ($1.03\times$) & $86/26/12$ \\
+  & \textsc{Growing CD-Joint}& $30.7$ ($714.7$) & $26.0$ ($748.5$) & $\mathbf{80.7}$ ($\mathbf{217.6}$) & $4.0$ & $\mathbf{+54.7}$ [$46.7, 62.7$] & $\mathbf{3.44\times}$ [$2.69, 4.74$] & $-4.7$ ($0.95\times$) & $73/26/11$ \\
+\midrule
+\multirow{3}{*}{\shortstack[l]{$S_3$ ($22$--$30$ t.)\\Pooled ($n{=}150$)}}
+  & \textsc{PW-UCT}          & $13.3$ ($885.8$) & $13.3$ ($872.5$) & $\mathbf{58.7}$ ($\mathbf{422.9}$) & $8.0$  & $\mathbf{+45.3}$ [$37.3, 53.3$] & $\mathbf{2.06\times}$ [$1.75, 2.49$] & $+0.0$ ($1.02\times$) & $223/60/38$ \\
+  & \textsc{Best-First B\&B} & $14.0$ ($872.5$) & $15.3$ ($862.1$) & $\mathbf{57.3}$ ($\mathbf{434.3}$) & $4.0$  & $\mathbf{+42.0}$ [$34.0, 50.0$] & $\mathbf{1.99\times}$ [$1.69, 2.39$] & $+1.3$ ($1.01\times$) & $141/46/31$ \\
+  & \textsc{Growing CD-Joint}& $14.0$ ($872.9$) & $12.0$ ($883.5$) & $\mathbf{56.7}$ ($\mathbf{442.5}$) & $13.5$ & $\mathbf{+44.7}$ [$36.7, 52.7$] & $\mathbf{2.00\times}$ [$1.71, 2.40$] & $-2.0$ ($0.99\times$) & $128/39/25$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics{figures/supp_samegame_policy_indep_cert.pdf}
+\vspace{-10pt}
+\caption{\textbf{Search-policy-independent matched-trajectory joint certification on $450$ SameGame endgames (\texttt{v40}, $4{,}050$ runs, $0$ false certificates).} \textbf{(a)} \textsc{PW-UCT} structural control across all $450$ boards: canonical transposition merging alone (\textsc{Marg.-Tree} $\to$ \textsc{Marg.-DAG}) yields $+1.8\,\mathrm{pp}$ ($1.04\times$), whereas turning on shared-frontier cancellation along the \emph{exact same trajectory} (\textsc{Marg.-DAG} $\to$ \textsc{Joint-DAG}) jumps certification by $+35.3\,\mathrm{pp}$ ($2.49\times$ fewer evaluations, $74.0\%$ certified within $10$ evaluations). \textbf{(b)} Strictly disjoint held-out confirmation cohort (\texttt{conf\_300}, $n{=}300$): all three search policies (\textsc{PW-UCT}, \textsc{Best-First B\&B}, \textsc{Growing CD-Joint}) exhibit nearly identical matched-trajectory gains ($+34.0$ to $+42.3\,\mathrm{pp}$, $2.47\times$--$2.72\times$). \textbf{(c)} Stratum decomposition ($n{=}150$/stratum) confirming universal gains across compact ($S_1$), high-transposition ($S_2$, $+44.7$ to $+54.7\,\mathrm{pp}$, $3.07\times$--$3.44\times$), and difficult ($S_3$, $+42.0$ to $+45.3\,\mathrm{pp}$, $1.99\times$--$2.06\times$) boards. \textbf{(d)} Overlap-quartile mechanism ($n{=}450$): matched speedup rises monotonically with revealed shared-sink fraction from $1.14\times$--$1.20\times$ in $Q_1$ ($\le 0.50$) to $6.34\times$ (\textsc{PW-UCT}), $8.77\times$ (\textsc{B\&B}), and $10.66\times$ (\textsc{CD-Joint}) in $Q_4$ ($=1.00$). Source: Table~\ref{tab:app-v40-samegame}.}
+\label{fig:app-v40-samegame}
+\end{figure}
+
+Table~\ref{tab:app-v40-samegame} and Figure~\ref{fig:app-v40-samegame} establish four policy-independent findings:
+(i)~\textbf{Shared-frontier cancellation dominates regardless of search policy:} on both \texttt{val\_150} and strictly disjoint \texttt{conf\_300}, switching solely the stopping monitor from \textsc{Marg.-DAG} to \textsc{Joint-DAG} along identical trajectories raises certification by $+32.7$ to $+40.2\,\mathrm{pp}$ pooled ($+34.0$ to $+42.3\,\mathrm{pp}$ on held-out \texttt{conf\_300}) and reduces restricted mean evaluations by $2.40\times$--$2.61\times$ ($2.47\times$--$2.72\times$ held-out), collapsing median evaluations from $1{,}000$ down to $3.0$--$5.0$ across all three policies;
+(ii)~\textbf{Canonical merging alone is insufficient:} disabling merging (\textsc{Marg.-Tree} $\to$ \textsc{Marg.-DAG}) shrinks materialized nodes by $2.5\times$--$2.8\times$ ($53.5$--$64.7 \to 21.9$--$22.9$) yet improves certification by only $+1.8$ to $+2.2\,\mathrm{pp}$ ($1.04\times$) for \textsc{PW-UCT} and \textsc{Best-First B\&B}, and actually \emph{lowers} marginal certification for \textsc{Growing CD-Joint} ($-5.1\,\mathrm{pp}$, $0.94\times$) because \textsc{CD-Joint} deliberately avoids wasting samples on shared transpositions that marginal certificates still require resolving;
+(iii)~\textbf{Mechanism confirmed by revealed overlap:} binning all $450$ boards into quartiles of revealed shared-sink fraction shows monotonic growth in matched speedup from $Q_1$ ($\le 0.50$: $+4.6$--$+7.6\,\mathrm{pp}$, $1.14\times$--$1.20\times$) through $Q_2$ ($0.50$--$0.75$: $2.32\times$--$2.53\times$) and $Q_3$ ($0.75$--$1.00$: $2.37\times$--$2.39\times$) to $Q_4$ ($=1.00$: $+50.4\,\mathrm{pp} / 6.34\times$ for \textsc{PW-UCT}, $+50.8\,\mathrm{pp} / 8.77\times$ for \textsc{B\&B}, $+64.7\,\mathrm{pp} / 10.66\times$ for \textsc{CD-Joint}); and
+(iv)~\textbf{Net wall-clock reduction:} despite computing per-action outside boundaries $O_t(a)$, \textsc{Joint-DAG} incurs \emph{lower} total certificate-maintenance time ($12.7$--$21.0\,\mathrm{ms}$) than both \textsc{Marg.-DAG} ($24.2$--$36.2\,\mathrm{ms}$) and \textsc{Marg.-Tree} ($71.2$--$144.6\,\mathrm{ms}$) because early certification eliminates over half of all checkpoints.
+
 \subsection{Robustness Under Feature Misspecification and Adversarial Hidden Spikes (\texttt{v22})}
 \label{app:v22-robustness-results}
 
@@ -11419,7 +11531,7 @@ On the $50$-template GB1 cohort ($n=1{,}000$), the $40$ newly added single-site 
 \end{tabular}%
 }
 \par\vspace{2pt}\noindent
-\parbox{\linewidth}{\scriptsize Error among certified runs is $0.0\%$ for all policies certifying $>0$ campaigns (\text{---} for $0\%$ policies). Notice that stratified paired bootstrap CIs condition on the fixed template set (holding template variance fixed), whereas hierarchical CIs resample entire templates with replacement to quantify across-template generalization.}
+\parbox{\linewidth}{\scriptsize Error among certified runs is $0.0\%$ for all policies certifying $>0$ campaigns (\text{---} for $0\%$ policies). Notice that stratified paired bootstrap CIs condition on the fixed template set (holding template variance fixed), whereas hierarchical CIs resample entire templates with replacement to quantify across-template generalization. The eighth matched policy (\textsc{Adaptive LMA-CD} with fresh per-step conic duals) on this exact $50$-template GB1 cohort is reported in Table~\ref{tab:app-v39-gb1-adaptive}, and complete eight-method empirical certification-probability curves $F_{\mathrm{cert}}(b)$ across all four domains appear in Figure~\ref{fig:app-v39-8method-curves}.}
 \end{table}
 
 \begin{table}[!htbp]

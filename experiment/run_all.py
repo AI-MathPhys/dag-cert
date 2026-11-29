@@ -51,6 +51,11 @@ SUITES: tuple[SuiteSpec, ...] = (
     # 1. SIMULATED EXPERIMENTS (Section 3.1 + Appendices G, J, L, M, N, O)
     # =========================================================================
     SuiteSpec(
+        "v40_sgcert", "simulated", "experiment/simulated/exp_v40_samegame_policy_indep_cert.py",
+        "results/bayesian_ucd_v1/v40_samegame_policy_indep_cert", "files_map", "--out-dir",
+        "Search-policy-independent matched-trajectory joint certification ablation on 450 SameGame endgames (150 val + 300 disjoint conf; App. G.11)",
+    ),
+    SuiteSpec(
         "v36_sinter", "simulated", "experiment/simulated/exp_v36_structural_intersection.py",
         "results/bayesian_ucd_v1/v36_structural_intersection", "files_map", "--out-dir",
         "Structural intersection posterior risk certification on resource-constrained commuting DAGs (Conic vs. Scalar vs. Intersection vs. Exact; App. N.15)",
@@ -308,6 +313,11 @@ SUITES: tuple[SuiteSpec, ...] = (
     # 2. PROTEIN ENGINEERING (Section 3.2 + Appendices H, N, O: GB1 & TmTrpB)
     # =========================================================================
     SuiteSpec(
+        "v39_gb1lma", "protein_engineering", "experiment/protein_engineering/exp_v39_gb1_adaptive_lma_ellipsoid.py",
+        "results/bayesian_ucd_v1/v39_gb1_adaptive_lma_fresh", "files_map", "--out-dir",
+        "50-template GB1 fresh-dual Adaptive LMA-CD completion (1,000 campaigns x 3 stopping rules) + v24 cached reconciliation (App. C.8 & J.3)",
+    ),
+    SuiteSpec(
         "v38_loocal", "protein_engineering", "experiment/exp_v38_loo_calibrated_summed_tails.py",
         "results/bayesian_ucd_v1/v38_loo_calibrated_summed_tails", "files_map", "--out-dir",
         "Online LOO & EB+LOO calibrated Summed-Tail stopping across Synthetic GP, GB1, TmTrpB & WorFBench + unvisited-spike audit (App. O.5)",
@@ -540,7 +550,7 @@ def cmd_verify(_args: argparse.Namespace) -> None:
 
     print(
         f"PASS: Verified SHA-256 integrity across passive-UCT v1 ({len(v1_man['files'])} files) "
-        f"and all {len(SUITES)} experiment suites (v2--v38, zero gaps)."
+        f"and all {len(SUITES)} experiment suites (v2--v40, zero gaps)."
     )
 
 
@@ -608,8 +618,8 @@ def main() -> None:
     sub = ap.add_subparsers(dest="command", required=True)
 
     sub.add_parser("list", help="List all paper experiment suites grouped by domain")
-    sub.add_parser("verify", help="Cryptographically verify SHA-256 manifests for ALL v1--v36 suites")
-    sub.add_parser("test", help="Run full pytest verification suite (library API + v1--v36 tests)")
+    sub.add_parser("verify", help="Cryptographically verify SHA-256 manifests for ALL v1--v40 suites")
+    sub.add_parser("test", help="Run full pytest verification suite (library API + v1--v40 tests)")
 
     p_sum = sub.add_parser("summaries", help="Regenerate CSV summaries from archived JSONL logs")
     p_sum.add_argument("--domain", choices=("all", "simulated", "protein_engineering", "agentic_workflows"), default="all")

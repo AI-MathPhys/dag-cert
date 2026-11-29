@@ -2901,6 +2901,326 @@ def fig31_df_lower_bound_and_loo_calibration(out: Path) -> None:
     ps.save(fig, out / "supp_df_lower_bound_and_loo_calib.pdf")
 
 
+def fig32_samegame_policy_indep_cert(out: Path) -> None:
+    """Fig. 32 (v40): Search-policy-independent matched-trajectory joint certification on 450 SameGame endgames."""
+    p40_sum = BAY / "v40_samegame_policy_indep_cert/summary.json"
+    p40_pq = BAY / "v40_samegame_policy_indep_cert/v40_samegame_policy_indep_cert.parquet"
+    if not (p40_sum.is_file() and p40_pq.is_file()):
+        return
+    import pandas as pd
+    from matplotlib.lines import Line2D
+
+    s40 = json.loads(p40_sum.read_text(encoding="utf-8"))
+    df = pd.read_parquet(p40_pq)
+
+    fig = plt.figure(figsize=(ps.TEXT_WIDTH, 5.10))
+    top, bot = fig.subfigures(2, 1, height_ratios=[1.0, 1.04], hspace=0.17)
+    ax, bx = top.subplots(1, 2)
+    cx, dx = bot.subplots(1, 2)
+
+    grid = np.unique(np.concatenate([
+        np.arange(1, 31, 1),
+        np.arange(35, 105, 5),
+        np.arange(120, 320, 20),
+        np.arange(350, 1001, 50),
+    ]))
+
+    def _ecdf_curve(sub: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        n = max(1, len(sub))
+        ev = sub["n_evaluations"].to_numpy(dtype=float)
+        ce = sub["certified"].to_numpy(dtype=bool)
+        p_hat = np.array([float(np.mean(ce & (ev <= b))) for b in grid], dtype=float)
+        # Normal-approx / Wilson 95% band for visual clarity
+        z = 1.96
+        denom = 1.0 + z * z / n
+        center = (p_hat + z * z / (2.0 * n)) / denom
+        half = (z * np.sqrt((p_hat * (1.0 - p_hat) + z * z / (4.0 * n)) / n)) / denom
+        return 100.0 * p_hat, 100.0 * np.clip(center - half, 0.0, 1.0), 100.0 * np.clip(center + half, 0.0, 1.0)
+
+    # (a) PW-UCT structural decomposition on pooled_450: Marg-Tree -> Marg-DAG -> Joint-DAG
+    ps.panel(ax, "a", "PW-UCT structural control ($n{=}450$ boards)")
+    ps.ygrid(ax)
+    sub_pw = df[df["policy"] == "pw_uct"]
+    for mon, lbl, col, ls, lw in (
+        ("marginal_tree", "Marg.-Tree (no merge)", "#777777", ":", 1.25),
+        ("marginal_dag", "Marg.-DAG (merge only)", BLUE, "--", 1.35),
+        ("joint_dag", "Joint-DAG (matched traj.)", OURS, "-", 1.75),
+    ):
+        y, lo, hi = _ecdf_curve(sub_pw[sub_pw["monitor"] == mon])
+        ax.plot(grid, y, ls=ls, color=col, lw=lw, label=lbl, zorder=4 if mon == "joint_dag" else 3)
+        ax.fill_between(grid, lo, hi, color=col, alpha=0.12 if mon != "marginal_tree" else 0.08, lw=0)
+    # Direct double-headed annotation at b=180 showing cancellation gain vs merge gain
+    ax.annotate(
+        "", xy=(180, 75.8), xytext=(180, 39.2),
+        arrowprops=dict(arrowstyle="<->", color=OURS, lw=1.05), zorder=6,
+    )
+    ax.text(205, 57.5, "+35.3 pp\n(2.49$\\times$)", ha="left", va="center",
+            fontsize=ps.fs(4.8), fontweight="bold", color=OURS)
+    ax.set_xscale("log")
+    ax.set_xlim(2, 1050)
+    ax.set_xticks([2, 5, 10, 25, 100, 250, 1000])
+    ax.set_xticklabels(["2", "5", "10", "25", "100", "250", "1000"])
+    ax.set_ylim(0, 100)
+    ax.set_xlabel("Evaluation budget $b$ (log scale)")
+    ax.set_ylabel("Certified boards $F_{\\mathrm{cert}}(b)$ (%)")
+    ax.legend(loc="upper left", frameon=False, fontsize=ps.fs(4.5), handlelength=1.5)
+
+    # (b) Held-out disjoint conf_300: all 3 search policies matched-trajectory Marg-DAG vs Joint-DAG
+    ps.panel(bx, "b", "Held-out confirmation ($n{=}300$)")
+    ps.ygrid(bx)
+    pol_specs = (
+        ("pw_uct", "PW-UCT", OURS),
+        ("best_first_bnb", "Best-First B&B", BLUE),
+        ("growing_cd_joint", "Growing CD-Joint", ORANGE),
+    )
+    sub_conf = df[df["cohort"] == "conf_300"]
+    for pol, plbl, col in pol_specs:
+        yj, _, _ = _ecdf_curve(sub_conf[(sub_conf["policy"] == pol) & (sub_conf["monitor"] == "joint_dag")])
+        ym, _, _ = _ecdf_curve(sub_conf[(sub_conf["policy"] == pol) & (sub_conf["monitor"] == "marginal_dag")])
+        bx.plot(grid, yj, "-", color=col, lw=1.55, zorder=4)
+        bx.plot(grid, ym, "--", color=col, lw=1.15, alpha=0.88, zorder=3)
+    bx.text(14, 83.5, "Joint-DAG (solid): 76.3\u201377.3%", ha="left", va="bottom",
+            fontsize=ps.fs(4.6), fontweight="bold", color="#222222")
+    bx.text(14, 21.0, "Marg.-DAG (dashed): 35.0\u201342.3%", ha="left", va="top",
+            fontsize=ps.fs(4.6), color="#555555")
+    bx.set_xscale("log")
+    bx.set_xlim(2, 1050)
+    bx.set_xticks([2, 5, 10, 25, 100, 250, 1000])
+    bx.set_xticklabels(["2", "5", "10", "25", "100", "250", "1000"])
+    bx.set_ylim(0, 100)
+    bx.set_xlabel("Evaluation budget $b$ (log scale)")
+    bx.set_ylabel("Certified boards $F_{\\mathrm{cert}}(b)$ (%)")
+    h_b = [
+        Line2D([0], [0], color=col, lw=1.6, label=f"{plbl} ({s40['paired_joint_vs_marg_dag'][f'conf_300__ALL__{pol}']['evaluations']['speedup_m_over_j']:.2f}$\\times$)")
+        for pol, plbl, col in pol_specs
+    ]
+    bx.legend(handles=h_b, loc="center right", bbox_to_anchor=(1.0, 0.54),
+              frameon=False, fontsize=ps.fs(4.4), handlelength=1.25)
+
+    # (c) Stratum-by-stratum Tree / Marg-DAG / Joint-DAG across all 3 policies (pooled_450)
+    ps.panel(cx, "c", "Stratum decomposition ($n{=}150$/stratum)")
+    ps.ygrid(cx)
+    strata = (
+        ("S1_endgame_12_18", "$S_1$\n(12\u201318)"),
+        ("S2_endgame_19_26", "$S_2$\n(19\u201326)"),
+        ("S3_large_22_30_std", "$S_3$\n(22\u201330)"),
+    )
+    offsets = (-0.24, 0.0, 0.24)
+    for idx_s, (sk, _) in enumerate(strata):
+        for (pol, _, col), dx_off in zip(pol_specs, offsets):
+            xp = idx_s + dx_off
+            ct = float(s40["cells"][f"pooled_450__{sk}__{pol}__marginal_tree"]["cert_pct"])
+            cm = float(s40["cells"][f"pooled_450__{sk}__{pol}__marginal_dag"]["cert_pct"])
+            cj = float(s40["cells"][f"pooled_450__{sk}__{pol}__joint_dag"]["cert_pct"])
+            spd = float(s40["paired_joint_vs_marg_dag"][f"pooled_450__{sk}__{pol}"]["evaluations"]["speedup_m_over_j"])
+            # Vertical paired jump segment Marg-DAG -> Joint-DAG
+            cx.plot([xp, xp], [cm, cj], color=col, lw=1.8, zorder=3)
+            cx.scatter([xp], [ct], marker="d", s=16, facecolor="none", edgecolor="#777777", lw=0.85, zorder=4)
+            cx.scatter([xp], [cm], marker="o", s=24, facecolor="white", edgecolor=col, lw=1.15, zorder=5)
+            cx.scatter([xp], [cj], marker="o", s=28, facecolor=col, edgecolor="#111111", lw=0.55, zorder=6)
+            cx.text(xp, cj + 2.8, f"{spd:.1f}$\\times$", ha="center", va="bottom",
+                    fontsize=ps.fs(4.1), fontweight="bold", color=col)
+    cx.set_xticks(range(len(strata)))
+    cx.set_xticklabels([lbl for _, lbl in strata])
+    cx.set_xlim(-0.52, 2.52)
+    cx.set_ylim(0, 108)
+    cx.set_xlabel("SameGame endgame stratum (tiles)")
+    cx.set_ylabel("Certification rate (%)")
+    h_c = [
+        Line2D([0], [0], marker="o", color="none", markerfacecolor="#333", markeredgecolor="#111", ms=4.8, label="Joint-DAG"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor="white", markeredgecolor="#333", mew=1.1, ms=4.6, label="Marg.-DAG"),
+        Line2D([0], [0], marker="d", color="none", markerfacecolor="none", markeredgecolor="#777", mew=0.9, ms=4.3, label="Marg.-Tree"),
+    ]
+    cx.legend(handles=h_c, loc="lower left", frameon=False, fontsize=ps.fs(4.35), handlelength=0.9)
+
+    # (d) Overlap-quartile mechanism on pooled_450 (speedup ratio with 95% paired bootstrap CIs)
+    ps.panel(dx, "d", "Speedup vs. shared-sink quartile")
+    ps.ygrid(dx)
+    q_x = np.arange(4, dtype=float)
+    q_offsets = (-0.10, 0.0, 0.10)
+    for (pol, plbl, col), q_off in zip(pol_specs, q_offsets):
+        qrows = s40["overlap_mechanism"][pol]
+        ys = np.array([float(r["evaluations"]["speedup_m_over_j"]) for r in qrows])
+        lo = np.array([float(r["evaluations"]["speedup_ci95"][0]) for r in qrows])
+        hi = np.array([float(r["evaluations"]["speedup_ci95"][1]) for r in qrows])
+        xp = q_x + q_off
+        dx.errorbar(
+            xp, ys, yerr=[np.maximum(0.0, ys - lo), np.maximum(0.0, hi - ys)],
+            fmt="-o", color=col, lw=1.35, ms=4.2, elinewidth=0.9, capsize=2.2,
+            label=plbl, zorder=4,
+        )
+    dx.axhline(1.0, color="#444444", ls="--", lw=0.8, zorder=2)
+    dx.set_yscale("log")
+    dx.set_xticks(q_x)
+    dx.set_xticklabels(["Q1\n($\\leq 0.50$)", "Q2\n(0.50\u20130.75)", "Q3\n(0.75\u20131.0)", "Q4\n($=1.00$)"])
+    dx.set_ylim(0.85, 32.0)
+    dx.set_yticks([1, 2, 5, 10, 20])
+    dx.set_yticklabels(["1$\\times$", "2$\\times$", "5$\\times$", "10$\\times$", "20$\\times$"])
+    dx.set_xlabel("Revealed shared-sink fraction quartile")
+    dx.set_ylabel("Matched speedup $M_{\\mathrm{marg}}/M_{\\mathrm{joint}}$ (log)")
+    dx.legend(loc="upper left", frameon=False, fontsize=ps.fs(4.5), handlelength=1.2)
+
+    ps.save(fig, out / "supp_samegame_policy_indep_cert.pdf")
+
+
+def fig33_gb1_adaptive_lma_and_8method_curves(out: Path) -> None:
+    """Fig. 33 (v15 + v18 + v39): Complete 8-method matched ellipsoidal F_cert(b) curves across all 4 domains."""
+    p15_sy = BAY / "v15_synthetic_7method/v15_synthetic_main64_records.parquet"
+    p15_pr = BAY / "v15_protein_7method/v15_protein_7method_records.parquet"
+    p15_wf = BAY / "v15_worfbench_7method/v15_worfbench_7method_records.parquet"
+    p18_sy = BAY / "v18_adaptive_cd_joint/v18_synthetic_main64_records.parquet"
+    p18_tr = BAY / "v18_adaptive_cd_joint/v18_trpb_records.parquet"
+    p18_wf = BAY / "v18_adaptive_cd_joint/v18_worfbench_cached_records.parquet"
+    p39_gb = BAY / "v39_gb1_adaptive_lma_fresh/v39_gb1_adaptive_lma_fresh_records.parquet"
+    p24_pr = BAY / "v24_measured_proteins_localized/v24_measured_proteins_localized_runs.parquet"
+    if not all(p.is_file() for p in (p15_sy, p15_pr, p15_wf, p18_sy, p18_tr, p18_wf, p39_gb, p24_pr)):
+        return
+    import pandas as pd
+    from matplotlib.lines import Line2D
+
+    d15_sy = pd.read_parquet(p15_sy)
+    d15_sy = d15_sy[d15_sy["stopping_rule"] == "credible_ellipsoid_chi95"]
+    d15_pr = pd.read_parquet(p15_pr)
+    d15_pr = d15_pr[d15_pr["stopping_rule"] == "credible_ellipsoid_chi95"]
+    d15_gb = d15_pr[d15_pr["dataset"] == "gb1"]
+    d15_tr = d15_pr[d15_pr["dataset"] == "trpb"]
+    d15_wf = pd.read_parquet(p15_wf)
+    d15_wf = d15_wf[d15_wf["stopping_rule"] == "credible_ellipsoid_chi95"]
+
+    d18_sy = pd.read_parquet(p18_sy)
+    d18_sy = d18_sy[d18_sy["acquisition_method"] == "adaptive_lma_cd"]
+    d18_tr = pd.read_parquet(p18_tr)
+    d18_tr = d18_tr[d18_tr["acquisition_method"] == "adaptive_lma_cd"]
+    d18_wf = pd.read_parquet(p18_wf)
+    d18_wf = d18_wf[d18_wf["acquisition_method"] == "adaptive_lma_cd"]
+    d39_gb = pd.read_parquet(p39_gb)
+    d39_gb = d39_gb[d39_gb["stopping_rule"] == "credible_ellipsoid_chi95"]
+    d24_pr = pd.read_parquet(p24_pr)
+    d24_gb_c = d24_pr[
+        (d24_pr["dataset"] == "gb1")
+        & (d24_pr["stopping_rule"] == "full_ellipsoid")
+        & (d24_pr["policy"] == "adaptive_lma_cd")
+    ]
+
+    # Consistent 8-method taxonomy styles
+    styles = {
+        "gp_ucb":        ("GP-UCB",                 "#9E9E9E", ":",  1.15, 2),
+        "gp_ts":         ("GP-TS",                  "#BDBDBD", "-.", 1.05, 2),
+        "gp_ei":         ("Noisy GP-EI",            "#757575", "--", 1.05, 2),
+        "kg":            ("Correlated KG",          "#B2182B", "--", 1.30, 3),
+        "gp_os":         ("GP-OS",                  BLUE,      "-.", 1.30, 4),
+        "gp_root_info":  ("GP-Root-Info",           "#1B7837", "--", 1.35, 4),
+        "cd_joint":      ("CD-Joint",               ORANGE,    "-",  1.55, 5),
+        "adaptive_lma":  ("Adaptive LMA-CD (fresh)", OURS,     "-",  1.80, 6),
+        "adaptive_cach": ("Adap. LMA-CD (v24 cach.)", "#444444", ":", 1.35, 5),
+    }
+
+    def _plot_ecdf(ax_i, df_m: pd.DataFrame, grid: np.ndarray, key: str) -> None:
+        _, col, ls, lw, zo = styles[key]
+        ev = df_m["n_evaluations"].to_numpy(dtype=float)
+        ce = df_m["certified"].to_numpy(dtype=bool)
+        ys = np.array([100.0 * float(np.mean(ce & (ev <= b))) for b in grid], dtype=float)
+        ax_i.plot(grid, ys, ls=ls, color=col, lw=lw, zorder=zo)
+
+    fig = plt.figure(figsize=(ps.TEXT_WIDTH, 5.20))
+    top, bot = fig.subfigures(2, 1, height_ratios=[1.0, 1.16], hspace=0.12)
+    ax, bx = top.subplots(1, 2)
+    cx, dx = bot.subplots(1, 2)
+
+    # (a) Synthetic M=64 (n=1,000, cap 12,000)
+    ps.panel(ax, "a", "Synthetic $M{=}64$ ($n{=}1{,}000$, cap 12k)")
+    ps.ygrid(ax)
+    g_sy = np.geomspace(150, 12000, 160)
+    for m in ("gp_ucb", "gp_ts", "gp_ei", "kg", "gp_os", "gp_root_info", "cd_joint"):
+        _plot_ecdf(ax, d15_sy[d15_sy["acquisition_method"] == m], g_sy, m)
+    _plot_ecdf(ax, d18_sy, g_sy, "adaptive_lma")
+    ax.set_xscale("log")
+    ax.set_xlim(150, 12500)
+    ax.set_xticks([200, 500, 1000, 2500, 5000, 12000])
+    ax.set_xticklabels(["200", "500", "1k", "2.5k", "5k", "12k"])
+    ax.set_ylim(-2, 103)
+    ax.set_xlabel("Evaluation budget $b$ (log)")
+    ax.set_ylabel("Certified $F_{\\mathrm{cert}}(b)$ (%)")
+    ax.text(0.03, 0.94, "Adap. LMA: 2,018 RM (100%)\nCD-Joint: 2,336 | GRI: 2,183",
+            transform=ax.transAxes, ha="left", va="top", fontsize=ps.fs(4.25), color="#222222")
+
+    # (b) TmTrpB 21 templates (n=1,050, cap 25,000)
+    ps.panel(bx, "b", "TmTrpB 21 tmpl. ($n{=}1{,}050$, cap 25k)")
+    ps.ygrid(bx)
+    g_tr = np.geomspace(400, 25000, 160)
+    for m in ("gp_ucb", "gp_ts", "gp_ei", "kg", "gp_os", "gp_root_info", "cd_joint"):
+        _plot_ecdf(bx, d15_tr[d15_tr["acquisition_method"] == m], g_tr, m)
+    _plot_ecdf(bx, d18_tr, g_tr, "adaptive_lma")
+    bx.set_xscale("log")
+    bx.set_xlim(400, 26000)
+    bx.set_xticks([500, 1000, 2500, 5000, 10000, 25000])
+    bx.set_xticklabels(["500", "1k", "2.5k", "5k", "10k", "25k"])
+    bx.set_ylim(-2, 103)
+    bx.set_xlabel("Assay budget $b$ (log)")
+    bx.set_ylabel("Certified $F_{\\mathrm{cert}}(b)$ (%)")
+    bx.text(0.03, 0.94, "Adap. LMA: 3,318 RM (100%)\nCD: 3,631 | GRI: 4,004 | KG: 9,375",
+            transform=bx.transAxes, ha="left", va="top", fontsize=ps.fs(4.25), color="#222222")
+
+    # (c) GB1 50 templates (n=1,000, cap 25,000) — includes v39 fresh dual + v24 cached comparison!
+    ps.panel(cx, "c", "GB1 50 tmpl. ($n{=}1{,}000$, v39 fresh)")
+    ps.ygrid(cx)
+    g_gb = np.linspace(8000, 25000, 160)
+    for m in ("gp_ucb", "gp_ts", "gp_ei", "kg", "gp_os", "gp_root_info", "cd_joint"):
+        _plot_ecdf(cx, d15_gb[d15_gb["acquisition_method"] == m], g_gb, m)
+    _plot_ecdf(cx, d24_gb_c, g_gb, "adaptive_cach")
+    _plot_ecdf(cx, d39_gb, g_gb, "adaptive_lma")
+    cx.set_xlim(8000, 25300)
+    cx.set_xticks([8000, 12000, 16000, 20000, 25000])
+    cx.set_xticklabels(["8k", "12k", "16k", "20k", "25k"])
+    cx.set_ylim(-0.6, 22.8)
+    cx.set_xlabel("Assay budget $b$ (0% cert. for $b < 8$k)")
+    cx.set_ylabel("Certified $F_{\\mathrm{cert}}(b)$ (%)")
+    cx.text(0.03, 0.95,
+            "Full ellip.: CD 19.4% | GRI 16.9% | OS 15.7%\n"
+            "Adap. LMA: 13.2% fresh (23.9k) vs 24.1k cach.\n"
+            "Sum. Tails (100%): 931 fresh vs 1,239 cach.",
+            transform=cx.transAxes, ha="left", va="top", fontsize=ps.fs(4.1), color="#222222")
+
+    # (d) Cached WorFBench (n=1,000, cap 35,000)
+    ps.panel(dx, "d", "WorFBench ($n{=}1{,}000$, cap 35k)")
+    ps.ygrid(dx)
+    g_wf = np.geomspace(150, 35000, 160)
+    for m in ("gp_ucb", "gp_ts", "gp_ei", "kg", "gp_os", "gp_root_info", "cd_joint"):
+        _plot_ecdf(dx, d15_wf[d15_wf["acquisition_method"] == m], g_wf, m)
+    _plot_ecdf(dx, d18_wf, g_wf, "adaptive_lma")
+    dx.set_xscale("log")
+    dx.set_xlim(150, 37000)
+    dx.set_xticks([200, 500, 1000, 2500, 10000, 35000])
+    dx.set_xticklabels(["200", "500", "1k", "2.5k", "10k", "35k"])
+    dx.set_ylim(-2, 103)
+    dx.set_xlabel("Evaluation budget $b$ (log)")
+    dx.set_ylabel("Certified $F_{\\mathrm{cert}}(b)$ (%)")
+    dx.text(0.98, 0.34, "OS/GRI: 1,012/1,014\nAdap. LMA: 1,181\nCD: 1,754 | KG: 3,564",
+            transform=dx.transAxes, ha="right", va="bottom", fontsize=ps.fs(4.25), color="#222222")
+
+    # Shared compact 3-row legend across all 8 methods + v24 cached reference
+    leg_order = (
+        "gp_ucb", "gp_ts", "gp_ei",
+        "kg", "gp_os", "gp_root_info",
+        "cd_joint", "adaptive_lma", "adaptive_cach",
+    )
+    h_leg = [
+        Line2D([0], [0], color=styles[k][1], ls=styles[k][2], lw=styles[k][3], label=styles[k][0])
+        for k in leg_order
+    ]
+    bot.legend(
+        h_leg,
+        [h.get_label() for h in h_leg],
+        loc="outside lower center",
+        ncol=3,
+        handlelength=1.8,
+        columnspacing=1.1,
+        fontsize=ps.fs(4.6),
+    )
+
+    ps.save(fig, out / "supp_gb1_adaptive_lma_and_8method_curves.pdf")
+
+
 FIGURES = (
     fig1_concept_overview,
     fig2_main_results,
@@ -2932,6 +3252,8 @@ FIGURES = (
     fig29_unified_pareto_reliability,
     fig30_intrinsic_contrast_prod_sep_intersection,
     fig31_df_lower_bound_and_loo_calibration,
+    fig32_samegame_policy_indep_cert,
+    fig33_gb1_adaptive_lma_and_8method_curves,
 )
 
 

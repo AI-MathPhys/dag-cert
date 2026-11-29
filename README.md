@@ -11,7 +11,7 @@ Installable Python library (`dagcert`), full experimental suite (`experiment/`),
 
 - **Manuscript:** [`manuscript/Joint_cert_manuscript.pdf`](https://github.com/AI-MathPhys/dag-cert/blob/main/manuscript/Joint_cert_manuscript.pdf) (LaTeX source: [`manuscript/joint_cert_manuscript.tex`](https://github.com/AI-MathPhys/dag-cert/blob/main/manuscript/joint_cert_manuscript.tex))
 - **Artifact-to-paper map:** [`REPRODUCIBILITY.md`](https://github.com/AI-MathPhys/dag-cert/blob/main/REPRODUCIBILITY.md) maps every table and figure (including the expanded 1,000-campaign seven-method cross-domain benchmarks) to its archived logs and reproduction command — **100% coverage with zero missing experiments**.
-- **Formal mathematics:** [`lean/`](https://github.com/AI-MathPhys/dag-cert/tree/main/lean/) contains a Lean 4 formalization of the paper's 62 core numbered results in Appendices A–L (62 proved as written, 0 false as written with a counterexample, 0 partial, 0 open; see [`lean/README.md`](https://github.com/AI-MathPhys/dag-cert/blob/main/lean/README.md)). Supplementary extensions (`MA-CD-Joint`, Terminal-Only Production Mixture Separation, Growing Implicit Search DAGs, Intrinsic Contrast-Space Completeness, Symbolic Exchange & Structural Intersections, Decision-Local Bayesian/LOO-Calibrated & Distribution-Free Certification + Exact Nonparametric Lower Bounds, Nuisance-Aware Inference & Adversarial MIN–MAX Search) are backed by paper proofs plus automated numerical-oracle/unit tests (`tests/test_v17_margin_aware_cd_joint.py`, `tests/test_v16_growing_dag.py`, `tests/test_v23_to_v29_final_cycle.py`, `tests/test_v30_v31_completeness_and_symbolic.py`, `tests/test_v32_to_v36_final_strengthening.py`, `tests/test_v37_v38_surgical_strengthening.py`).
+- **Formal mathematics:** [`lean/`](https://github.com/AI-MathPhys/dag-cert/tree/main/lean/) contains a Lean 4 formalization of the paper's 62 core numbered results in Appendices A–L (62 proved as written, 0 false as written with a counterexample, 0 partial, 0 open; see [`lean/README.md`](https://github.com/AI-MathPhys/dag-cert/blob/main/lean/README.md)). Supplementary extensions (`MA-CD-Joint`, Terminal-Only Production Mixture Separation, Growing Implicit Search DAGs, Intrinsic Contrast-Space Completeness, Symbolic Exchange & Structural Intersections, Decision-Local Bayesian/LOO-Calibrated & Distribution-Free Certification + Exact Nonparametric Lower Bounds, Search-Policy-Independent Implicit SameGame Certification & Expanded GB1 Fresh-Dual Adaptive LMA-CD, Nuisance-Aware Inference & Adversarial MIN–MAX Search) are backed by paper proofs plus automated numerical-oracle/unit tests (`tests/test_v17_margin_aware_cd_joint.py`, `tests/test_v16_growing_dag.py`, `tests/test_v23_to_v29_final_cycle.py`, `tests/test_v30_v31_completeness_and_symbolic.py`, `tests/test_v32_to_v36_final_strengthening.py`, `tests/test_v37_v38_surgical_strengthening.py`, `tests/test_v39_v40_gb1_and_samegame_ablation.py`).
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/AI-MathPhys/dag-cert/main/figures/fig1_concept_overview.png" width="94%" alt="Shared outcomes change what can invalidate a root decision"/>
@@ -167,14 +167,16 @@ Every main-paper and appendix result is backed by executable code in `experiment
 | App. N, `supp_growing_dag_benchmarks.pdf`, `supp_growing_real_and_stress.pdf`, `supp_joint_cost_and_robustness.pdf`, `supp_real_implicit_search.pdf`, `supp_lipschitz_and_discovery_oracle.pdf`, `supp_completeness_and_symbolic_exchange.pdf`, `supp_intrinsic_contrast_and_prod_sep.pdf` | Growing Implicit Search DAGs (`v16`–`v36`, $>95{,}000$ runs): $O(D)$ vs. $\Omega(2^D)$ separation (**$57.6\times$**), 10-site proteins to **$|Z^*|=2.41\times 10^9$** (**$4.80\times$** vs. Best-Leaf), zero-peek **`Joint-Cost CD-Joint`** (**$3.32$–$4.19\times$**), **150 SameGame endgames** (`0/750` FC), full **GB1/TmTrpB** lazy audit (`0/660` FC), Local Lipschitz (`v25`), Exact LP Discovery Oracle (`v26`, **$1.287\times C_{\mathrm{LP}}^*$**), Observable Info-Floor Guard (`v30`, `0` FC), Dual-Certified Fractional Capacity Exchange (`v31`, **$5.41\times$** / **$10.07\times$** joint LP), **Unified Intrinsic Contrast-Space Complexity (`v34`, $10{,}880$ runs, `0` FC: strictly $d$-invariant across $d=8\to 512$ vs. `0%` full-$d$ cert; direct contrast guard isolation **$2.19\times$/$1.97\times$** under identical $\beta_t^{\mathrm{loc}}$)**, and **Structural Intersection Growing-DAG Certificates (`v36`, $5{,}900$ rows, `0/2,500` conservative FC, `100.0%` verified soundness: `Scalar ST` cuts evals **$2.02$–$4.26\times$**, fast $M{=}2$ Gauss–Legendre shaves another `5%–7.5%` in `<0.03s`, while $M\ge 4$ reaches **$99.5\times$** isolated cell tightness)** | `simulated` (`v16_scale`, `v16_fs`, `v19_jcost`, `v22_rob`, `v25_lip`, `v26_lp`, `v30_guard`, `v31_symex`, `v34_intrinsic`, `v36_structint`), `protein_engineering` (`v16_prot`, `v16_real_prot`, `v20_real`), `agentic_workflows` (`v16_mve`) |
 | App. D–E, L, O; `supp_localized_stopping_and_proteins.pdf`, `supp_nuisance_and_mixture_separation.pdf`, `supp_minmax_certification.pdf`, `supp_df_localized_validation.pdf`, `supp_unified_pareto_reliability.pdf`, `supp_df_lower_bound_and_loo_calib.pdf` | Decision-Local Bayesian, LOO-Calibrated & Distribution-Free Certification, Exact Nonparametric Lower Bounds, Unified Pareto Comparison, Nuisance-Aware Inference & Adversarial MIN–MAX (`v23`, `v24`, `v27`, `v28`, `v32`, `v33`, `v37`, `v38`; $>150{,}000$ rows): **`Summed Tails`** (`6`–$160\times$, `v23`/`v24`); **`Schur-Hybrid CD`** (`v27`, `0/14,400` FC); **`Exact Opposing-Mixture`** MIN–MAX (**$169\times$**, `v28`, `0/18,795` FC); **`DF-LCV-SE`** (`v32`, $9{,}500$ runs, `0/6,800` real FC, **$1.37$–$3.36\times$** vs. `DF-OS`); **Exact Nonparametric $[0,1]$ Honda–Takemura Lower Bounds (`v37`, all 71 unique templates, duality gap $\le 0.048\%$**: $T_{\mathrm{ver,NP}}^* = 159$–$1{,}801$, $89\%$–$97\%$ outsider-only, proving `DF-LCV-SE` sits within **$4.9\times$–$8.1\times$** vs. `DF-OS` $11.2\times$–$19.1\times$); **Unified Accuracy–Cost–Reliability (`v33`, $42{,}218$ rows)**; and **Online LOO-Calibrated `Summed Tails` (`v38`, $13{,}904$ rows**: `LOO-Spike` brings all 4 TmTrpB acquisitions $\le 4.8\%$ error with $3\times$ fewer FCs and $<1.2\%$ WorFBench overhead, while exposing unvisited spikes & GB1 $\varepsilon{=}0.010$ peak-shrinkage bias) | `simulated` (`v23_loc`, `v27_nuis`, `v28_minmax`), `protein_engineering` (`v24_protloc`, `v32_dflcv`, `v33_pareto`, `v37_dflb`, `v38_loocal`) |
 
+| App. C.8, G.11, J.3; `supp_gb1_adaptive_lma_and_8method_curves.pdf`, `supp_samegame_policy_indep_cert.pdf` | **50-Template GB1 Fresh-Dual `Adaptive LMA-CD` (`v39`, $1{,}000$ campaigns / $3{,}000$ rows, `0/1,000` ellipsoid FC):** reconciles `v24` cached duals and completes the 8-method ellipsoidal $F_{\mathrm{cert}}(b)$ curves across all 4 domains (`Summed Tails`: **$930.7$** assays / `4.00%` error, **$1.33\times$** vs. `v24` cached and **$2.42\times$** vs. `CD-Joint`; Full Ellipsoid: `23,902` vs. `24,073` cached, `CD-Joint` leads at `23,314` / `19.4%`); and **Search-Policy-Independent Matched-Trajectory SameGame Ablation (`v40`, $450$ boards = $150$ `v20` + $300$ strictly disjoint confirmation, $4{,}050$ runs, `0/827,468` dominance violations, `1,033/1,033` BFS checks, `0/4,050` FC, `0/4,050` unsound bounds):** switching only the monitor (`Marg.-DAG -> Joint-DAG`) on identical trajectories lifts held-out certification by **+37.3 pp / $2.59\times$** (`PW-UCT`), **+34.0 pp / $2.47\times$** (`B&B`), and **+42.3 pp / $2.72\times$** (`Growing CD-Joint`), reaching **$6.34\times$–$10.66\times$** in overlap quartile $Q_4$ while canonical merging alone contributes only `+1.3`–`+2.3 pp` | `protein_engineering` (`v39_gb1lma`), `simulated` (`v40_sgcert`) |
+
 ---
 
 ## Reproducing the Paper (`experiment/`)
 
 All experiments rely directly on the installed `dagcert` package and are organized into three domain folders mirroring Section 3 of the paper, plus cross-domain `exp_v17_margin_aware.py`, unified plotting (`experiment/plots/`), and CLI (`experiment/run_all.py`):
 
-- [`experiment/simulated/`](https://github.com/AI-MathPhys/dag-cert/tree/main/experiment/simulated/) — Section 3.1 + Appendices G, J, L, M, N, O (40 suites + `passive_uct/` v1 archive)
-- [`experiment/protein_engineering/`](https://github.com/AI-MathPhys/dag-cert/tree/main/experiment/protein_engineering/) — Section 3.2 + Appendices H, N, O (13 GB1 & TmTrpB suites)
+- [`experiment/simulated/`](https://github.com/AI-MathPhys/dag-cert/tree/main/experiment/simulated/) — Section 3.1 + Appendices G, J, L, M, N, O (41 suites + `passive_uct/` v1 archive)
+- [`experiment/protein_engineering/`](https://github.com/AI-MathPhys/dag-cert/tree/main/experiment/protein_engineering/) — Section 3.2 + Appendices H, N, O (14 GB1 & TmTrpB suites)
 - [`experiment/agentic_workflows/`](https://github.com/AI-MathPhys/dag-cert/tree/main/experiment/agentic_workflows/) — Section 3.3 + Appendices I, N (6 WorFBench, live Qwen3-0.6B & 8-stage growing suites)
 - [`experiment/plots/`](https://github.com/AI-MathPhys/dag-cert/tree/main/experiment/plots/) — All manuscript data figures (`figures/fig*.pdf`, `figures/supp_*.pdf`) in one shared style, plus detailed suite figures
 
@@ -184,20 +186,20 @@ All experiments rely directly on the installed `dagcert` package and are organiz
 # 1. Check bundled datasets, optional Hugging Face cache, and C++17 compiler
 python scripts/fetch_data.py --check
 
-# 2. Cryptographically verify SHA-256 manifests for ALL archived suites (v1--v38, zero gaps)
+# 2. Cryptographically verify SHA-256 manifests for ALL archived suites (v1--v40, zero gaps)
 python experiment/run_all.py verify
 
 # 3. Run all unit, parity, library-API, and independent-oracle tests
 python experiment/run_all.py test
 
-# 4. Regenerate all 30 manuscript data figures (`figures/fig*.pdf`, `figures/supp_*.pdf`)
+# 4. Regenerate all 32 manuscript data figures (`figures/fig*.pdf`, `figures/supp_*.pdf`)
 python experiment/run_all.py figures
 ```
 
 ### Running Individual Domains or Suites
 
 ```bash
-# List all 74 suites grouped by domain
+# List all 76 suites grouped by domain
 python experiment/run_all.py list
 
 # Fast non-destructive smoke tests (writes only to OS tempdir, never modifies results/)
