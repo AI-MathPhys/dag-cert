@@ -1,0 +1,30 @@
+{
+  "experiment": "v26_exact_discovery_oracle",
+  "smoke": false,
+  "elapsed_s": 12.92,
+  "python": "3.12.14",
+  "platform": "Linux-7.1.6-1rodete1-amd64-x86_64-with-glibc2.43",
+  "files": {
+    "summary.json": {
+      "sha256": "c6fe596c32ebcfc660f415ba46dab279c75f9fcb548362bbd04386e3f4bf6255",
+      "bytes": 50499
+    },
+    "v26_exact_discovery_oracle_runs.csv": {
+      "sha256": "61dd787a48ea6906b4e2182b1117b670b079e0c7837785aa9e7ac5c319c79fdc",
+      "bytes": 4078779
+    },
+    "v26_exact_discovery_oracle_runs.parquet": {
+      "sha256": "d7699a2d62f86ce98a89b74ae9861ed6d37a083bab9b4f55218f24d9647f3bd7",
+      "bytes": 81274
+    }
+  },
+  "script": "experiment/simulated/exp_v26_exact_discovery_oracle.py",
+  "policies": [
+    "exact_lp_oracle",
+    "joint_cost_cd",
+    "fixed_eta_cd",
+    "discovery_first",
+    "measurement_first"
+  ],
+  "delta": 0.1
+}

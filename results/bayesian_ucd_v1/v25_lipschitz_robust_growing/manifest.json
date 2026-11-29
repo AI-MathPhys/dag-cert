@@ -1,0 +1,28 @@
+{
+  "experiment": "v25_lipschitz_robust_growing",
+  "smoke": false,
+  "elapsed_s": 903.35,
+  "python": "3.12.14",
+  "platform": "Linux-7.1.6-1rodete1-amd64-x86_64-with-glibc2.43",
+  "files": {
+    "summary.json": {
+      "sha256": "557d320dd434bc45cd677e820a881f8bc554c3846c58c8e55a4f6bf8f63b16bb",
+      "bytes": 40413
+    },
+    "v25_lipschitz_robust_growing_runs.csv": {
+      "sha256": "f6c4768e85bf55d61ed7163a83e3d5b1d9f494c5b48923504972f9e7c2f70aeb",
+      "bytes": 630043
+    },
+    "v25_lipschitz_robust_growing_runs.parquet": {
+      "sha256": "7259bf5662015da15f6db9efdf0600c0850af2630db4fa9b16a2f144bdad7bf0",
+      "bytes": 126584
+    }
+  },
+  "script": "experiment/simulated/exp_v25_lipschitz_robust_growing.py",
+  "policies": [
+    "uncalibrated_linear",
+    "global_xi",
+    "local_lipschitz_cd",
+    "exhaustive_model_free"
+  ]
+}

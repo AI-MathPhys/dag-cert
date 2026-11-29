@@ -1,0 +1,33 @@
+{
+  "experiment": "v24_measured_proteins_localized",
+  "smoke": false,
+  "elapsed_s": 4870.84,
+  "python": "3.12.14",
+  "platform": "Linux-7.1.6-1rodete1-amd64-x86_64-with-glibc2.43",
+  "files": {
+    "summary.json": {
+      "sha256": "7fd42d1c04077553a24885cba50eeacf4485be65198c856bddeec075b35bd1c8",
+      "bytes": 45612
+    },
+    "v24_measured_proteins_localized_runs.csv": {
+      "sha256": "01061bfaa626ddfd7660a20c594dd02c937d70dbde56a58bc87374d453b75888",
+      "bytes": 3896229
+    },
+    "v24_measured_proteins_localized_runs.parquet": {
+      "sha256": "e0740f32fea073dd6277b1337c17d22f145124815649e849afe5edc43d21b1c0",
+      "bytes": 1063918
+    }
+  },
+  "script": "experiment/protein_engineering/exp_v24_measured_proteins_localized_and_gb1.py",
+  "policies": [
+    "kg",
+    "gp_os",
+    "gp_root_info",
+    "cd_joint",
+    "adaptive_lma_cd",
+    "adaptive_lma_cd_tail_coupled"
+  ],
+  "cap": 25000,
+  "eps": 0.015,
+  "delta": 0.05
+}

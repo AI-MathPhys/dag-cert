@@ -1,0 +1,30 @@
+{
+  "experiment": "v27_nuisance_local_frequentist",
+  "smoke": false,
+  "elapsed_s": 407.91,
+  "python": "3.12.14",
+  "platform": "Linux-7.1.6-1rodete1-amd64-x86_64-with-glibc2.43",
+  "files": {
+    "summary.json": {
+      "sha256": "93e4632cf618c92a4ce868e9fee0311f8cb220e6331fcb62fbe732f4b61cdab9",
+      "bytes": 59923
+    },
+    "v27_nuisance_local_frequentist_runs.csv": {
+      "sha256": "feb0b34fc9b6448dff8edcb99d2dbe16e83ef84c63890d8fa6c72da2f7ae9b94",
+      "bytes": 1228211
+    },
+    "v27_nuisance_local_frequentist_runs.parquet": {
+      "sha256": "2c358c7ea741063ee4693d95e838ed60cb438666cdc7b6b516108c3367d3be76",
+      "bytes": 136608
+    }
+  },
+  "script": "experiment/simulated/exp_v27_nuisance_local_frequentist.py",
+  "policies": [
+    "full_ay_cd",
+    "naive_proj_cd",
+    "nuisance_balancing_cd",
+    "schur_hybrid_cd"
+  ],
+  "delta": 0.05,
+  "eps": 0.03
+}

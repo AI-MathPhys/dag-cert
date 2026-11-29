@@ -1826,6 +1826,441 @@ def fig22_real_implicit_search(out: Path) -> None:
     ps.save(fig, out / "supp_real_implicit_search.pdf")
 
 
+def fig23_localized_stopping_and_proteins(out: Path) -> None:
+    """App. O.1: 5x3 localized stopping factorial (v23) & 2,050-campaign measured proteins (v24)."""
+    p23 = BAY / "v23_localized_factorial/summary.json"
+    p24 = BAY / "v24_measured_proteins_localized/summary.json"
+    if not (p23.is_file() and p24.is_file()):
+        return
+    s23 = json.loads(p23.read_text(encoding="utf-8"))
+    s24 = json.loads(p24.read_text(encoding="utf-8"))
+
+    fig = plt.figure(figsize=(ps.TEXT_WIDTH, 5.15))
+    top, bot = fig.subfigures(2, 1, height_ratios=[1.02, 1.0], hspace=0.08)
+    ax, bx = top.subplots(1, 2)
+    cx, dx = bot.subplots(1, 2)
+
+    # (a) v23 matched-GP benchmarks: Full Ellipsoid vs Summed Tails vs Direct Post. Risk (Adaptive LMA-CD)
+    ps.panel(ax, "a", "Matched GP (v23): stopping rules")
+    ps.ygrid(ax)
+    benches = (
+        ("synthetic_m64", "Synth\n$M{=}64$"),
+        ("worfbench", "WorFBench\n$M{=}81$"),
+        ("gb1_matched_gp", "GB1 GP\n$M{=}539$"),
+        ("trpb_matched_gp", "TrpB GP\n$M{=}670$"),
+    )
+    rules_a = (
+        ("full_ellipsoid", "Full $\\chi^2$ Ellipsoid", BAD),
+        ("direct_posterior_risk", "Direct Post. Risk (MC)", ORANGE),
+        ("summed_tails", "Summed Tails (Prog. E)", OURS),
+    )
+    gx_a, w_a = _grouped(ax, len(benches), len(rules_a), width=0.78)
+    for (rk, rname, col), xs in zip(rules_a, gx_a):
+        vals, lo, hi = [], [], []
+        for bk, _ in benches:
+            c = s23["benchmarks"][bk]["cells"][f"adaptive_lma_cd__{rk}"]
+            vals.append(float(c["mean_evals"]))
+            lo.append(float(c["mean_evals_ci95"][0]))
+            hi.append(float(c["mean_evals_ci95"][1]))
+        lbls = [f"{v/1000:.1f}k" if v >= 1000 else f"{v:.0f}" for v in vals]
+        ps.bars(ax, xs, vals, col, width=w_a * 0.9, lo=lo, hi=hi, labels=lbls, label_size=4.6, legend=rname)
+    ax.set_yscale("log")
+    ax.set_xticks(range(len(benches)))
+    ax.set_xticklabels([lbl for _, lbl in benches])
+    ax.set_ylabel("Mean evals (log scale)")
+    ax.set_ylim(10, 12000)
+
+    # (b) v23 Part B: Gap to exact variational characteristic time T_*^eps (d=4)
+    ps.panel(bx, "b", "Gap to $T_*^\\varepsilon$ ($d{=}4$, Prog. III)")
+    ps.ygrid(bx)
+    pols_b = (
+        ("cd_joint", "CD-Joint"),
+        ("adaptive_lma_cd", "Adapt.\nLMA-CD"),
+        ("gp_os", "GP-OS"),
+        ("gp_root_info", "GP-Root"),
+        ("kg", "Corr. KG"),
+    )
+    srules_b = (
+        ("full_ellipsoid", "Full Ellipsoid", BAD),
+        ("action_local_iut", "Action-Local IUT", BLUE),
+        ("summed_tails", "Summed Tails", OURS),
+    )
+    gx_b, w_b = _grouped(bx, len(pols_b), len(srules_b), width=0.78)
+    for (rk, rname, col), xs in zip(srules_b, gx_b):
+        vals, lo, hi = [], [], []
+        for pk, _ in pols_b:
+            c = s23["benchmarks"]["gap_to_tstar_d4"]["cells"][f"{pk}__{rk}"]
+            vals.append(float(c.get("mean_ratio_to_t_star", 0.0)))
+            ci = c.get("ratio_to_t_star_ci95", [0.0, 0.0])
+            lo.append(float(ci[0]))
+            hi.append(float(ci[1]))
+        ps.bars(bx, xs, vals, col, width=w_b * 0.9, lo=lo, hi=hi, legend=rname if rk == "action_local_iut" else None)
+    bx.axhline(1.0, color="#444444", ls="--", lw=0.7)
+    bx.set_yscale("log")
+    bx.set_ylim(0.5, 130.0)
+    bx.set_xticks(range(len(pols_b)))
+    bx.set_xticklabels([lbl for _, lbl in pols_b], fontsize=ps.fs(5.3))
+    bx.set_ylabel("$\\mathbb{E}[\\tau] / T_*^\\varepsilon$ (log)")
+    h_a, l_a = ax.get_legend_handles_labels()
+    h_b, l_b = bx.get_legend_handles_labels()
+    top.legend(h_a + h_b, l_a + l_b, loc="outside lower center", ncol=4, handlelength=0.9, columnspacing=0.8, fontsize=ps.fs(5.6))
+
+    # (c) & (d) v24 Measured GB1 (1,000 campaigns) & TmTrpB (1,050 campaigns)
+    prot_pols = (
+        ("kg", "Corr. KG", ORANGE),
+        ("gp_os", "GP-OS", PINK),
+        ("gp_root_info", "GP-Root", BLUE),
+        ("cd_joint", "CD-Joint", "#4E79A7"),
+        ("adaptive_lma_cd", "Adapt. LMA-CD", OURS),
+        ("adaptive_lma_cd_tail_coupled", "Tail-Coupled LMA", "#2CA02C"),
+    )
+    for sub_ax, dk, title_s, plab in (
+        (cx, "gb1_all50", "Measured GB1 ($n{=}1{,}000$, 50 tmpl.)", "c"),
+        (dx, "trpb_all21", "Measured TmTrpB ($n{=}1{,}050$)", "d"),
+    ):
+        ps.panel(sub_ax, plab, title_s)
+        ps.ygrid(sub_ax)
+        d_cells = s24["datasets"][dk]["cells"]
+        grp_rules = (("full_ellipsoid", "Full $\\chi^2$\nEllipsoid"), ("summed_tails", "Summed\nTails"), ("direct_posterior_risk", "Direct Post.\nRisk (MC)"))
+        gx_p, w_p = _grouped(sub_ax, len(grp_rules), len(prot_pols), width=0.84)
+        for (pk, pname, col), xs in zip(prot_pols, gx_p):
+            vals, lo, hi, xs_use = [], [], [], []
+            for gi, (rk, _) in enumerate(grp_rules):
+                key = f"{pk}__{rk}"
+                if key not in d_cells:
+                    continue
+                c = d_cells[key]
+                xs_use.append(xs[gi])
+                vals.append(float(c["mean_evals"]))
+                lo.append(float(c["mean_evals_ci95"][0]))
+                hi.append(float(c["mean_evals_ci95"][1]))
+            ps.bars(
+                sub_ax, np.asarray(xs_use), vals, col, width=w_p * 0.9, lo=lo, hi=hi,
+                legend=pname if plab == "c" else None,
+            )
+        sub_ax.set_yscale("log")
+        sub_ax.set_xticks(range(len(grp_rules)))
+        sub_ax.set_xticklabels([lbl for _, lbl in grp_rules])
+        sub_ax.set_ylabel("Mean assays (log scale)")
+        sub_ax.set_ylim(50, 35000)
+
+    h_c, l_c = cx.get_legend_handles_labels()
+    bot.legend(h_c, l_c, loc="outside lower center", ncol=3, handlelength=0.9, columnspacing=0.8, fontsize=ps.fs(5.5))
+    ps.save(fig, out / "supp_localized_stopping_and_proteins.pdf")
+
+
+def fig24_lipschitz_and_discovery_oracle(out: Path) -> None:
+    """App. N: Local Lipschitz phase transition (v25) & exact finite-catalog LP oracle gap (v26)."""
+    p25 = BAY / "v25_lipschitz_robust_growing/summary.json"
+    p26 = BAY / "v26_exact_discovery_oracle/summary.json"
+    if not (p25.is_file() and p26.is_file()):
+        return
+    s25 = json.loads(p25.read_text(encoding="utf-8"))
+    s26 = json.loads(p26.read_text(encoding="utf-8"))
+
+    fig = plt.figure(figsize=(ps.TEXT_WIDTH, 5.05))
+    top, bot = fig.subfigures(2, 1, height_ratios=[1.0, 1.0], hspace=0.09)
+    ax, bx = top.subplots(1, 2)
+    cx, dx = bot.subplots(1, 2)
+
+    # (a) v25 Part A: Total queries across Lipschitz constant L -> spike (L=inf)
+    ps.panel(ax, "a", "Lipschitz sweep ($|Z^*|{=}128$, v25)")
+    ps.ygrid(ax)
+    regimes = ("L_0.00", "L_0.03", "L_0.08", "L_0.20", "L_0.50", "L_1.20", "spike_unreg")
+    r_lbls = ("0", ".03", ".08", ".20", ".50", "1.2", "Spike\n($\\infty$)")
+    pols_25 = (
+        ("local_lipschitz_cd", "Local Lipschitz CD (0 FC)", OURS, "-o"),
+        ("global_xi", "Global $\\bar\\xi$ (0 FC)", BLUE, "--s"),
+        ("exhaustive_model_free", "Exhaustive Model-Free (0 FC)", ORANGE, ":^"),
+        ("uncalibrated_linear", "Uncal. Linear (23% FC@Spike)", BAD, "-.x"),
+    )
+    xs_r = np.arange(len(regimes))
+    for pk, pname, col, fmt in pols_25:
+        ys = [float(s25["part_a_sweep"][f"{rg}__{pk}"]["mean_total_queries"]) for rg in regimes]
+        lo = [float(s25["part_a_sweep"][f"{rg}__{pk}"]["mean_total_queries_ci95"][0]) for rg in regimes]
+        hi = [float(s25["part_a_sweep"][f"{rg}__{pk}"]["mean_total_queries_ci95"][1]) for rg in regimes]
+        ax.plot(xs_r, ys, fmt, color=col, lw=1.2, ms=3.4, label=pname)
+        ax.fill_between(xs_r, lo, hi, color=col, alpha=0.14, lw=0)
+    ax.set_xticks(xs_r)
+    ax.set_xticklabels(r_lbls, fontsize=ps.fs(5.5))
+    ax.set_xlabel("Residual Lipschitz constant $L$")
+    ax.set_ylabel("Mean total queries")
+    ax.set_ylim(200, 1180)
+
+    # (b) v25 Part B: Materialized terminal fraction vs |Z*| (smooth L=0.05 vs Spike)
+    ps.panel(bx, "b", "Covering-number vs. $\\Omega(N)$ scaling")
+    ps.ygrid(bx)
+    ns = (32, 64, 128, 256)
+    xs_n = np.arange(len(ns))
+    for rg, pk, lbl, col, fmt in (
+        ("L_0.05", "local_lipschitz_cd", "Local Lip. ($L{=}0.05$)", OURS, "-o"),
+        ("L_0.05", "global_xi", "Global $\\bar\\xi$ ($L{=}0.05$)", BLUE, "--s"),
+        ("spike_unreg", "local_lipschitz_cd", "Local Lip. (Spike $L{=}\\infty$)", PINK, "-.d"),
+        ("L_0.05", "exhaustive_model_free", "Exhaustive Model-Free", ORANGE, ":^"),
+    ):
+        ys = [100.0 * float(s25["part_b_scaling"][f"{rg}__{n}__{pk}"]["mean_frac_leaves"]) for n in ns]
+        bx.plot(xs_n, ys, fmt, color=col, lw=1.2, ms=3.5, label=lbl)
+    bx.set_xticks(xs_n)
+    bx.set_xticklabels([str(n) for n in ns])
+    bx.set_xlabel("Total implicit leaves $|Z^*|$")
+    bx.set_ylabel("Materialized leaves (%)")
+    bx.set_ylim(45, 106)
+    bx.legend(loc="lower left", fontsize=ps.fs(5.2), frameon=True, framealpha=0.9)
+    h_a, l_a = ax.get_legend_handles_labels()
+    top.legend(h_a, l_a, loc="outside lower center", ncol=2, handlelength=1.4, columnspacing=1.0, fontsize=ps.fs(5.5))
+
+    # (c) v26 Overall optimality ratio E[C] / C_LP* across 18 exact-LP regimes (36,000 episodes)
+    ps.panel(cx, "c", "Exact LP oracle gap (18 regimes, v26)")
+    ps.ygrid(cx)
+    p26_list = (
+        ("exact_lp_oracle", "Exact LP\nOracle", "#555555"),
+        ("joint_cost_cd", "Joint-Cost\nCD", OURS),
+        ("fixed_eta_cd", "Fixed-$\\eta$\nCD", BLUE),
+        ("measurement_first", "Meas.-\nFirst", ORANGE),
+        ("discovery_first", "Disc.-\nFirst", BAD),
+    )
+    vals_c = [float(s26["overall_by_policy"][pk]["mean_optimality_ratio"]) for pk, _, _ in p26_list]
+    lo_c = [float(s26["overall_by_policy"][pk]["mean_optimality_ratio_ci95"][0]) for pk, _, _ in p26_list]
+    hi_c = [float(s26["overall_by_policy"][pk]["mean_optimality_ratio_ci95"][1]) for pk, _, _ in p26_list]
+    for xi, (pk, plbl, col) in enumerate(p26_list):
+        ps.bars(cx, np.array([xi]), [vals_c[xi]], col, width=0.62, lo=[lo_c[xi]], hi=[hi_c[xi]], labels=[f"{vals_c[xi]:.2f}x"], label_size=5.3)
+    cx.axhline(1.0, color="#444444", ls="--", lw=0.7)
+    cx.axhline(1.25, color=OURS, ls=":", lw=0.9)
+    cx.annotate(
+        "$1/(1{-}2\\delta){=}1.25\\times$",
+        xy=(0.45, 1.25),
+        xytext=(-0.44, 1.66),
+        color=OURS,
+        fontsize=ps.fs(4.9),
+        ha="left",
+        va="bottom",
+        arrowprops=dict(arrowstyle="->", color=OURS, lw=0.65, shrinkA=1, shrinkB=2),
+    )
+    cx.set_xticks(range(len(p26_list)))
+    cx.set_xticklabels([plbl for _, plbl, _ in p26_list], fontsize=ps.fs(5.3))
+    cx.set_ylabel("Mean cost / $C_{\\mathrm{LP}}^*$")
+    cx.set_ylim(0, 2.20)
+
+    # (d) v26 Cost ratio sweep on M=4, p_err=0.04 across c_exp / c_meas in {0.25, 1.0, 4.0}
+    ps.panel(dx, "d", "Cost-ratio adaptation ($M{=}4, p{=}0.04$)")
+    ps.ygrid(dx)
+    ratios_d = ("0.25", "1.00", "4.00")
+    gx_d, w_d = _grouped(dx, len(ratios_d), 4, width=0.80)
+    for (pk, pname, col), xs in zip(
+        (
+            ("joint_cost_cd", "Joint-Cost CD", OURS),
+            ("fixed_eta_cd", "Fixed-$\\eta$ CD", BLUE),
+            ("measurement_first", "Meas.-First", ORANGE),
+            ("discovery_first", "Disc.-First", BAD),
+        ),
+        gx_d,
+    ):
+        ys = [float(s26["by_condition"][f"M4_r{r}_p0.04__{pk}"]["gap_ratio_to_lp_opt"]) for r in ratios_d]
+        lo = [float(s26["by_condition"][f"M4_r{r}_p0.04__{pk}"]["gap_ratio_ci95"][0]) for r in ratios_d]
+        hi = [float(s26["by_condition"][f"M4_r{r}_p0.04__{pk}"]["gap_ratio_ci95"][1]) for r in ratios_d]
+        ps.bars(dx, xs, ys, col, width=w_d * 0.9, lo=lo, hi=hi, legend=pname)
+    dx.axhline(1.0, color="#444444", ls="--", lw=0.7)
+    dx.set_xticks(range(len(ratios_d)))
+    dx.set_xticklabels([f"$c_{{\\mathrm{{exp}}}}/c_{{\\mathrm{{meas}}}}={r}$" for r in ("0.25", "1", "4")], fontsize=ps.fs(5.3))
+    dx.set_ylabel("Cost / $C_{\\mathrm{LP}}^*$")
+    dx.set_ylim(0, 3.55)
+    h_d, l_d = dx.get_legend_handles_labels()
+    bot.legend(h_d, l_d, loc="outside lower center", ncol=4, handlelength=0.9, columnspacing=0.8, fontsize=ps.fs(5.6))
+
+    ps.save(fig, out / "supp_lipschitz_and_discovery_oracle.pdf")
+
+
+def fig25_nuisance_and_mixture_separation(out: Path) -> None:
+    """App. M & O.2: Nuisance-aware frequentist inference (v27) & Program F V4 separation (v29)."""
+    p27 = BAY / "v27_nuisance_local_frequentist/summary.json"
+    p29 = BAY / "v29_mixture_separation_safeguard/summary.json"
+    if not (p27.is_file() and p29.is_file()):
+        return
+    s27 = json.loads(p27.read_text(encoding="utf-8"))
+    s29 = json.loads(p29.read_text(encoding="utf-8"))
+
+    fig = plt.figure(figsize=(ps.TEXT_WIDTH, 5.05))
+    top, bot = fig.subfigures(2, 1, height_ratios=[1.0, 1.0], hspace=0.09)
+    ax, bx = top.subplots(1, 2)
+    cx, dx = bot.subplots(1, 2)
+
+    # (a) v27 r=4 high-rank unavoidable coupling across d_nuis in {4, 16, 48} at kappa=0.8
+    ps.panel(ax, "a", "Nuisance dim. $d_{\\mathrm{nuis}}$ ($r{=}4, \\kappa{=}0.8$, v27)")
+    ps.ygrid(ax)
+    dns = (4, 16, 48)
+    pols_27 = (
+        ("full_ay_cd", "Full-AY CD", ORANGE),
+        ("naive_proj_cd", "Naive Proj. CD", BAD),
+        ("nuisance_balancing_cd", "Nuis.-Bal. CD", BLUE),
+        ("schur_hybrid_cd", "Schur-Hybrid CD", OURS),
+    )
+    gx_a, w_a = _grouped(ax, len(dns), len(pols_27), width=0.80)
+    for (pk, pname, col), xs in zip(pols_27, gx_a):
+        vals = [float(s27["cells"][f"unavoidable__r4__dn{dn}__k0.8__{pk}"]["mean_evals"]) for dn in dns]
+        lo = [float(s27["cells"][f"unavoidable__r4__dn{dn}__k0.8__{pk}"]["mean_evals_ci95"][0]) for dn in dns]
+        hi = [float(s27["cells"][f"unavoidable__r4__dn{dn}__k0.8__{pk}"]["mean_evals_ci95"][1]) for dn in dns]
+        ps.bars(ax, xs, vals, col, width=w_a * 0.9, lo=lo, hi=hi, legend=pname)
+    ax.set_xticks(range(len(dns)))
+    ax.set_xticklabels([f"$d_{{\\mathrm{{nuis}}}}={dn}$" for dn in dns])
+    ax.set_ylabel("Mean evals (0 FC)")
+    ax.set_ylim(0, 1220)
+
+    # (b) v27 r=4, d_nuis=48 across kappa in {0.0, 0.3, 0.8}
+    ps.panel(bx, "b", "Coupling $\\kappa$ sweep ($r{=}4, d_{\\mathrm{nuis}}{=}48$)")
+    ps.ygrid(bx)
+    kaps = ((0.0, "cancellable"), (0.3, "unavoidable"), (0.8, "unavoidable"))
+    gx_b, w_b = _grouped(bx, len(kaps), len(pols_27), width=0.80)
+    for (pk, pname, col), xs in zip(pols_27, gx_b):
+        vals = [float(s27["cells"][f"{cm}__r4__dn48__k{kp:.1f}__{pk}"]["mean_evals"]) for kp, cm in kaps]
+        lo = [float(s27["cells"][f"{cm}__r4__dn48__k{kp:.1f}__{pk}"]["mean_evals_ci95"][0]) for kp, cm in kaps]
+        hi = [float(s27["cells"][f"{cm}__r4__dn48__k{kp:.1f}__{pk}"]["mean_evals_ci95"][1]) for kp, cm in kaps]
+        ps.bars(bx, xs, vals, col, width=w_b * 0.9, lo=lo, hi=hi)
+    bx.set_xticks(range(len(kaps)))
+    bx.set_xticklabels([f"$\\kappa={kp:.1f}$" for kp, _ in kaps])
+    bx.set_ylabel("Mean evals (0 FC)")
+    bx.set_ylim(0, 1220)
+    h_a, l_a = ax.get_legend_handles_labels()
+    top.legend(h_a, l_a, loc="outside lower center", ncol=4, handlelength=0.9, columnspacing=0.8, fontsize=ps.fs(5.6))
+
+    # (c) v29 Program F V4: O(1) vs Theta(H log(eH)) under production CD-Joint safeguard
+    ps.panel(cx, "c", "Program F V4 separation ($\\theta^*{=}0$, v29)")
+    ps.ygrid(cx)
+    hs = (4, 8, 16, 32, 64, 128)
+    for pk, pname, col, fmt in (
+        ("prod_cd_joint", "Prod. CD-Joint (w/ $\\varepsilon/2$ safeguard)", OURS, "-o"),
+        ("prod_cd_single_witness", "Prod. CD-Single-Witness", BAD, "--s"),
+    ):
+        ys = [float(s29["cells"][f"c0.00__H{h}__{pk}"]["mean_tau"]) for h in hs]
+        lo = [float(s29["cells"][f"c0.00__H{h}__{pk}"]["mean_tau_ci95"][0]) for h in hs]
+        hi = [float(s29["cells"][f"c0.00__H{h}__{pk}"]["mean_tau_ci95"][1]) for h in hs]
+        cx.plot(hs, ys, fmt, color=col, lw=1.3, ms=3.8, label=pname)
+        cx.fill_between(hs, lo, hi, color=col, alpha=0.16, lw=0)
+    cx.set_xscale("log", base=2)
+    cx.set_yscale("log")
+    cx.set_xticks(hs)
+    cx.set_xticklabels([str(h) for h in hs])
+    cx.set_xlabel("Separation parameter $H = R = q$")
+    cx.set_ylabel("Mean stopping time $\\mathbb{E}[\\tau]$")
+    cx.set_ylim(25, 22000)
+
+    # (d) v29 Separation ratio Sing / Mix across theta* = 0, small 0.25*a, and fixed 0.25 caveat
+    ps.panel(dx, "d", "Separation ratio & nonzero-$\\theta^*$ caveat")
+    ps.ygrid(dx)
+    hs_sub = (8, 32, 128)
+    for c_key, lbl, col, fmt in (
+        ("c0.00", "$\\theta^* = (0, 0)$ (exact V4)", OURS, "-o"),
+        ("c0.25", "Small $\\theta_1^* = 0.25\\,a$", BLUE, "--^"),
+        ("c-0.25", "Fixed $\\theta_1^* = 0.25$ (caveat)", ORANGE, ":s"),
+    ):
+        ys = [float(s29["separation_ratios"][f"{c_key}__H{h}__prod_sing_over_mix"]["ratio"]) for h in hs_sub]
+        lo = [float(s29["separation_ratios"][f"{c_key}__H{h}__prod_sing_over_mix"]["ci95"][0]) for h in hs_sub]
+        hi = [float(s29["separation_ratios"][f"{c_key}__H{h}__prod_sing_over_mix"]["ci95"][1]) for h in hs_sub]
+        dx.plot(hs_sub, ys, fmt, color=col, lw=1.3, ms=3.8, label=lbl)
+        dx.fill_between(hs_sub, lo, hi, color=col, alpha=0.15, lw=0)
+    dx.set_xscale("log", base=2)
+    dx.set_yscale("log")
+    dx.set_xticks(hs_sub)
+    dx.set_xticklabels([str(h) for h in hs_sub])
+    dx.set_xlabel("Separation parameter $H$")
+    dx.set_ylabel("Ratio $\\mathbb{E}[\\tau_{\\mathrm{sing}}] / \\mathbb{E}[\\tau_{\\mathrm{mix}}]$")
+    dx.set_ylim(3, 450)
+    h_c, l_c = cx.get_legend_handles_labels()
+    h_d, l_d = dx.get_legend_handles_labels()
+    bot.legend(h_c + h_d, l_c + l_d, loc="outside lower center", ncol=2, handlelength=1.4, columnspacing=0.9, fontsize=ps.fs(5.3))
+
+    ps.save(fig, out / "supp_nuisance_and_mixture_separation.pdf")
+
+
+def fig26_minmax_certification(out: Path) -> None:
+    """App. O.3: Adversarial MIN--MAX winning--blocking cancellation & opposing-mixture CD (v28)."""
+    p28 = BAY / "v28_minmax_certification/summary.json"
+    if not p28.is_file():
+        return
+    s28 = json.loads(p28.read_text(encoding="utf-8"))
+
+    fig = plt.figure(figsize=(ps.TEXT_WIDTH, 5.05))
+    top, bot = fig.subfigures(2, 1, height_ratios=[1.0, 1.0], hspace=0.09)
+    ax, bx = top.subplots(1, 2)
+    cx, dx = bot.subplots(1, 2)
+
+    # (a) d=2 identical-trajectory stopping across (D, rho)
+    # (b) d=6 identical-trajectory stopping across (D, rho)
+    configs = (
+        (2, 0.0, "$D{=}2$\n$\\rho{=}0$"),
+        (2, 0.8, "$D{=}2$\n$\\rho{=}.8$"),
+        (3, 0.4, "$D{=}3$\n$\\rho{=}.4$"),
+        (3, 0.8, "$D{=}3$\n$\\rho{=}.8$"),
+        (4, 0.4, "$D{=}4$\n$\\rho{=}.4$"),
+        (4, 0.8, "$D{=}4$\n$\\rho{=}.8$"),
+    )
+    smodes = (
+        ("exact_opposing", "Exact Opposing-Mixture", OURS),
+        ("tractable_relaxation", "Tractable Relaxation (poly-time)", BLUE),
+        ("marginal_interval", "Marginal Interval Prop.", BAD),
+    )
+    for sub_ax, df_i, plab, title_s in (
+        (ax, 2, "a", "Planar $d{=}2$ (verified vs. exact surd oracle)"),
+        (bx, 6, "b", "Higher-$d$ ($d{=}6$): stopping"),
+    ):
+        ps.panel(sub_ax, plab, title_s)
+        ps.ygrid(sub_ax)
+        gx, w = _grouped(sub_ax, len(configs), len(smodes), width=0.80)
+        for (sm, sname, col), xs in zip(smodes, gx):
+            vals = [float(s28["cells"][f"d{df_i}__D{D}__rho{rho:.1f}__opposing_mixture_cd__{sm}"]["mean_evals"]) for D, rho, _ in configs]
+            lo = [float(s28["cells"][f"d{df_i}__D{D}__rho{rho:.1f}__opposing_mixture_cd__{sm}"]["mean_evals_ci95"][0]) for D, rho, _ in configs]
+            hi = [float(s28["cells"][f"d{df_i}__D{D}__rho{rho:.1f}__opposing_mixture_cd__{sm}"]["mean_evals_ci95"][1]) for D, rho, _ in configs]
+            ps.bars(sub_ax, xs, vals, col, width=w * 0.9, lo=lo, hi=hi, legend=sname if plab == "a" else None)
+        sub_ax.set_xticks(range(len(configs)))
+        sub_ax.set_xticklabels([lbl for _, _, lbl in configs], fontsize=ps.fs(5.2))
+        sub_ax.set_ylabel("Mean evals (cap 1,200; 0 FC)")
+        sub_ax.set_ylim(0, 1280)
+    h_a, l_a = ax.get_legend_handles_labels()
+    top.legend(h_a, l_a, loc="outside lower center", ncol=3, handlelength=0.9, columnspacing=0.9, fontsize=ps.fs(5.6))
+
+    # (c) Winning--blocking label cancellation fraction vs transposition rho
+    ps.panel(cx, "c", "Winning\u2013blocking pair cancellation ($d{=}6$)")
+    ps.ygrid(cx)
+    rhos = (0.0, 0.4, 0.8)
+    for dep, col, fmt in ((2, BLUE, "-o"), (3, OURS, "--s"), (4, PINK, "-.^")):
+        ys = []
+        rs_use = []
+        for r in rhos:
+            key = f"d6__D{dep}__rho{r:.1f}__opposing_mixture_cd__exact_opposing"
+            if key in s28["cells"]:
+                rs_use.append(r)
+                ys.append(100.0 * float(s28["cells"][key]["mean_cancel_frac"]))
+        cx.plot(rs_use, ys, fmt, color=col, lw=1.3, ms=4.0, label=f"Depth $D={dep}$")
+    cx.set_xticks(rhos)
+    cx.set_xticklabels(["0.0", "0.4", "0.8"])
+    cx.set_xlabel("Transposition sharing rate $\\rho$")
+    cx.set_ylabel("Cancelled $(W, H)$ pairs (%)")
+    cx.set_ylim(-5, 108)
+    cx.legend(loc="lower right", fontsize=ps.fs(5.4), frameon=True, framealpha=0.9)
+
+    # (d) Matched active acquisition under IDENTICAL exact opposing-mixture stopping (d=6)
+    ps.panel(dx, "d", "Active acquisition ($d{=}6$, exact)")
+    ps.ygrid(dx)
+    acq_cfgs = ((2, 0.0, "$D{=}2$\n$\\rho{=}0$"), (2, 0.8, "$D{=}2$\n$\\rho{=}.8$"), (3, 0.4, "$D{=}3$\n$\\rho{=}.4$"), (3, 0.8, "$D{=}3$\n$\\rho{=}.8$"), (4, 0.4, "$D{=}4$\n$\\rho{=}.4$"), (4, 0.8, "$D{=}4$\n$\\rho{=}.8$"))
+    gx_d, w_d = _grouped(dx, len(acq_cfgs), 2, width=0.76)
+    for (cmp_k, cname, col), xs in zip(
+        (("marginal_minmax_lucb", "CD / Marginal MIN\u2013MAX LUCB", OURS), ("best_leaf", "CD / Best-Leaf", ORANGE)),
+        gx_d,
+    ):
+        ys = [float(s28["paired_acq_under_exact_stopping"][f"d6__D{D}__rho{rho:.1f}__cd_over_{cmp_k}"]["ratio"]) for D, rho, _ in acq_cfgs]
+        lo = [float(s28["paired_acq_under_exact_stopping"][f"d6__D{D}__rho{rho:.1f}__cd_over_{cmp_k}"]["ci95"][0]) for D, rho, _ in acq_cfgs]
+        hi = [float(s28["paired_acq_under_exact_stopping"][f"d6__D{D}__rho{rho:.1f}__cd_over_{cmp_k}"]["ci95"][1]) for D, rho, _ in acq_cfgs]
+        ps.bars(dx, xs, ys, col, width=w_d * 0.9, lo=lo, hi=hi, legend=cname)
+    dx.axhline(1.0, color="#444444", ls="--", lw=0.7)
+    dx.set_xticks(range(len(acq_cfgs)))
+    dx.set_xticklabels([lbl for _, _, lbl in acq_cfgs], fontsize=ps.fs(5.2))
+    dx.set_ylabel("Paired eval ratio ($<1$: CD wins)")
+    dx.set_ylim(0, 1.38)
+    h_d, l_d = dx.get_legend_handles_labels()
+    bot.legend(h_d, l_d, loc="outside lower center", ncol=2, handlelength=0.9, columnspacing=1.0, fontsize=ps.fs(5.6))
+
+    ps.save(fig, out / "supp_minmax_certification.pdf")
+
+
 FIGURES = (
     fig1_concept_overview,
     fig2_main_results,
@@ -1848,6 +2283,10 @@ FIGURES = (
     fig20_adaptive_and_mixtures,
     fig21_joint_cost_and_robustness,
     fig22_real_implicit_search,
+    fig23_localized_stopping_and_proteins,
+    fig24_lipschitz_and_discovery_oracle,
+    fig25_nuisance_and_mixture_separation,
+    fig26_minmax_certification,
 )
 
 
