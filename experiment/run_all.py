@@ -308,6 +308,16 @@ SUITES: tuple[SuiteSpec, ...] = (
     # 2. PROTEIN ENGINEERING (Section 3.2 + Appendices H, N, O: GB1 & TmTrpB)
     # =========================================================================
     SuiteSpec(
+        "v38_loocal", "protein_engineering", "experiment/exp_v38_loo_calibrated_summed_tails.py",
+        "results/bayesian_ucd_v1/v38_loo_calibrated_summed_tails", "files_map", "--out-dir",
+        "Online LOO & EB+LOO calibrated Summed-Tail stopping across Synthetic GP, GB1, TmTrpB & WorFBench + unvisited-spike audit (App. O.5)",
+    ),
+    SuiteSpec(
+        "v37_dflb", "protein_engineering", "experiment/exp_v37_df_lower_bound.py",
+        "results/bayesian_ucd_v1/v37_df_lower_bound", "files_map", "--out-dir",
+        "Exact nonparametric [0,1] Honda-Takemura & Bernoulli distribution-free sample-complexity lower bounds across all 71 v32 templates (App. O.4)",
+    ),
+    SuiteSpec(
         "v33_pareto", "protein_engineering", "experiment/exp_v33_unified_accuracy_reliability.py",
         "results/bayesian_ucd_v1/v33_unified_accuracy_reliability", "files_map", "--out-dir",
         "Definitive unified accuracy-cost-reliability benchmark (eps x delta sweeps, 6 acquisitions x 4 stopping rules + DF-OS, 4 domains, Pareto frontier; App. O.4)",
@@ -530,7 +540,7 @@ def cmd_verify(_args: argparse.Namespace) -> None:
 
     print(
         f"PASS: Verified SHA-256 integrity across passive-UCT v1 ({len(v1_man['files'])} files) "
-        f"and all {len(SUITES)} experiment suites (v2--v36, zero gaps)."
+        f"and all {len(SUITES)} experiment suites (v2--v38, zero gaps)."
     )
 
 

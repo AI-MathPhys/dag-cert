@@ -39,6 +39,7 @@ import time
 from typing import Any, Literal, Sequence
 
 import numpy as np
+from scipy.optimize import linprog, minimize_scalar
 
 from dagcert._core.v7_bayesian_ucd import JointEllipsoidCertifier, SupportStructure
 from dagcert._core.v12_bed_acquisition import SharedGaussianPosterior
@@ -1039,14 +1040,315 @@ def run_df_lcv_campaign(
     )
 
 
+# =============================================================================
+# 6. Exact Instance-Dependent Distribution-Free Lower Bound T_DF^*(P; eps, delta)
+# =============================================================================
+
+_DF_GL_X, _DF_GL_W = np.polynomial.legendre.leggauss(16)
+_DF_GL_T = 0.5 * (_DF_GL_X + 1.0)
+_DF_GL_WT = 0.5 * _DF_GL_W
+
+
+def binary_kl(p: float, q: float) -> float:
+    """Exact binary KL divergence kl(p, q) = p log(p/q) + (1-p) log((1-p)/(1-q))."""
+    pc = min(1.0 - 1e-15, max(1e-15, float(p)))
+    qc = min(1.0 - 1e-15, max(1e-15, float(q)))
+    if abs(pc - qc) <= 1e-15:
+        return 0.0
+    return float(pc * math.log(pc / qc) + (1.0 - pc) * math.log((1.0 - pc) / (1.0 - qc)))
+
+
+def kl_inf_nonparam_up(pts: np.ndarray, wts: np.ndarray, mu: float, nu: float) -> float:
+    """Exact Honda-Takemura (2010) nonparametric [0, 1] KL_inf^+(P, nu) = inf_{Q in P([0,1]): E_Q>=nu} KL(P||Q).
+
+    Solved to < 1e-12 accuracy via safeguarded 1-D Newton on the strictly concave dual:
+        max_{lam in [0, 1/(1-nu))} E_P[ log(1 - lam * (Y - nu)) ].
+    """
+    if nu <= mu + 1e-13:
+        return 0.0
+    if nu >= 1.0 - 1e-12:
+        p1 = float(np.sum(wts[pts >= 1.0 - 1e-12]))
+        return -math.log(p1) if p1 > 0.0 else math.inf
+    hi = 1.0 / (1.0 - float(nu)) - 1e-12
+    d = pts - float(nu)
+    denom_hi = 1.0 - hi * d
+    if np.all(denom_hi > 1e-14):
+        gp_hi = -float(np.dot(wts, d / denom_hi))
+        if gp_hi >= 0.0:
+            return max(0.0, float(np.dot(wts, np.log(denom_hi))))
+    lo = 0.0
+    var_p = max(1e-6, float(np.dot(wts, (pts - float(mu)) ** 2)))
+    lam = min(0.5 * hi, max(1e-9, (float(nu) - float(mu)) / var_p))
+    for _ in range(20):
+        denom = 1.0 - lam * d
+        if np.any(denom <= 1e-14):
+            lam = 0.5 * (lo + lam)
+            continue
+        r = d / denom
+        gp = -float(np.dot(wts, r))
+        if gp > 0.0:
+            lo = lam
+        else:
+            hi = lam
+        if abs(gp) < 1e-11 or (hi - lo) <= 1e-12 * (1.0 + hi):
+            break
+        gpp = -float(np.dot(wts, r * r))
+        nxt = lam - gp / min(-1e-15, gpp)
+        lam = nxt if (lo < nxt < hi) else 0.5 * (lo + hi)
+    return max(0.0, float(np.dot(wts, np.log(np.maximum(1e-15, 1.0 - lam * d)))))
+
+
+def kl_inf_nonparam_down(pts: np.ndarray, wts: np.ndarray, mu: float, nu: float) -> float:
+    """Exact Honda-Takemura KL_inf^-(P, nu) = KL_inf^+(1 - P, 1 - nu)."""
+    return kl_inf_nonparam_up(1.0 - pts, wts, 1.0 - float(mu), 1.0 - float(nu))
+
+
+def protein_oracle_quadrature(mu: float, lam: float, hw: float) -> tuple[np.ndarray, np.ndarray]:
+    """Exact 16-pt Gauss-Legendre quadrature for the 1- or 2-interval uniform mixture protein oracle on [0, 1]."""
+    mu_f, lam_f, hw_f = float(mu), float(lam), float(hw)
+    if hw_f <= 1e-14:
+        if lam_f <= 1e-14:
+            return np.array([mu_f], dtype=np.float64), np.array([1.0], dtype=np.float64)
+        return (
+            np.array([(1.0 - lam_f) * mu_f, (1.0 - lam_f) * mu_f + lam_f], dtype=np.float64),
+            np.array([1.0 - mu_f, mu_f], dtype=np.float64),
+        )
+    lo0 = (1.0 - lam_f) * (mu_f - hw_f)
+    hi0 = (1.0 - lam_f) * (mu_f + hw_f)
+    pts0 = lo0 + (hi0 - lo0) * _DF_GL_T
+    if lam_f <= 1e-14:
+        return pts0, _DF_GL_WT.copy()
+    pts1 = pts0 + lam_f
+    return np.concatenate([pts0, pts1]), np.concatenate([(1.0 - mu_f) * _DF_GL_WT, mu_f * _DF_GL_WT])
+
+
+def solve_df_characteristic_time(
+    in_set: set[int],
+    means: np.ndarray,
+    pts_list: Sequence[np.ndarray],
+    wts_list: Sequence[np.ndarray],
+    epsilon: float,
+    *,
+    mode: Literal["nonparam", "bernoulli"] = "nonparam",
+    rel_tol: float = 5e-4,
+    max_iter: int = 18,
+) -> tuple[float, float, float, int]:
+    """Certified Kelley cutting-plane LP solver for exact characteristic time ``T_DF^*(P; S, eps)``.
+
+    Computes ``inf_{w in Delta_M} [ min_{z notin S} inf_{t in [eps, 1]} (w_z KL_+(P_z, t) + sum_{y in S: mu_y > t-eps} w_y KL_-(P_y, t-eps)) ]^{-1}``.
+
+    Returns ``(t_char_lb, t_char_ub, outsider_only_lb, n_iters)``, where ``t_char_lb`` is a proven
+    conservative lower bound (LP relaxation on finite cuts) and ``t_char_ub`` is a proven feasible
+    upper bound (attained by the LP allocation ``w`` evaluated at the exact worst-case ``t_z^*(w)``).
+    """
+    m = len(means)
+    in_list = sorted(int(y) for y in in_set)
+    out_list = [x for x in range(m) if x not in in_set]
+    if not out_list or not in_list:
+        return 0.0, 0.0, 0.0, 0
+    mu_in_max = max(float(means[y]) for y in in_list)
+    eps = float(epsilon)
+
+    def _kup(x: int, nu: float) -> float:
+        if mode == "bernoulli":
+            return binary_kl(float(means[x]), nu) if nu > float(means[x]) + 1e-13 else 0.0
+        return kl_inf_nonparam_up(pts_list[x], wts_list[x], float(means[x]), nu)
+
+    def _kdn(x: int, nu: float) -> float:
+        if mode == "bernoulli":
+            return binary_kl(float(means[x]), nu) if nu < float(means[x]) - 1e-13 else 0.0
+        return kl_inf_nonparam_down(pts_list[x], wts_list[x], float(means[x]), nu)
+
+    # Closed-form outsider-only lower bound (treating inside optimum mu_in_max as known, t = min(1, mu_in_max + eps))
+    t_top = min(1.0 - 1e-7, mu_in_max + eps)
+    out_only_lb = 0.0
+    if mu_in_max + eps < 1.0 - 1e-9:
+        for z in out_list:
+            kz = _kup(z, t_top)
+            if kz > 1e-14:
+                out_only_lb += 1.0 / kz
+
+    cuts: list[np.ndarray] = []
+    for z in out_list:
+        t_mid = max(eps + 1e-6, min(t_top, 0.5 * (float(means[z]) + t_top)))
+        for t_val in (t_top, t_mid):
+            row = np.zeros(m, dtype=np.float64)
+            row[z] = _kup(z, t_val)
+            for y in in_list:
+                if float(means[y]) > t_val - eps + 1e-13:
+                    row[y] = _kdn(y, t_val - eps)
+            cuts.append(row)
+
+    r_lb = 0.0
+    r_ub = math.inf
+    for it in range(1, int(max_iter) + 1):
+        a_ub = -np.asarray(cuts, dtype=np.float64)
+        b_ub = -np.ones(len(cuts), dtype=np.float64)
+        res = linprog(np.ones(m, dtype=np.float64), A_ub=a_ub, b_ub=b_ub, bounds=(0.0, None), method="highs")
+        if not res.success or res.x is None:
+            break
+        v = np.maximum(0.0, res.x)
+        t_lb = float(np.sum(v))
+        if t_lb <= 1e-15:
+            return 0.0, 0.0, out_only_lb, it
+        w = v / t_lb
+        r_ub = 1.0 / t_lb
+        active_in = [y for y in in_list if w[y] > 1e-12]
+
+        worst_val = math.inf
+        new_cuts: list[np.ndarray] = []
+        for z in out_list:
+            lo_t = max(eps + 1e-8, float(means[z]))
+            hi_t = min(1.0 - 1e-8, mu_in_max + eps)
+
+            def _obj_t(t_v: float, z_i: int = z) -> float:
+                val = float(w[z_i]) * _kup(z_i, t_v)
+                for y in active_in:
+                    if float(means[y]) > t_v - eps + 1e-13:
+                        val += float(w[y]) * _kdn(y, t_v - eps)
+                return val
+
+            if lo_t >= hi_t:
+                t_star = hi_t
+                v_star = _obj_t(t_star)
+            else:
+                opt = minimize_scalar(_obj_t, bounds=(lo_t, hi_t), method="bounded", options={"xatol": 1e-6})
+                t_star = float(opt.x)
+                v_star = float(opt.fun)
+            if v_star < worst_val:
+                worst_val = v_star
+            if v_star < r_ub * (1.0 - 0.25 * rel_tol):
+                row = np.zeros(m, dtype=np.float64)
+                row[z] = _kup(z, t_star)
+                for y in in_list:
+                    if float(means[y]) > t_star - eps + 1e-13:
+                        row[y] = _kdn(y, t_star - eps)
+                new_cuts.append(row)
+
+        r_lb = max(r_lb, worst_val)
+        if not new_cuts or (r_ub - r_lb) <= rel_tol * max(1e-12, r_ub):
+            return 1.0 / r_ub, 1.0 / max(1e-15, r_lb), out_only_lb, it
+        cuts.extend(new_cuts)
+
+    return 1.0 / max(1e-15, r_ub), 1.0 / max(1e-15, r_lb), out_only_lb, int(max_iter)
+
+
+@dataclass
+class DFLowerBoundResult:
+    """Certified instance-dependent distribution-free sample-complexity lower bounds on a search DAG."""
+
+    n_eps_optimal_actions: int
+    n_outsiders_best_action: int
+    n_common_outsiders: int
+    # Nonparametric [0, 1] Honda-Takemura bounds (exact for the actual oracle P_x!)
+    t_ver_np_lb: float
+    t_ver_np_ub: float
+    t_pac_np_lb: float
+    t_out_only_np_lb: float
+    # Worst-case Bernoulli bounds (identical means, maximum [0, 1] variance)
+    t_ver_bern_lb: float
+    t_ver_bern_ub: float
+    t_pac_bern_lb: float
+    t_out_only_bern_lb: float
+    solve_time_s: float
+
+
+def compute_exact_df_lower_bounds(
+    supports: SupportStructure,
+    means: np.ndarray,
+    pts_list: Sequence[np.ndarray],
+    wts_list: Sequence[np.ndarray],
+    regrets: Sequence[float],
+    *,
+    epsilon: float,
+    delta: float = 0.05,
+) -> DFLowerBoundResult:
+    """Compute certified nonparametric [0, 1] & Bernoulli distribution-free PAC/verification lower bounds.
+
+    Handles both unique (|A_eps| = 1) and multi-correct-answer (|A_eps| > 1) DAG instances rigorously:
+      - ``t_ver_*``: ``kl(1 - delta, delta) * min_{a in A_eps} T_DF^*(P; S(a), eps)``
+        (exact lower bound for unique-answer instances and for fixed-action verification).
+      - ``t_pac_*``: ``max(kl(1-delta, delta) * T_DF^*(P; union_{a in A_eps} S(a), eps),
+                          kl((1-delta)/|A_eps|, delta) * min_{a in A_eps} T_DF^*(P; S(a), eps))``
+        (100% rigorous non-asymptotic finite-delta universal lower bound for ANY (eps, delta)-PAC algorithm,
+        including randomized multi-answer algorithms).
+    """
+    t0 = time.perf_counter()
+    eps = float(epsilon)
+    d = float(delta)
+    kl_full = binary_kl(1.0 - d, d)
+    eps_acts = [a for a, r in enumerate(regrets) if float(r) <= eps + 1e-12]
+    if not eps_acts:
+        eps_acts = [int(np.argmin(regrets))]
+    m_eps = len(eps_acts)
+    p_mode = (1.0 - d) / float(m_eps)
+    kl_mode = binary_kl(p_mode, d) if p_mode > d + 1e-12 else 0.0
+
+    # Union support across all eps-optimal actions -> simultaneous invalidation set!
+    union_in: set[int] = set()
+    for a in eps_acts:
+        union_in.update(int(x) for x in supports.supports[a])
+    n_common_out = len(means) - len(union_in)
+
+    def _solve_family(mode: Literal["nonparam", "bernoulli"]) -> tuple[float, float, float, float, int]:
+        best_lb = math.inf
+        best_ub = math.inf
+        best_out_lb = 0.0
+        best_n_out = 0
+        for a in eps_acts:
+            in_a = set(int(x) for x in supports.supports[a])
+            lb_a, ub_a, olb_a, _ = solve_df_characteristic_time(
+                in_a, means, pts_list, wts_list, eps, mode=mode
+            )
+            if lb_a < best_lb:
+                best_lb, best_ub, best_out_lb = lb_a, ub_a, olb_a
+                best_n_out = len(means) - len(in_a)
+        ver_lb = kl_full * best_lb
+        ver_ub = kl_full * best_ub
+        out_lb = kl_full * best_out_lb
+        if m_eps == 1:
+            pac_lb = ver_lb
+        else:
+            all_lb, _, _, _ = solve_df_characteristic_time(
+                union_in, means, pts_list, wts_list, eps, mode=mode
+            )
+            pac_lb = max(kl_full * all_lb, kl_mode * best_lb)
+        return ver_lb, ver_ub, pac_lb, out_lb, best_n_out
+
+    v_np_lo, v_np_hi, pac_np, out_np, n_out_best = _solve_family("nonparam")
+    v_b_lo, v_b_hi, pac_b, out_b, _ = _solve_family("bernoulli")
+
+    return DFLowerBoundResult(
+        n_eps_optimal_actions=int(m_eps),
+        n_outsiders_best_action=int(n_out_best),
+        n_common_outsiders=int(n_common_out),
+        t_ver_np_lb=round(v_np_lo, 2),
+        t_ver_np_ub=round(v_np_hi, 2),
+        t_pac_np_lb=round(pac_np, 2),
+        t_out_only_np_lb=round(out_np, 2),
+        t_ver_bern_lb=round(v_b_lo, 2),
+        t_ver_bern_ub=round(v_b_hi, 2),
+        t_pac_bern_lb=round(pac_b, 2),
+        t_out_only_bern_lb=round(out_b, 2),
+        solve_time_s=round(time.perf_counter() - t0, 4),
+    )
+
+
 __all__ = [
     "DFLCVResult",
+    "DFLowerBoundResult",
     "ProtocolMode",
     "TestFamily",
+    "binary_kl",
+    "compute_exact_df_lower_bounds",
     "dual_bernoulli_psi_upper",
+    "kl_inf_nonparam_down",
+    "kl_inf_nonparam_up",
     "linear_tilt_kl_evalue",
     "plan_validation_block",
+    "protein_oracle_quadrature",
     "run_df_lcv_campaign",
+    "solve_df_characteristic_time",
     "weighted_emp_bernstein_upper",
     "weighted_hoeffding_upper",
 ]

@@ -2737,6 +2737,170 @@ def fig30_intrinsic_contrast_prod_sep_intersection(out: Path) -> None:
     ps.save(fig, out / "supp_intrinsic_contrast_and_prod_sep.pdf")
 
 
+def fig31_df_lower_bound_and_loo_calibration(out: Path) -> None:
+    """Fig. 31 (v37, v38): Exact nonparametric [0,1] DF lower bounds & online LOO-calibrated Summed Tails."""
+    p37 = BAY / "v37_df_lower_bound/summary.json"
+    p38 = BAY / "v38_loo_calibrated_summed_tails/summary.json"
+    if not (p37.exists() and p38.exists()):
+        return
+    s37 = json.loads(p37.read_text(encoding="utf-8"))
+    s38 = json.loads(p38.read_text(encoding="utf-8"))
+
+    fig = plt.figure(figsize=(ps.TEXT_WIDTH, 4.95))
+    top, bot = fig.subfigures(2, 1, height_ratios=[1.04, 1.0], hspace=0.18)
+    ax, bx = top.subplots(1, 2)
+    cx, dx = bot.subplots(1, 2)
+
+    cohorts = (
+        ("gb1_orig10", "GB1\nOrig 10"),
+        ("gb1_conf20", "GB1\nConf 20"),
+        ("trpb_21", "TmTrpB\nFull 21"),
+        ("worfbench", "WorFBench\nUniq 20"),
+    )
+    # Matching Bayesian KG+Raw ST costs (from v38 cells / pooled) for reference markers in panel (a)
+    bayes_kg = {
+        "gb1_orig10": float(s38["cells"]["gb1__dev__e0.015__kg__raw_st"]["mean_evals"]),
+        "gb1_conf20": float(s38["cells"]["gb1__conf__e0.015__kg__raw_st"]["mean_evals"]),
+        "trpb_21": float(s38["pooled"]["trpb__e0.015__kg__raw_st"]["mean_evals"]),
+        "worfbench": float(s38["pooled"]["worfbench__e0.015__kg__raw_st"]["mean_evals"]),
+    }
+
+    # (a) v37: Exact DF lower bounds vs. DF-LCV-SE, DF-OS, and Bayesian Summed Tails (log scale)
+    ps.panel(ax, "a", "Exact $[0,1]$ DF floors vs. empirical cost")
+    ps.ygrid(ax)
+    xs5, w5 = _grouped(ax, len(cohorts), 5, width=0.84)
+    series_a = (
+        ("mean_t_pac_np_lb", "$T_{\\mathrm{PAC,NP}}$ (univ.)", "#7F7F7F", False),
+        ("mean_t_ver_np_lb", "$T_{\\mathrm{ver,NP}}^*$", "#222222", False),
+        ("mean_t_ver_bern_lb", "$T_{\\mathrm{ver,Bern}}^*$", BLUE, False),
+        ("df_lcv_adaptive_se", "DF-LCV-SE", OURS, True),
+        ("df_os", "DF-OS", "#B2182B", True),
+    )
+    for (k, lbl, col, is_m), x_pos in zip(series_a, xs5):
+        vals = [
+            float(s37["cohorts"][ck]["methods_vs_lb"][k]["mean_evals"])
+            if is_m
+            else float(s37["cohorts"][ck][k])
+            for ck, _ in cohorts
+        ]
+        ax.bar(x_pos, vals, width=w5 * 0.90, color=col, edgecolor=ps.EDGE, linewidth=0.55, label=lbl, zorder=3)
+    # Overlay Bayesian KG+Summed Tails diamond markers on each cohort left edge
+    b_vals = [bayes_kg[ck] for ck, _ in cohorts]
+    ax.scatter(
+        np.arange(len(cohorts)) - 0.34, b_vals,
+        marker="D", s=26, c=ORANGE, edgecolors="#111111", linewidths=0.7,
+        label="Bayes KG+ST", zorder=6,
+    )
+    ax.set_yscale("log")
+    ax.set_ylim(30, 280000)
+    ax.set_xticks(range(len(cohorts)))
+    ax.set_xticklabels([lbl for _, lbl in cohorts])
+    ax.set_ylabel("Mean evaluations (log)")
+    ax.legend(loc="upper center", frameon=False, ncol=3, fontsize=ps.fs(4.25), handlelength=0.9, columnspacing=0.65)
+
+    # (b) v37: Optimality ratio Method / T_ver,NP^* + outsider-only share
+    ps.panel(bx, "b", "Optimality ratio vs. $T_{\\mathrm{ver,NP}}^*$")
+    ps.ygrid(bx)
+    xs3, w3 = _grouped(bx, len(cohorts), 3, width=0.80)
+    for (mk, lbl, col), x_pos in zip(
+        (
+            ("df_os", "DF-OS", "#B2182B"),
+            ("df_lcv_eb_se", "DF-LCV-EB-SE", BLUE),
+            ("df_lcv_adaptive_se", "DF-LCV-Adap-SE", OURS),
+        ),
+        xs3,
+    ):
+        rats = [float(s37["cohorts"][ck]["methods_vs_lb"][mk]["ratio_mean_vs_t_ver_np"]) for ck, _ in cohorts]
+        ps.bars(
+            bx, x_pos, rats, col, width=w3 * 0.90,
+            labels=[f"{r:.1f}$\\times$" for r in rats], label_size=4.5,
+        )
+    bx.axhline(1.0, color="#222222", ls="--", lw=0.75, zorder=2)
+    bx.set_xticks(range(len(cohorts)))
+    bx.set_xticklabels([
+        f"{lbl}\n({s37['cohorts'][ck]['outsider_share_of_ver_pct']:.0f}% out)"
+        for ck, lbl in cohorts
+    ])
+    bx.set_ylim(0, 23.8)
+    bx.set_ylabel("Mean evals / $T_{\\mathrm{ver,NP}}^*$")
+    bx.legend(
+        [Patch(facecolor=c, edgecolor=ps.EDGE, lw=0.55) for c in ("#B2182B", BLUE, OURS)],
+        ["DF-OS", "DF-LCV-EB-SE", "DF-LCV-Adap-SE"],
+        loc="upper right", frameon=False, fontsize=ps.fs(4.5), handlelength=0.9,
+    )
+
+    # (c) v38: TmTrpB Pooled (n=126, eps=0.015) empirical error across LOO stopping rules
+    ps.panel(cx, "c", "TmTrpB pooled ($n{=}126$): LOO-calibrated ST")
+    ps.ygrid(cx)
+    trpb_acqs = (
+        ("kg", "KG"),
+        ("tail_coupled_lma_cd", "Tail-Cpl\nLMA"),
+        ("adaptive_lma_cd", "Adap.\nLMA-CD"),
+        ("cd_joint", "CD-Joint"),
+    )
+    rules_c = (
+        ("raw_st", "Raw ST", "#969696"),
+        ("loo_chi2_st", "LOO-$\\chi^2$", BLUE),
+        ("loo_spike_st", "LOO-Spike", OURS),
+        ("eb_loo_st", "EB+LOO", ORANGE),
+    )
+    xs4c, w4c = _grouped(cx, len(trpb_acqs), len(rules_c), width=0.84)
+    for (rk, rlbl, col), x_pos in zip(rules_c, xs4c):
+        errs = [100.0 * float(s38["pooled"][f"trpb__e0.015__{ak}__{rk}"]["emp_error"]) for ak, _ in trpb_acqs]
+        cx.bar(x_pos, errs, width=w4c * 0.90, color=col, edgecolor=ps.EDGE, linewidth=0.55, label=rlbl, zorder=3)
+        for xp, ev, (ak, _) in zip(x_pos, errs, trpb_acqs):
+            if rk in ("raw_st", "loo_spike_st"):
+                cx.text(xp, ev + 0.30, f"{ev:.1f}", ha="center", va="bottom", fontsize=ps.fs(4.2),
+                        fontweight="bold" if rk == "loo_spike_st" else "normal",
+                        color=OURS if rk == "loo_spike_st" else "#444444")
+    cx.axhline(5.0, color="#B2182B", ls=":", lw=0.95, zorder=4)
+    cx.text(3.45, 5.30, "$\\delta{=}5\\%$", ha="right", va="bottom", fontsize=ps.fs(4.4), color="#B2182B")
+    cx.set_xticks(range(len(trpb_acqs)))
+    cx.set_xticklabels([
+        f"{lbl}\n({s38['pooled'][f'trpb__e0.015__{ak}__loo_spike_st']['mean_evals']:.0f} ev)"
+        for ak, lbl in trpb_acqs
+    ])
+    cx.set_ylim(0, 17.2)
+    cx.set_ylabel("Empirical decision error (%)")
+    cx.legend(loc="upper right", frameon=False, ncol=2, fontsize=ps.fs(4.4), handlelength=0.9, columnspacing=0.6)
+
+    # (d) v38: Cross-domain overhead & GB1 tight-eps mechanistic boundary
+    ps.panel(dx, "d", "Cross-domain & GB1 peak-bias limit")
+    ps.ygrid(dx)
+    slices_d = (
+        ("synthetic_gp__e0.015__kg", "Synth\nKG", False),
+        ("worfbench__e0.015__kg", "WorF\nKG", False),
+        ("gb1__e0.015__tail_coupled_lma_cd", "GB1 .015\nTC-LMA", True),
+        ("gb1__e0.010__tail_coupled_lma_cd", "GB1 .010\nTC-LMA", True),
+        ("gb1__e0.010__kg", "GB1 .010\nKG", True),
+    )
+    xs4d, w4d = _grouped(dx, len(slices_d), 4, width=0.82)
+    for (rk, rlbl, col), x_pos in zip(rules_c, xs4d):
+        for idx_s, (sk, _, has_eb) in enumerate(slices_d):
+            if rk == "eb_loo_st" and not has_eb:
+                continue
+            dcell = s38["pooled"][f"{sk}__{rk}"]
+            ev = 100.0 * float(dcell["emp_error"])
+            dx.bar([x_pos[idx_s]], [ev], width=w4d * 0.88, color=col, edgecolor=ps.EDGE, linewidth=0.55, zorder=3)
+            if rk == "loo_spike_st":
+                raw_ev = float(s38["pooled"][f"{sk}__raw_st"]["mean_evals"])
+                sp_ev = float(dcell["mean_evals"])
+                dx.text(x_pos[idx_s] - 0.03, ev + 0.45, f"{sp_ev/raw_ev:.1f}$\\times$", ha="center", va="bottom",
+                        fontsize=ps.fs(4.2), fontweight="bold", color=OURS, zorder=6)
+            elif rk == "eb_loo_st" and sk == "gb1__e0.010__tail_coupled_lma_cd":
+                dx.text(x_pos[idx_s], ev + 0.35, f"{ev:.1f}%", ha="center", va="bottom",
+                        fontsize=ps.fs(4.1), fontweight="bold", color=ORANGE, zorder=6)
+    dx.axhline(5.0, color="#B2182B", ls=":", lw=0.95, zorder=4)
+    dx.set_xticks(range(len(slices_d)))
+    dx.set_xticklabels([lbl for _, lbl, _ in slices_d], fontsize=ps.fs(5.8))
+    dx.set_ylim(0, 17.2)
+    dx.set_ylabel("Empirical decision error (%)")
+    dx.text(0.02, 0.94, "Bold labels: LOO-Spike / Raw cost", transform=dx.transAxes,
+            ha="left", va="top", fontsize=ps.fs(4.35), color=OURS, fontweight="bold")
+
+    ps.save(fig, out / "supp_df_lower_bound_and_loo_calib.pdf")
+
+
 FIGURES = (
     fig1_concept_overview,
     fig2_main_results,
@@ -2767,6 +2931,7 @@ FIGURES = (
     fig28_df_localized_validation,
     fig29_unified_pareto_reliability,
     fig30_intrinsic_contrast_prod_sep_intersection,
+    fig31_df_lower_bound_and_loo_calibration,
 )
 
 

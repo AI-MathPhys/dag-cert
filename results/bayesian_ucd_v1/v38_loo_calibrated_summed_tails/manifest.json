@@ -1,0 +1,22 @@
+{
+  "experiment": "v38_loo_calibrated_summed_tails",
+  "smoke": false,
+  "elapsed_s": 476.26,
+  "python": "3.12.14",
+  "platform": "Linux-7.1.6-1rodete1-amd64-x86_64-with-glibc2.43",
+  "files": {
+    "summary.json": {
+      "sha256": "742d156269c4c7f5808b0f15050d9fa0d5dd535e163eeb1618a012eb1da35bb6",
+      "bytes": 153463
+    },
+    "v38_loo_calibrated_summed_tails.csv": {
+      "sha256": "f89acd6940acc9c243571d199f48df24e890fafc449149547f1eb28cb5137f48",
+      "bytes": 1969206
+    },
+    "v38_loo_calibrated_summed_tails.parquet": {
+      "sha256": "88f3e7e86ef1a2cc2a0279ff2ba7dd89faa8b2ff67086d1a90e33bb9df99319a",
+      "bytes": 540450
+    }
+  },
+  "script": "experiment/exp_v38_loo_calibrated_summed_tails.py"
+}

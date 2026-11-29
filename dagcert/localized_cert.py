@@ -29,8 +29,10 @@ import math
 from typing import Any, Sequence
 
 import numpy as np
+from scipy.linalg import cho_factor, cho_solve
 from scipy.optimize import linprog
-from scipy.stats import norm
+from scipy.special import ndtri
+from scipy.stats import chi2, norm
 
 from dagcert._core.v7_bayesian_ucd import JointEllipsoidCertifier, SupportStructure
 from dagcert._core.v12_bed_acquisition import SharedGaussianPosterior
@@ -1211,15 +1213,227 @@ def select_nuisance_aware_query(
     return int(np.argmax(scores))
 
 
+# =============================================================================
+# 5. Online LOO & Empirical-Bayes Calibrated Summed-Tail Stopping (App. O.5 / v38)
+# =============================================================================
+
+
+@dataclass
+class LOOCalibrationDiagnostics:
+    """Strictly leak-free online GP Leave-One-Out residual diagnostics (Rasmussen & Williams Eq. 5.12)."""
+
+    n_obs_arms: int
+    mean_loo_z2: float
+    tau_rms: float
+    tau_chi2: float
+    z_pos_max: float
+    selected_kernel_name: str = "working"
+
+
+def compute_gp_loo_diagnostics(
+    kernel: np.ndarray,
+    obs_std: float,
+    raw_sum: np.ndarray,
+    raw_cnt: np.ndarray,
+    *,
+    prior_mean: float,
+    chi2_alpha: float = 0.05,
+    min_obs_arms: int = 8,
+    kernel_name: str = "working",
+) -> LOOCalibrationDiagnostics:
+    """Compute exact closed-form GP Leave-One-Out standardized predictive residuals on observed arms.
+
+    Given observed arm indices ``O = {i : raw_cnt[i] > 0}``, sample means ``y_bar_O``, and
+    ``A = K[O, O] + obs_std^2 diag(1 / raw_cnt[O])``, ``alpha = A^{-1} (y_bar_O - prior_mean)``,
+    the exact leave-one-arm-out standardized predictive residual is
+        ``z_i^LOO = (y_bar_i - mu_{-i}) / sigma_{-i} = alpha_i / sqrt([A^{-1}]_{ii})``.
+
+    Returns both plug-in RMS variance inflation ``tau_rms = sqrt(max(1, mean(z^2)))`` and the
+    exact finite-sample ``(1 - chi2_alpha)`` chi-square upper confidence factor
+        ``tau_chi2 = sqrt(max(1, sum(z^2) / chi2_{n, chi2_alpha}))``,
+    together with the worst observed positive underprediction spike ``z_pos_max = max(0, max_i z_i^LOO)``.
+    """
+    obs_idx = np.flatnonzero(raw_cnt > 0)
+    n = int(len(obs_idx))
+    if n < int(min_obs_arms):
+        return LOOCalibrationDiagnostics(
+            n_obs_arms=n,
+            mean_loo_z2=1.0,
+            tau_rms=1.0,
+            tau_chi2=1.0,
+            z_pos_max=0.0,
+            selected_kernel_name=str(kernel_name),
+        )
+    cnt = raw_cnt[obs_idx].astype(np.float64)
+    means = raw_sum[obs_idx] / cnt
+    a_mat = kernel[np.ix_(obs_idx, obs_idx)] + np.diag((float(obs_std) ** 2) / cnt)
+    a_sym = 0.5 * (a_mat + a_mat.T) + 1e-11 * np.eye(n, dtype=np.float64)
+    c_fac, low = cho_factor(a_sym)
+    alpha = cho_solve((c_fac, low), means - float(prior_mean))
+    a_inv_diag = np.maximum(1e-12, np.diag(cho_solve((c_fac, low), np.eye(n, dtype=np.float64))))
+    z = alpha / np.sqrt(a_inv_diag)
+    sum_z2 = float(np.sum(z * z))
+    mean_z2 = sum_z2 / float(n)
+    tau_rms = math.sqrt(max(1.0, mean_z2))
+    q_lo = float(chi2.ppf(float(chi2_alpha), df=n))
+    tau_chi2 = math.sqrt(max(1.0, sum_z2 / max(1e-12, q_lo)))
+    z_pos_max = max(0.0, float(np.max(z)))
+    return LOOCalibrationDiagnostics(
+        n_obs_arms=n,
+        mean_loo_z2=mean_z2,
+        tau_rms=tau_rms,
+        tau_chi2=tau_chi2,
+        z_pos_max=z_pos_max,
+        selected_kernel_name=str(kernel_name),
+    )
+
+
+def select_eb_kernel_and_loo_posterior(
+    kernel_candidates: Sequence[tuple[str, np.ndarray]],
+    obs_std: float,
+    raw_sum: np.ndarray,
+    raw_cnt: np.ndarray,
+    *,
+    chi2_alpha: float = 0.05,
+    min_obs_arms: int = 8,
+) -> tuple[np.ndarray, np.ndarray, LOOCalibrationDiagnostics]:
+    """Strictly leak-free online Empirical-Bayes Type-II ML kernel selection + exact LOO diagnostics.
+
+    Maximizes exact GP log marginal likelihood on observed arms ``O`` over ``kernel_candidates``
+    using only observed sufficient statistics ``(raw_sum, raw_cnt)``, then rebuilds the exact
+    posterior ``(mean_eb, sigma_eb)`` via Woodbury/Cholesky and computes exact LOO diagnostics.
+    """
+    obs_idx = np.flatnonzero(raw_cnt > 0)
+    n = int(len(obs_idx))
+    if not kernel_candidates:
+        raise ValueError("kernel_candidates must be non-empty")
+    m = int(kernel_candidates[0][1].shape[0])
+    if n < int(min_obs_arms):
+        cname0, k0 = kernel_candidates[0]
+        m_hat = float(np.sum(raw_sum) / max(1.0, float(np.sum(raw_cnt)))) if n > 0 else 0.0
+        return (
+            np.full(m, m_hat, dtype=np.float64),
+            k0.copy(),
+            LOOCalibrationDiagnostics(n, 1.0, 1.0, 1.0, 0.0, str(cname0)),
+        )
+
+    cnt = raw_cnt[obs_idx].astype(np.float64)
+    means = raw_sum[obs_idx] / cnt
+    m_hat = float(np.sum(raw_sum[obs_idx]) / max(1.0, float(np.sum(cnt))))
+    noise_diag = (float(obs_std) ** 2) / cnt
+    r_vec = means - m_hat
+    eye_n = np.eye(n, dtype=np.float64)
+
+    best_ll = -math.inf
+    best_name = str(kernel_candidates[0][0])
+    best_k = kernel_candidates[0][1]
+    best_sol: tuple[Any, bool, np.ndarray] | None = None
+
+    for cname, k_cand in kernel_candidates:
+        a_mat = k_cand[np.ix_(obs_idx, obs_idx)] + np.diag(noise_diag)
+        try:
+            c_fac, low = cho_factor(0.5 * (a_mat + a_mat.T) + 1e-11 * eye_n)
+        except np.linalg.LinAlgError:
+            continue
+        alpha = cho_solve((c_fac, low), r_vec)
+        ll = -0.5 * float(r_vec @ alpha) - float(np.sum(np.log(np.diag(c_fac))))
+        if ll > best_ll:
+            best_ll = ll
+            best_name = str(cname)
+            best_k = k_cand
+            best_sol = (c_fac, low, alpha)
+
+    assert best_sol is not None
+    c_fac, low, alpha = best_sol
+    a_inv_diag = np.maximum(1e-12, np.diag(cho_solve((c_fac, low), eye_n)))
+    z = alpha / np.sqrt(a_inv_diag)
+    sum_z2 = float(np.sum(z * z))
+    mean_z2 = sum_z2 / float(n)
+    tau_rms = math.sqrt(max(1.0, mean_z2))
+    q_lo = float(chi2.ppf(float(chi2_alpha), df=n))
+    tau_chi2 = math.sqrt(max(1.0, sum_z2 / max(1e-12, q_lo)))
+    z_pos_max = max(0.0, float(np.max(z)))
+
+    k_mo = best_k[:, obs_idx]
+    sig_new = best_k - k_mo @ cho_solve((c_fac, low), k_mo.T)
+    sig_new = 0.5 * (sig_new + sig_new.T)
+    mean_new = m_hat + (k_mo @ alpha)
+    diag = LOOCalibrationDiagnostics(
+        n_obs_arms=n,
+        mean_loo_z2=mean_z2,
+        tau_rms=tau_rms,
+        tau_chi2=tau_chi2,
+        z_pos_max=z_pos_max,
+        selected_kernel_name=best_name,
+    )
+    return mean_new, sig_new, diag
+
+
+def check_calibrated_summed_tail_stopping(
+    certifier: SummedTailCertifier,
+    means: np.ndarray,
+    sigma_mat: np.ndarray,
+    raw_cnt: np.ndarray,
+    *,
+    tau: float,
+    z_pos_max: float = 0.0,
+    use_spike_guard: bool = False,
+    min_obs_arms: int = 8,
+    max_candidates: int = 8,
+) -> tuple[bool, int, float, SummedTailActionResult | None, bool]:
+    """Evaluate LOO-calibrated Summed-Tail stopping with optional unvisited-outsider spike guard.
+
+    Inflates posterior covariance by ``tau^2`` before calling ``check_summed_tail_stopping``.
+    When ``use_spike_guard=True``, additionally blocks certification if any *unvisited* outsider
+    ``z notin S(a)`` (``raw_cnt[z] == 0``) has uninflated standardized contrast margin
+    ``u_z <= z_pos_max`` (the largest positive LOO underprediction observed so far).
+
+    Returns ``(certified, action, q_sum, action_result, blocked_by_spike_guard)``.
+    """
+    n_obs = int(np.count_nonzero(raw_cnt > 0))
+    if n_obs < int(min_obs_arms):
+        ss = certifier.supports
+        best_emp = int(max(range(ss.k), key=lambda a: (float(np.max(means[ss.supports[a]])), -a)))
+        return False, best_emp, 1.0, None, False
+
+    tau_f = max(1.0, float(tau))
+    sig_infl = (tau_f * tau_f) * sigma_mat
+    ok, act, q_sum, res = check_summed_tail_stopping(
+        certifier, means, sig_infl, max_candidates=max_candidates
+    )
+    if not ok:
+        return False, act, q_sum, res, False
+
+    if use_spike_guard and float(z_pos_max) > 0.0 and res is not None:
+        qs = np.asarray(res.outsider_tails, dtype=np.float64)
+        oids = np.asarray(res.outsider_ids, dtype=np.int64)
+        for q_val, oid in zip(qs, oids):
+            if int(raw_cnt[int(oid)]) == 0:
+                qf = float(q_val)
+                u_uninf = (
+                    math.inf
+                    if qf <= 1e-16
+                    else (0.0 if qf >= 1.0 - 1e-16 else tau_f * float(-ndtri(qf)))
+                )
+                if u_uninf <= float(z_pos_max):
+                    return False, act, q_sum, res, True
+
+    return True, act, q_sum, res, False
+
+
 __all__ = [
     "DecisionNuisanceState",
+    "LOOCalibrationDiagnostics",
     "QPRes",
     "SummedTailActionResult",
     "SummedTailCertifier",
     "build_decision_nuisance_basis",
     "check_action_local_iut",
+    "check_calibrated_summed_tail_stopping",
     "check_summed_tail_stopping",
+    "compute_gp_loo_diagnostics",
     "gaussian_contrast_tail",
+    "select_eb_kernel_and_loo_posterior",
     "select_nuisance_aware_query",
     "select_tail_coupled_adaptive_lma_query",
     "solve_margin_optimal_qp",
