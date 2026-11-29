@@ -122,3 +122,9 @@ import JointRootCert.CloseC12
 import JointRootCert.CloseV13
 import JointRootCert.CloseC10
 import JointRootCert.CloseGap
+import JointRootCert.FinalGrow
+import JointRootCert.FinalST
+import JointRootCert.FinalDF
+import JointRootCert.FinalC11
+import JointRootCert.FinalGap
+import JointRootCert.FinalV13
