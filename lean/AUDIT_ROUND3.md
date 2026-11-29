@@ -11,7 +11,7 @@ proved by the existing theorems. `thm:t4-finite-sample` was reworded; its main b
 `LiteralF1.t4_finite_sample`, and its new closing clause (a policy retaining a fraction γ of the progress
 gets the bound times 1/γ) is proved as `NewMain.t4_gate`.
 
-**Tally for the 87 new results** (after review): 51 as written, 2 as written apart from a remark or a
+**Tally for the 87 new results after the first pass** (section 5 gives the current state): 51 as written, 2 as written apart from a remark or a
 corner case, 8 conditional, 24 partly, 2 not proved.
 
 Status words: **as written** = every clause, hypotheses no stronger than the text (up to the harmless
@@ -215,6 +215,110 @@ not formalised in Lean.
 - `thm:c13-complete`, `thm:c13-total`, `prop:c13-tie`, `v13-e-intersection`, `thm:discovery-lower-bound`: measurability of the entry, return or wrong-action events.
 - Corollary at 2692: Θ_δ should be Θ_{δ,α}.
 - `eq:struct-inter-bound`: the min{q_QP, orthant} is redundant (the orthant probability is always the smaller).
+
+## 5. Closing pass (second pass, same manuscript)
+
+A second pass worked through every item of the easy and medium lists of section 2, plus three hard items.
+Eight agents wrote `JointRootCert/Close*.lean` on top of the first-pass modules; `CloseGap.lean` composes two
+of them; four independent reviewers then compared the new statements with the manuscript. All nine modules
+build with the library, with no `sorry`, and every main theorem depends only on `propext`,
+`Classical.choice`, `Quot.sound`. **Sections 1 and 2 above describe the state before this pass; this section
+supersedes them where they differ.**
+
+**Tally for the 87 new results after this pass:** 76 as written (8 of them in a corrected form, see 5.3),
+8 as written apart from named clauses still open (`thm:c11-single-cost`, `thm:projected-score-nuisance`,
+`thm:joint-lower-bound`, `thm:lipschitz-impossibility`, `thm:observable-completeness-v12`,
+`v13-b-termination`, `prop:panel-confidence`, `thm:panel-complete`), and 3 not proved or mostly open
+(`thm:c11-total`, `prop:df-lower-bound`, `prop:hybrid-growing-safety`). "As written" is up to the modelling
+notes in the tables and the cost-count clauses listed under Hard.
+
+### 5.1 What the closing pass proved
+
+| Result | Now | New Lean (file) |
+|---|---|---|
+| `lem:c10-bernstein` | as written | `c10_bernstein`, `c10_bernstein_mean`, `c10_bernstein_resid`, `c10_Q_upper_second` (`CloseC10`) |
+| `lem:c10-power` | as written | `c10_power`, `c10_power_accept` (`CloseC10`) |
+| `thm:c10-safety` | as written | `c10_safety_policy` (`CloseC10`) |
+| `thm:c10-completion` | as written, both branches; policy as a hypothesis bundle | `c10_completion`, `c10_completion_hoeffding`, `c10_epoch_fail_E` (`CloseC10`) |
+| `thm:c11-single-cost` | closed bound as written | `c11_single_cost` (`CloseC10`) |
+| `thm:c11-safety` | as written | `c11_safety_policy`, `c11_safety_policy_mixture` (`CloseC10`) |
+| `thm:c12-safe`, `thm:c12-finite`, `lem:c12-stop-gaps` | as written, on a concrete observation model | `c12_safe_concrete`, `c12_finite_concrete`, `c12_stop_gaps_concrete` (`CloseC12`) |
+| `thm:c13-safe`, `lem:c13-progress`, `thm:c13-complete` | as written, same model | `c13_safe_concrete`, `c13_progress_concrete`, `c13_complete_concrete` (`CloseC12`) |
+| `thm:c12-cost`, `lem:c13-epoch-cost`, `thm:c13-total`, `cor:c13-exact` | as written, no cost hypothesis | `c12_cost`, `c12_cost_order`, `c13_epoch_cost`, `c13_total`, `c13_total_order`, `c13_exact` (`CloseGap`) |
+| `thm:main-gap-exact` | as written (three theorems, not yet one statement) | `c13_safe_concrete`, `c13_complete_concrete`, `CloseGap.c13_total_order` |
+| `thm:df-lcv-se-safety`, `thm:main-df-lcv` | as written with the three concrete tests | `df_lcv_se_safety_concrete` (`CloseDF`) |
+| `thm:df-lcv-bounds`(c) | as written for τ > 0 | `nuStar_maximizes`, `dualPsi_isGreatest`, `linear_kl_dual_closed_form` (`CloseDF`) |
+| `thm:c9-completion` | as written for the manuscript's planner | `c9_completion_planner`, `c9_completion_random_init` (`CloseDF`) |
+| `lem:df-log-enclosure` | as written; operation count in a declared cost model | `log_enclosure_ops`, `log_enclosure_ops_unit` (`CloseDF`) |
+| `lem:ma-equivalence` | as written, singular Σ included | `ma_equivalence_regret_singular` (`CloseMA`) |
+| `thm:adaptive-smooth-cd` | as written | `smooth_lse_taylor`, `smooth_lse_pos`, `smooth_lse_pos_eventually` (`CloseMA`) |
+| `prop:ma-jensen-drag` | as written in corrected form | `option_value_pos_iff`, `option_value_pos_of_perturbed`, `jensen_drag_near_tied` (`CloseMA`) |
+| `thm:lma-properties` | as written in corrected form | `lma_final_chain`, `lma_final_chain_single`, `cd_maximiser_proj_ne_zero` (`CloseMA`) |
+| `thm:unbounded-mixture-separation`, `prop:main-mixture-separation` | as written, nothing weakened | `regA_isGreatest`, `regB_isGreatest`, `dst_eq`, `measurable_tau`, `unbounded_mixture_separation_exact`, `main_mixture_separation_exact` (`CloseF4`) |
+| `thm:discovery-lower-bound`(b), `thm:main-growing`(b) | as written | `certAlg`, `certAlg_schedule`, `planted_policy_whp`, `planted_root_certification`, `planted_budget` (`CloseGrow`) |
+| `thm:joint-lower-bound` | all but (a) for general laws | `Ldelta_convexOn`, `sharp_policy`, `address_box_interleaved`, `address_budget` (`CloseGrow`) |
+| `thm:growing-separation`, `thm:growing-finite-sample` | as written for a formal algorithm (see 5.3) | `GData`, `GStep`, `growingCDJoint_cost`, `growingCDJoint_anytime_sound`, `growingCDJoint_rule2_pruning`, `growingCDJoint_prune_gap` (`CloseGrow`) |
+| `prop:main-frontier-soundness` | as written, main-text convention | `growRegretMain`, `main_frontier_sound`, `main_frontier_mono`, `growRegretMain_eq_iff` (`CloseGrow`) |
+| `thm:joint-cost-complexity` | as written | `multi_challenger_argmax_counterexample` (`CloseGrow`) |
+| `thm:observable-completeness-v12` | termination as written; validity conditional on node-bound soundness | `v12_reserve_terminates`, `InfoFloorRun.terminates`, `InfoFloorRun.certified_valid`, `info_floor_delta_correct` (`CloseST`) |
+| `thm:lipschitz-impossibility` | (a) propagation and (b) as written with one added hypothesis | `lipschitz_propagation_whp`, `spike_coupling`, `spike_family_lower_bound` (`CloseST`) |
+| `thm:ev9-ev12-symbolic` | as written, with `U_E` defined | `UE`, `UE_sound`, `UE_dual_sound` (`CloseST`) |
+| `prop:structural-intersection-risk` | (1), (2) as written on the commuting DAG | `commuting_exchange_intersection`, `commuting_witness_intersection` (`CloseST`) |
+| `v13-b-termination` | correctness, cost and measurement-termination as written; run-level termination open | `v13_b_legal_next_step`, `v13_b_sound`, `v13_b_delta_correct`, `v13_b_delta_complete` (`CloseV13`) |
+| `prop:panel-confidence` | as written, general matrix proxy | `lintegral_gauss_quad`, `vector_self_normalized_bound`, `panel_radius_whp` (`CloseV13`) |
+| `thm:panel-complete` | correctness as written; termination for gate radius β_n | `panel_complete`, `panel_complete_diag` (`CloseV13`) |
+| `thm:intrinsic-contrast-unified` | as written, and for any V₀ ⪰ λI | `intrinsic_contrast_unified_general` (`CloseV13`) |
+| `thm:factor-frontier` | transition count and Σ r_i bound as written | `transition_count_card`, `frontier_enclosure_bound` (`CloseV13`) |
+
+### 5.2 What is still not proved
+
+**Easy**
+1. `thm:main-gap-exact`: one assembled statement (a conjunction of three proved theorems).
+2. `thm:c11-single-cost`: export the intermediate display 4t_i + (8/γ_i)e_i and the reach-tail clause.
+3. `thm:c10-completion`: drop ε ≤ 1; existence of j₀.
+4. `prop:panel-confidence`: the bridge from the conditional-expectation form of the noise condition to the integrated form used (the scalar analogue exists); a Gaussian instance.
+5. `thm:panel-complete`, `v13-b-termination`: a general verified gate radius b ≥ β with logarithmic growth; the contract form for general V₀ ⪰ λI.
+6. `thm:observable-completeness-v12`(b): the pieces as one procedure.
+7. `prop:structural-intersection-risk`(1): the case with a wrong variant already in the cell.
+8. `thm:joint-lower-bound`: instantiate `address_box_discovery_first` on the interleaved oracle.
+9. `thm:discovery-lower-bound`(b): soundness of the policy on other private means; one binary-tree object for (a) and (b).
+10. `thm:adaptive-smooth-cd`: the κ → ∞ remark.
+
+**Medium**
+1. `thm:c11-total`: nothing formalised yet; composition only, all ingredients now exist (attempt loop, acceptance lemma, failure ≤ 1/8, cost sums, order form; about 600–1000 lines).
+2. C12/C13 chain: the bridge from the manuscript's sequential adaptive experiment to the table of potential observations used in `CloseC12` (immediate for independent data; medium for a general martingale contract).
+3. `thm:observable-completeness-v12`(a)(iii): derive node-bound soundness and the prefix cover from `NewGrow` (a run built from prefixes), with a non-trivial run instance.
+4. `v13-b-termination`, `thm:panel-complete`: run-level termination as one statement (a protocol state machine with expansions and the fallback).
+5. `thm:growing-finite-sample`: the printed Rule 1 (mean-threshold trigger, child-path expansion) as a second transition system, with the cost theorem transferred.
+6. Compiled joint-satisfiability instances for the hypothesis bundles of `c10_completion`, `c10_safety_policy`, `c11_safety_policy`, `df_lcv_se_safety_concrete`, `PlannerPolicy`, `InfoFloorRun.Wrapper` and a Growing CD-Joint run with a measurement step (each checked satisfiable by hand by a reviewer).
+7. `lem:df-log-enclosure`: the operation count for an executable, step-counted routine.
+8. `prop:panel-confidence`: the recording-error allowance.
+
+**Hard** (unchanged from section 2 except where struck by 5.1)
+1. `prop:df-lower-bound`: change of measure for general laws on [0,1], semicontinuity of KL_inf, Honda–Takemura dual.
+2. `thm:joint-lower-bound`(a) for general observation laws.
+3. `prop:hybrid-growing-safety`(a): blocked until `R^{EB+lin}` is defined.
+4. `v13-e-boxes`, `thm:factor-frontier`: validated quadrature enclosures.
+5. Cost and complexity claims: operation counts `O(MkN^k)`, `O(𝓛+m)`; finite-work and rational-arithmetic contracts; "NP-hard", "polynomial-time", "decidable" in `thm:minmax-complete`.
+
+**Not formalisable as stated** (unchanged): the covering-number clause of `thm:lipschitz-impossibility`(a); the
+group-sparse "analogous closed form"; claims about code files; a few qualitative sentences.
+
+### 5.3 Further manuscript issues found in this pass
+
+10. **`thm:growing-finite-sample`(a) needs Rule 2 to have no expansion budget (or a budget not exhausted at measurement steps).** The printed proof step "Rule 2 did not trigger, so s_opt ≤ η·w_stat" fails once the budget is spent, and the bound itself fails: with budget 0 and d = 1, take a₁ with terminal y₁ (φ = 1) and an inside frontier node (anchor 1, slack 3ε), and a₂ with only a frontier node (anchor 1, slack 2ε); Rule 3 then measures a zero contrast forever. (Paper argument by a reviewer; Lean proves the theorem without a budget.)
+11. **Algorithm Growing CD-Joint is underspecified.** "Cooldown" is never defined; y^opt and the safeguarded contrast are defined only inside the proof; the printed Rule 1 compares optimistic values with terminal means. Lean fixes: no cooldown, y^opt a sink maximising the optimistic value, one expansion per Rule 1 step.
+12. **`thm:lipschitz-impossibility`(b) needs "a* is the unique ε-optimal action on the base instance".** Without it the claim is false (a second action owning all candidate leaves with Δ_lin = 0 is always ε-optimal, so a policy that always outputs it is correct with zero discoveries). The hypothesis is present only through the cited theorem.
+13. **`thm:ev9-ev12-symbolic`(b): `U_E` has no mathematical definition in the text** (only a code reference). The definition formalised, read from `dagcert/symbolic_exchange.py`, in three cases for a cell P and action a: (i) a ∈ P: −∞; (ii) a wrong variant b of a's site is in P: −∞ if P cannot be completed, else h(g_b − g_a) + pen_b if the swap passes the capacity test with the validated envelope, else +∞; (iii) a's site absent from P: the maximum of (a) the mixture bound h(Σ_b w_b(g_b − g_a)) + Σ_b w_b pen_b over the eligible swaps (+∞ if none is eligible) and (b) for every feasible future wrong variant β, h(g_β − g_a) + pen_β if its swap test passes, else +∞; −∞ if no case applies.
+14. **`thm:df-lcv-bounds`(c):** the closed form ν*(τ) needs τ > 0; the text says "any τ ≥ 0".
+15. **`thm:c10-completion`:** the variance-sensitive branch uses ε ≤ 1, the variance contract on both pilot and validation blocks, the range cap and the count cap; all are in the surrounding text, none in the theorem.
+16. **`thm:discovery-lower-bound`(b):** on the planted family r*(a₁) = 0 on every instance, so δ-soundness of the certificate is automatic there; only the cost of producing valid evidence is non-trivial.
+17. **`prop:ma-jensen-drag`(a):** the text's near-tied threshold is sufficient, not sharp.
+
+Results proved in corrected form: `prop:ma-jensen-drag` (issue 4), `thm:lma-properties` (issues 6, 7),
+`thm:mixture-sparsity` (issue 3), `prop:growing-scope` (issue 5), `thm:growing-finite-sample` (issue 10),
+`thm:growing-separation` (issue 11), `thm:lipschitz-impossibility` (issue 12), `thm:ev9-ev12-symbolic`
+(issue 13), `thm:df-lcv-bounds` (issue 14).
 
 ## 4. Not done yet
 - `JointRootCert/Manuscript.lean` and `lean/README.md` still index the 62 old results; the new ones are listed only here.
