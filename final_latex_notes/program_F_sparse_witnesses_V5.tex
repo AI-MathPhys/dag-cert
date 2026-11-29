@@ -2263,4 +2263,281 @@ approximately $3,459.16$ for mixture acquisition and $1,196.06$ for
 singleton acquisition.  No uniform performance dominance over
 $\Theta$ is claimed.
 
+
+% Appended iteration V5; all prior text preserved.
+\clearpage
+\section{V5: checking the separation against the production interface}
+\label{sec:f5-production}
+\noindent\textbf{Added 28 November 2026, during research iteration V8.}
+The user's new directions ask for mathematical consolidation and a
+check that the mixture-acquisition separation connects to the actual
+algorithm and its safeguard. No new simulation or benchmark is run in
+this update. The source audited is repository commit
+\href{https://github.com/AI-MathPhys/dag-cert/commit/82674f8f96eb533b93964c03730a0bc2e333e176}
+{\texttt{82674f8}}. V1--V4 are preserved verbatim.
+
+The conclusion is a precise limitation. V4 establishes an unbounded
+separation for its specified proxy-enabled query dictionary and policies.
+It does not yet establish that rate for the production terminal-query
+interface, optimistic candidate selection, or mean-margin safeguard.
+The missing query is essential: removing it forces a quadratic lower
+bound for \emph{every} uniformly correct policy on the same family.
+This is a mathematical model/interface audit, not a claim that mixtures
+fail to help the implemented method in other instances.
+
+\subsection{What the audited implementation actually selects}
+The class \texttt{SupportStructure} in
+\path{dagcert/_core/v7_bayesian_ucd.py} sets its experiment index set to
+\texttt{graph.leaves}; its cost vector has that same length. The function
+\texttt{select\_gp\_arm\_with\_beta} in
+\path{dagcert/acquisition.py} returns one of these terminal indices.
+For \texttt{cd\_joint}, it chooses a root containing a globally
+optimistic terminal, obtains a conic witness, and uses that witness's
+contrast only when its posterior mean is at most $\varepsilon/2$.
+Otherwise it replaces the contrast by the outsider minus the optimistic
+inside terminal. The singleton ablation has its own candidate/challenger
+selection and also uses this mean-margin override.
+
+The adaptive selector in \path{dagcert/adaptive_ma.py} retains the same
+override before its hard, credit, or periodic progress gate and before
+evaluating the auxiliary acquisition objective. Its query shortlist is
+again drawn from terminal indices. These facts are source contracts,
+not statements about every possible future extension of the repository.
+In particular, a posterior over terminal values can encode correlations
+from a feature model without thereby adding a measurement of a feature
+direction that is absent from the query index set.
+
+V4 instead fixes the candidate action, adds a nonterminal measurement
+with feature $e_0$, and forces a full-spanning schedule with period $q$.
+Its parameter-ball correctness theorem also uses its stated time-uniform
+ellipsoid. The production GP radius may have a prior-predictive
+interpretation. Comparing the models requires matching all these
+contracts, not only the variance-reduction formula.
+
+\subsection{Removing the proxy rules out constant expected cost}
+Use V4's notation $a=1/R$, $R\ge2$, with roots
+\[
+ S(\mathsf A)=\{e_1,-e_1\},\qquad
+ S(\mathsf B)=\{ae_0\},\qquad \varepsilon=a/2,
+ \qquad \Theta=\{\theta:\|\theta\|_2\le1\}.
+\]
+In this subsection the \emph{only} queries are the three terminal
+features $e_1,-e_1,ae_0$. Each costs one and returns its inner product
+with $\theta$ plus fresh independent $N(0,1)$ noise.
+
+\begin{theorem}[A terminal-query obstruction to the V4 rate]
+\label{thm:f5-terminal-lower}
+Let $0<\delta<1/2$. Any randomized policy that terminates almost surely
+and returns an $\varepsilon$-correct root with probability at least
+$1-\delta$ for every $\theta\in\Theta$ satisfies
+\begin{equation}
+ \E_0\tau\ \ge\ 2R^2\,\operatorname{kl}(1/2,\delta)
+ =R^2\log\frac{1}{4\delta(1-\delta)}
+ \ \ge\ (1-2\delta)^2R^2.
+ \label{eq:f5-terminal-lower}
+\end{equation}
+This applies irrespective of the acquisition score, candidate-selection
+rule, certificate computation, or exploration safeguard.
+\end{theorem}
+\begin{proof}
+If $\E_0\tau=\infty$ there is nothing to prove. Otherwise, at
+$\theta=0$ the two output probabilities sum to one, so at least one
+is at least $1/2$.
+
+If $\Prb_0(\widehat a=\mathsf A)\ge1/2$, compare to
+$\theta'=e_0$. There $V_{\mathsf A}=0$ and
+$V_{\mathsf B}=a>\varepsilon$, so correctness gives
+$\Prb_{\theta'}(\widehat a=\mathsf A)\le\delta$.
+The $e_1,-e_1$ query laws are identical under the two parameters;
+an $ae_0$ observation has divergence $a^2/2$.
+Sequential change of measure and binary data processing therefore give
+\[
+ \frac{a^2}{2}\E_0N_{ae_0}
+ \ge \operatorname{kl}(1/2,\delta).
+\]
+If instead $\Prb_0(\widehat a=\mathsf B)\ge1/2$, compare to
+$\theta''=ae_1$. Now $V_{\mathsf A}=a>\varepsilon$ and
+$V_{\mathsf B}=0$, so the probability of output $\mathsf B$ is at
+most $\delta$. Only the $\pm e_1$ observations distinguish the two
+parameters, each with divergence $a^2/2$. Thus
+\[
+ \frac{a^2}{2}\E_0(N_{e_1}+N_{-e_1})
+ \ge \operatorname{kl}(1/2,\delta).
+\]
+Both alternatives belong to the unit ball, and each count is at most
+$\tau$, proving the first inequality.
+
+For completeness, the stopped inequality does not assume that an
+adaptively selected empirical mean has a fixed-count Gaussian law.
+Truncate the transcript at $T$. Policy selection and private-randomness
+factors cancel between parameters; each conditional Gaussian response
+contributes its indicated divergence. Partitioning this finite
+transcript according to the event ``the chosen root was output by
+$T$'' gives binary KL by the log-sum inequality. Its base probability
+converges to at least $1/2$ and its alternative probability is at most
+$\delta$. Let $T\to\infty$ and use monotone convergence for the
+query counts. This proves the displayed stopped bounds.
+
+The identity follows by expanding binary KL at $1/2$.
+Finally $\operatorname{kl}(p,q)\ge2(p-q)^2$: as a function of $p$,
+its second derivative is $1/[p(1-p)]\ge4$, while its value and first
+derivative vanish at $p=q$. Integrating twice proves the inequality
+and the final rational lower bound in \eqref{eq:f5-terminal-lower}.
+\end{proof}
+
+The change-of-measure ingredient is classical; see
+\href{https://jmlr.org/papers/volume17/kaufman16a/kaufman16a.pdf}
+{Kaufmann, Capp\'e and Garivier (2016), Lemma 1}.
+The present conclusion is the query-dictionary obstruction for the
+existing separation family. It does not contradict V4: the proxy $e_0$
+has order-one information against $\theta'=e_0$, whereas the terminal
+$ae_0$ has only order-$a^2$ information.
+
+The theorem is uniform in the fixed parameter, just as V4's correctness
+claim. It is not a lower bound for every policy with only a Gaussian
+prior-predictive guarantee. For example, a prior supported entirely on
+$\theta=0$ permits a zero-observation correct answer. The statistical
+contract must be retained when interpreting this obstruction.
+
+\subsection{Turning the proxy into a terminal changes the decision problem}
+\begin{proposition}[The direct two-root embeddings do not preserve V4]
+\label{prop:f5-embedding}
+Retain the original two actions and add feature $e_0$ as a terminal.
+If it is reachable by $\mathsf A$, whether or not it is also reachable
+by $\mathsf B$, then $\mathsf A$ is optimal for every $\theta$.
+If it is reachable only by $\mathsf B$, the resulting terminal-query
+problem still has the lower bound \eqref{eq:f5-terminal-lower} at zero
+for every uniformly $\delta$-correct policy.
+\end{proposition}
+\begin{proof}
+If $e_0$ is in $\mathsf A$'s support, then
+\[
+ ae_0=a e_0+\frac{1-a}{2}e_1+\frac{1-a}{2}(-e_1)
+ \in\operatorname{conv}S(\mathsf A).
+\]
+The same is true of $e_0$ itself if it is shared. Hence every feature
+of $\mathsf B$ lies in that convex hull, implying
+$V_{\mathsf B}(\theta)\le V_{\mathsf A}(\theta)$ for all $\theta$.
+
+If $e_0$ belongs only to $\mathsf B$, use the same majority-output
+argument as before, but compare a frequent $\mathsf A$ answer at zero
+to $\theta'=ae_0$, and a frequent $\mathsf B$ answer to
+$\theta''=ae_1$. In the first alternative, $\mathsf B$ has value
+$a>\varepsilon$ and $\mathsf A$ has value zero. Every query mean
+changes by magnitude at most $a$, including the new proxy terminal,
+so each observation contributes at most $a^2/2$ divergence. In the
+second alternative only the $\pm e_1$ means change, also by magnitude
+$a$. The same stopped-information bound proves the claim.
+\end{proof}
+
+Adding a new root action or changing the geometry in another way is
+a different problem and requires its own theorem. The proposition is
+about these direct embeddings, not an impossibility theorem for all
+terminal-only mixture/singleton separations.
+
+\subsection{The mean-margin safeguard changes the V4 query rule}
+Even if an implementation is enlarged to allow the measurement-only
+proxy, the actual safeguard remains a separate proof obligation.
+Consider a V4-compatible Gaussian state after one $e_0$ measurement,
+with no nuisance measurements:
+\[
+ \Sigma=\operatorname{diag}(1/2,1),\qquad
+ m=(u,0),\qquad 4/5\le u\le6/5,
+ \qquad \beta\ge2,
+ \qquad \varepsilon=a/2.
+\]
+At zero true parameter this range of $u$ occurs with positive
+probability after the first proxy measurement.
+
+\begin{proposition}[A positive-probability safeguard discrepancy]
+\label{prop:f5-safeguard}
+For every $R\ge2$ at the displayed state, both roots are uncertified,
+the optimistic terminal belongs to $\mathsf A$, and the exact conic
+mixture for its outsider has $h=0$. On an acquisition step not replaced
+by V4's forced schedule, its mixture rule queries the proxy $e_0$.
+For example, query two is such a step when $q\ge3$.
+The mean-margin safeguard replaces its contrast by
+$ae_0-e_1$ or $ae_0+e_1$ and queries a nuisance coordinate instead.
+\end{proposition}
+\begin{proof}
+The dual objective in V4 is
+$au+\beta\sqrt{a^2/2+h^2}$, uniquely minimized at $h=0$.
+Its mean contrast is $au>a/4=\varepsilon/2$, so the safeguard triggers.
+An optimistic inside terminal has upper value $\beta$; the outsider
+has upper value $a(u+\beta/\sqrt2)<\beta$ because $a\le1/2$,
+$u\le6/5$ and $\beta\ge2$.
+Action $\mathsf A$ has bound $a(u+\beta/\sqrt2)>a/2$.
+Action $\mathsf B$ has bound
+$-au+\beta\sqrt{1+a^2/2}\ge2-3/5>a/2$.
+Thus stopping does not preempt the discrepancy.
+
+For the mixture contrast $(a,0)$, the two proxy/nuisance variance
+reductions are $a^2/6$ and zero. For the safeguarded singleton contrast
+$(a,\mp1)$ they are $a^2/6$ and $1/2$, so the maximizing query changes.
+Finally at zero the first ridge posterior coordinate is
+$u=\xi/2$ for $\xi\sim N(0,1)$; the interval
+$\xi\in[8/5,12/5]$ has positive probability. This proves the stated
+history is not a probability-zero numerical artifact.
+\end{proof}
+
+This proves a policy mismatch, not a new asymptotic runtime lower bound
+for the proxy-enabled safeguarded algorithm. The terminal-query lower
+bound and this safeguard discrepancy have separate roles. Neither
+should be silently upgraded to a claim about every production trajectory.
+
+\subsection{What a progress gate does and does not transfer}
+For exact nonnegative progress ratios $0\le\rho_t\le1$, costs $c_t>0$,
+and $0<\gamma\le1$, the ideal credit gate maintains
+\[
+ 0\le B_{t+1}\le B_t+c_t(\rho_t-\gamma).
+\]
+Summation proves
+\begin{equation}
+ \gamma\sum_{t<T}c_t\le B_0+\sum_{t<T}c_t\rho_t.
+ \label{eq:f5-credit}
+\end{equation}
+For a hard gate $\rho_t\ge\gamma$, the same relation holds with
+$B_0=0$. These deterministic inequalities preserve a comparison to
+the \emph{chosen baseline contrast}'s information progress. They do
+not require sampling every query direction and are not the periodic
+full-spanning schedule used in V4. For example, a constant contrast
+$(a,0)$ makes a nuisance query's ratio zero; a positive hard gate
+forbids that query. A credit gate permits it only after sufficient
+credit is available. Conversely, a singleton contrast can make the
+useful proxy's relative score arbitrarily small as $R$ grows.
+
+The repository's determinant-growth theorem for a progress gate is a
+worst-case upper bound under its stated confidence and width hypotheses.
+It is not a ratio of the realized or expected stopping times of two
+different policies. Its right-hand determinant and stopping-dependent
+radius can also differ across policies. The already proved bound does
+not therefore supply V4's missing production equivalence. This audit
+does not refute that conditional determinant-growth theorem.
+
+The literal implementation also uses floating score floors and
+eligibility tolerances. The exact algebra above is its mathematical
+contract, not a floating-point formal verification. The small checks
+below are deliberately separated from such a claim.
+
+\subsection{Deterministic checks and the paper-facing conclusion}
+The script \path{program_F_production_audit_V8.py} binds the audited
+source files by SHA-256, checks the rational feature/mean/divergence
+identities and the exact convex-hull embedding, and invokes the
+production selectors on the explicit safeguard states with an exact
+synthetic witness. No random rewards are generated and no campaign is
+run. Selector checks concern only those stated states; they neither
+prove a rate nor reproduce V4's simulations.
+
+The correct paper-facing statement is that V4 proves a fundamental
+advantage of mixture-directed evidence in an explicitly stated
+measurement-proxy model. It may motivate the production method, but
+its $O_\delta(1)$ versus $\Theta_\delta(H\log(eH))$ theorem cannot be
+described as a theorem for the current terminal-only safeguarded
+implementation. A production-rate claim needs a different terminal-only
+family and a proof for the actual root, challenger, safeguard, and
+stopping rules, or an explicitly extended measurement interface with a
+new safeguard analysis. Pursuing that separate theorem is deferred;
+this iteration completes the requested connection audit without
+expanding mixture theory further.
+
 \end{document}

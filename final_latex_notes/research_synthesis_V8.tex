@@ -1,0 +1,2502 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\DeclareMathOperator{\conv}{conv}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\supp}{supp}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\norm}[1]{\lVert#1\rVert}
+\title{Decision certification: selected results and research priorities\\
+Consolidation V1 accompanying the focused V5 iteration}
+\author{Research notes for the \texttt{dag-cert} theory expansion}
+\date{28 November 2026}
+\begin{document}
+\maketitle
+
+\section{Purpose and status}
+The four preceding iterations generated six cumulative research records.
+This document selects a smaller collection of results that can support a
+coherent manuscript, records a concrete correction, and distinguishes
+established mathematics from the remaining algorithmic work. It is a
+consolidation document, not a claim that all six original research goals
+have been solved. The focused fifth iteration continues Programs B, C,
+and E; Programs A, D, and F retain their finalized V4 files.
+
+The baseline is \texttt{AI-MathPhys/dag-cert}, commit
+\begin{center}\small\texttt{c9b11c0674b467cdda32a23ef57d558551675095}.\end{center}
+Remote main was checked again on 28 November 2026 and was unchanged.
+All 24 V1--V4 program-note
+hashes are frozen in \path{source_provenance_V5.json}. The new B, C, and E
+notes preserve their V4 bodies byte for byte and append material before
+the closing document command. Mathematical proof, exact finite checks,
+floating-point diagnostics, and simulated observations have distinct
+roles throughout this record.
+
+\section{A compact mathematical backbone}
+\subsection{Retained flexibility as a geometric object}
+Let $P_a\subseteq P\subset\R^d$ be nonempty compact convex feature sets,
+and let $C\subset\R^d$ be nonempty compact convex parameter uncertainty.
+Write $h_K(u)=\max_{x\in K}x^\top u$ and
+\[
+ r_a(\theta)=h_P(\theta)-h_{P_a}(\theta),\qquad
+ R_C(a)=\max_{\theta\in C}r_a(\theta),\qquad
+ C_0=\conv(C\cup\{0\}).
+\]
+Program A establishes
+\begin{equation}\label{eq:geometry}
+ R_C(a)=\max_{q\in P}\min_{p\in P_a}h_{C_0}(q-p).
+\end{equation}
+Consequently, for $\varepsilon\ge0$,
+\[
+ R_C(a)\le\varepsilon
+ \quad\Longleftrightarrow\quad
+ P\subseteq P_a+\{g:h_{C_0}(g)\le\varepsilon\}.
+\]
+For completeness, minimax duality at each fixed $q$ gives
+\[
+ \min_{p\in P_a}\max_{\theta\in C_0}(q-p)^\top\theta
+ =\max_{\theta\in C_0}\{q^\top\theta-h_{P_a}(\theta)\}.
+\]
+Maximizing over $q$ gives $R_{C_0}(a)$. Since $r_a\ge0$ and is positively
+homogeneous, adding radial segments from the origin does not change its
+maximum, so $R_{C_0}(a)=R_C(a)$. Compactness of $P_a$ attains the inner
+minimum and proves the containment equivalence. These are applications
+of classical convex minimax theory; their value here is the decision
+interpretation and the resulting computational contracts.
+
+The quantifier order in \eqref{eq:geometry} is essential. The retained
+mixture can depend on the challenger. For $P_a=Q=[-1,1]$ and
+$C=[-1,1]$, $\max_{q\in Q}\min_{p\in P_a}|q-p|=0$ whereas
+$\min_{p\in P_a}\max_{q\in Q}|q-p|=1$. A common mixture for an entire
+frontier envelope gives a conservative relaxation.
+
+\subsection{Adversarial decisions require winning and blocking sets}
+For a finite deterministic perfect-information MIN--MAX DAG, write
+\[
+ V_\theta(b)=\max_{W\in\mathcal W_b}\min_{z\in W}\phi_z^\top\theta,
+ \qquad
+ V_\theta(a)=\min_{H\in\mathcal H_a}\max_{y\in H}\phi_y^\top\theta.
+\]
+Here $\mathcal W_b$ is the finite family of minimal winning sets and
+$\mathcal H_a$ its corresponding blocking-family construction for $a$.
+Program D proves
+\[
+ V_\theta(b)-V_\theta(a)
+ =\max_{W\in\mathcal W_b,H\in\mathcal H_a}
+       \min_{z\in W,y\in H}(\phi_z-\phi_y)^\top\theta.
+\]
+An intersecting pair $W\cap H\ne\varnothing$ contributes at most zero.
+For every remaining pair, minimax duality gives
+\begin{equation}\label{eq:opposing}
+ \max_{\theta\in C}\min_{z\in W,y\in H}(\phi_z-\phi_y)^\top\theta
+ =\min_{p\in\Delta(W),q\in\Delta(H)}h_C(\Phi_Wp-\Phi_Hq).
+\end{equation}
+The product weights $p_zq_y$ show that every pair of marginal mixtures
+is feasible in the convex hull of pairwise differences, which verifies
+the right-hand representation. This extends the common-parameter
+comparison beyond all-MAX reachability.
+
+Equation \eqref{eq:opposing} is not a polynomial-time algorithm for an
+unrestricted graph. Program D gives an NP-hardness reduction for finding
+a positive robust violation, and an exact fixed-dimension alternative.
+Its V4 planar algorithm enumerates at most $1+2M(M-1)$ algebraic
+candidates for $M$ listed terminal features and evaluates the original
+DAG at those candidates. It handles singular ellipses and threshold
+equality. Linearity of terminal rewards and two-dimensional parameter
+geometry are substantive assumptions.
+
+\subsection{One sparsity argument covers single and opposing mixtures}
+The following short consequence of Program F's fiber argument also
+clarifies which dimension should enter the two-mixture bound.
+
+\begin{lemma}[Linear costs on a fixed uncertainty fiber]\label{lem:fiber}
+Partition a nonnegative vector $w$ into $k$ blocks, each constrained to
+sum to one. Let $A$ have rank at most $r$, and suppose
+\[
+ \min_w \{b^\top w+f(Aw)\}
+\]
+has an optimizer. There is an optimizer with at most $r+k$ positive
+entries. More precisely, the bound is the rank of the matrix obtained
+by stacking $A$ and the $k$ block-sum rows.
+\end{lemma}
+\begin{proof}
+Take an optimum with more positive entries than that matrix rank.
+There is a nonzero dependence $h$ supported on those entries with
+$Ah=0$ and zero sum in each block. In particular $h$ has both positive
+and negative entries. Choose its sign so that $b^\top h\le0$. Put
+$t=\min_{h_i<0}w_i/(-h_i)>0$. Then $w+th$ is feasible, preserves $Aw$,
+and removes at least one positive coordinate. Its objective cannot
+increase. Since the starting point was globally optimal, it remains
+optimal. Repeating the finite support reduction proves the assertion.
+Convexity of $f$ is not required.
+\end{proof}
+
+\begin{corollary}[Mean and residual penalties do not cost an extra atom]
+For an ellipsoid $C=m+L\mathbb B_2(\beta)$ of rank $r=\rank L$,
+an optimal single retained witness has support at most $r+1$, even with
+arbitrary linear residual penalties. An optimal opposing pair in
+\eqref{eq:opposing} has total support at most $r+2$, including when
+$m\notin\operatorname{range}(L)$.
+\end{corollary}
+\begin{proof}
+For one mixture, set $A=L^\top\Phi$ and place all mean and residual
+terms in $b$. For two mixtures use
+$A=(L^\top\Phi_W,-L^\top\Phi_H)$, two block-sum rows, and
+$f(v)=\beta\norm{v}_2$. The mean term is linear in the concatenated
+weights. Lemma~\ref{lem:fiber} applies in both cases.
+\end{proof}
+This is an optimization statement. It does not assert that a universal
+linear representation of every contrast can discard its mean coordinate:
+Program A's exact geometry can require rank $r+1$. Preserving an entire
+objective on every input and finding one sparse minimizer are different
+requirements.
+
+\section{Two manuscript edits justified by complete proofs}
+The prepared file \path{manuscript_corrections_V5.patch} changes only
+Appendix N's coordinate-slack wording and sparse-witness statement/proof.
+It has not been applied to the manuscript.
+
+For a box $[c-h,c+h]$, choose a mean-optimal corner
+$\phi^{\rm opt}_j=c_j+h_js_j$, where $s_j\in\{-1,1\}$ agrees with the
+sign of nonzero $m_j$ and is arbitrary when $m_j=0$. The correct bound is
+\begin{equation}\label{eq:box}
+ 0\le\sup_{\phi\in[c-h,c+h]}
+ \{m^\top(\phi-\phi^{\rm opt})+
+                    \beta\norm{L^\top(\phi-\phi^{\rm opt})}_2\}
+ \le\sum_j2h_j[\beta\norm{L^\top e_j}_2-|m_j|]_+.
+\end{equation}
+Indeed write the displacement as $-\sum_j2h_jt_js_je_j$,
+$0\le t_j\le1$, and apply the triangle inequality. Maximizing the
+resulting separable linear upper bound gives \eqref{eq:box}.
+It vanishes when every active coordinate satisfies
+$|m_j|\ge\beta\norm{L^\top e_j}_2$.
+
+It is generally not exact. For $[-1,1]^2$, $m=(1/2,1/2)$, $L=I_2$,
+and $\beta=1$, the four corner values are $0,1,1,2\sqrt2-2$.
+The function being maximized is convex, so its maximum over the box is
+the largest corner value, namely $1$. The coordinate formula is $2$.
+Replacing ``exact'' by ``a sound upper bound'' corrects the claim while
+preserving the stopping-rule implication.
+
+The second edit replaces the extra residual-dependent atom by the
+$r+1$ bound of Lemma~\ref{lem:fiber} and replaces the original proof.
+Constant residuals alone do not remove the mean term: for
+$L=(1,0)^\top$, $m=(0,1)^\top$, and features $(0,0),(0,1)$, both
+transformed features $L^\top\phi$ vanish but their means differ.
+The fiber proof handles this case directly. These edits do not constitute
+a comprehensive audit of all other Appendix N claims.
+
+\section{The statistical contract must travel with the certificate}
+\begin{proposition}[Two routes to safe adaptive stopping]\label{prop:safety}
+Let $a_t$ be a data-measurable proposed decision and $\tau$ a stopping
+time at which a decision is returned only if its computed certificate
+passes. Either of the following contracts suffices for its respective
+notion of risk.
+\begin{enumerate}
+\item For each fixed true parameter, a simultaneous confidence event
+$\{\theta\in C_t\text{ for all }t\}$ has probability at least $1-\delta$,
+and an action passes only when its computed bound satisfies
+$R_{C_t}(a_t)\le\widehat R_t(a_t)\le\varepsilon$.
+Then $\Pr_\theta(\tau<\infty,r_\theta(a_\tau)>\varepsilon)\le\delta$.
+\item Under a specified Bayesian model, for every realized history at
+which method $j$ passes, its selected decision has conditional posterior
+error at most $\delta$. For a finite collection of such methods, any
+data-measurable choice of a passing method at $\tau$ satisfies
+$\Pr(\tau<\infty,r_\theta(a_\tau)>\varepsilon)\le\delta$ under that model.
+\end{enumerate}
+Neither contract by itself asserts termination or expected-cost
+optimality.
+\end{proposition}
+\begin{proof}
+For the first route, every decision returned on the simultaneous event
+has true regret bounded by the passing robust upper bound. A false
+return therefore lies outside that event.
+For the second, condition on the history at each deterministic time and
+on the chosen method. Selection is measurable with respect to that
+history, so the conditional error on $\{\tau=t\}$ is at most $\delta$.
+Summing gives
+\[
+ \Pr(\tau<\infty,\text{false return})
+ \le\sum_{t\ge0}\delta\Pr(\tau=t)
+ =\delta\Pr(\tau<\infty)\le\delta.
+\]
+No time-union bound is required for this conditional posterior argument.
+\end{proof}
+
+A separately calibrated frequentist confidence set at each time is not
+the first contract. Similarly, Gaussian posterior calculations on a
+fixed empirical fitness landscape do not establish that the landscape
+was sampled from the assumed prior. Paired empirical replay can measure
+certificate size, stopping times, and computation; it cannot establish
+model calibration. Programs C and E retain these distinctions.
+
+\section{Focused V5 findings}
+% V5_FINDINGS_BEGIN
+\paragraph{B: a broader discovery class, with a computable performance gap.}
+The new model has a finite hidden-environment catalog, a known finite
+access automaton, state-dependent finite query/reply kernels, and a
+finite query horizon. Structural replies can remove hypotheses and
+enable new experiments. A rational multiplicative grid compresses
+posterior states without discarding exact zero probabilities or changing
+accessibility. Products of the local rounding ratios bound how much
+each true-environment path weight differs from its compressed-model
+weight. Lower and upper linear programs then bound the original
+minimax cost, and the upper program yields an implementable policy.
+Program B V5 proves transfer for arbitrary history-dependent policies,
+not only those that originally used the compressed state.
+
+The implementation supplies exact rational Bellman lower certificates
+and direct original-kernel replay of rational recovered policies. In the
+three-mode gated example with horizon five, the full history model has
+$15{,}906$ states. A grid of ratio $17/16$ uses $592$ states, approximately
+$27$ times fewer. Its recovered policy has worst-environment expected
+cost approximately $0.864955$, while the full-history lower certificate
+is approximately $0.858120$: the feasible policy is within $0.80\%$ of
+that lower bound. These are properties of this finite example, not a
+universal compression ratio. The state bound is expensive in the number
+of hidden environments. A zero-error backup gives a useful same-error
+additive approximation guarantee; without slack control, small
+probability distortion alone does not imply a uniform relative cost
+guarantee at exactly the same error target.
+
+\paragraph{C: complete safe implementation, with a computation warning.}
+The actual multiplicative-weights allocator is now connected to pilot
+observations, validation observations, and stopping. Active-set
+enumeration makes the cost of the small quadratic projections explicit.
+Allocation has a fixed computation cap. Independent validation checks
+all actions using exact rational projection calculations and an upper
+enclosure of the logarithmic Gaussian threshold; safety does not rely
+on a floating optimizer's success flag or on reaching the desired
+allocation gap. The positive design floor supplies termination under
+the ideal Gaussian model. This is separate from allocation optimality.
+
+The predeclared experiment uses eight paired seeds on each of three
+small subproblems, for $48$ campaigns total. The protein subproblems each
+have five selected variants and independent synthetic Gaussian
+observations centered at measured fitness values. Selection includes
+extreme measured exclusive values, so these are designed subproblems,
+not a representative full-landscape study. The baseline uses the same
+pilot/validation and stopping protocol with uniform allocation.
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Subproblem & Mean observations, game & Uniform & Runtime ratio\\
+\midrule
+GB1 five variants & $550.6$ & $680.0$ & $33.1$\\
+TrpB five variants & $631.1$ & $761.3$ & $35.6$\\
+Synthetic proxy & $191.6$ & $191.3$ & $46.4$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Runtime ratios compare median measured campaign wall times; they are
+machine- and protocol-dependent. All campaigns certified with no observed
+false return. Exact certificate checks establish the recorded finite-data
+inequalities, while the sample paths remain numerical Gaussian
+simulations. The games frequently hit the cap. The modest observation
+reductions on the two designed protein panels do not establish practical
+computational efficiency, a general gain, or near-optimality. The next C
+target should remove this optimization overhead rather than refine its
+conservative asymptotic constant.
+
+\paragraph{E: useful localization on complete campaigns.}
+The replay uses the manuscript's complete GB1 VDGV campaign with $539$
+terminals and $19$ root actions, and TrpB VFVS with $670$ terminals and
+$20$ roots. For each, two fixed seeds are run in both a matched Gaussian
+prior/likelihood model and a measured-landscape assay regime. All
+certificate methods inspect the same GP-OS query tape; they do not
+generate different acquisition trajectories. Every outside terminal
+retains an explicit feasible mixture witness. The common inside pool
+has at most $24$ terminals and solver budgets are finite, so the full
+radius baseline is a feasible-mixture implementation, not an exact
+optimizer of full-ellipsoid regret.
+
+At $\delta=0.05$, full-contrast radii are approximately $24.35$ and
+$27.02$. Directional radii are approximately $3.69$--$3.76$, calibrated
+over the actual outside witnesses. Local refitting passes in $7/8$
+streams, versus $4/8$ for the full-radius implementation, at an
+observation cap of $16{,}384$. Matched-GP TrpB stopping checkpoints are
+$128$ versus $3072$, and $1024$ versus $8192$; measured-assay TrpB
+checkpoints are $768$ versus $4096$, and $512$ versus $4096$.
+One matched GB1 stream remains censored for every method. Censoring is
+retained explicitly and is not treated as an observed stopping time.
+
+At directional stopping snapshots, independently computed full-ellipsoid
+primal lower witnesses exceed the tolerance for every root action in
+these examples, using the entire retained support. This numerical
+diagnostic addresses the possible confound of the restricted inside
+pool. It is not an outward-rounded arithmetic certificate. The theorem
+is a conditional Bayesian risk statement under the stated exact Gaussian
+model; measured-landscape calibration remains unproved. Eight streams
+are sufficient to expose an effect worth investigating, not to establish
+an empirical error rate or broad acquisition speedup.
+
+The companion \href{run:research_tradeoffs_V5.pdf}{figure} displays these
+three tradeoffs. It compares representation size and cost for B,
+computational overhead for C, and stopping checkpoints for E.
+Censored runs are marked explicitly.
+% V5_FINDINGS_END
+
+\section{Novelty boundaries and manuscript placement}
+This is a targeted comparison with primary sources, not an exhaustive
+novelty certification. Several ingredients already have strong
+precedents: overlapping correct-answer regions in Bayesian active
+learning \cite{javdani}; game-based pure exploration with efficient
+allocation \cite{degenne}; selecting an easier correct answer instead of
+the highest-mean answer \cite{jourdan}; Gaussian-width experimental
+design \cite{katz}; and fixed-confidence minimax identification with
+transpositions \cite{huang}. Approximate Caratheodory constructions and
+Frank--Wolfe sparsification also have an established literature
+\cite{combettes}.
+
+The manuscript should lead with a small collection of decision-specific
+claims: retained flexibility and its exact common-parameter geometry;
+the discovery-access obstruction and a quantitatively justified policy;
+and an acquisition/certification mechanism with explicit computational
+and statistical guarantees. Winning--blocking duality plus hardness and
+the planar exact algorithm forms a coherent separate extension.
+Sparse compression is useful supporting machinery. Neither a standard
+concentration inequality nor a general-purpose minimax identity should
+be presented as the central new result by itself.
+
+The next research gate is substantive. Continue B only toward a useful
+access-model class with a controlled policy gap and explicit representation
+cost. Continue C toward a validated complete implementation and a
+competitive observations--computation tradeoff. Continue E if localized
+certificates give measured improvements under an appropriate statistical
+contract. Reopen A, D, or F for a realistic oracle model, a useful
+tractability restriction, or a result about the actual acquisition
+policy. Another narrowly tailored example or a smaller constant alone
+does not meet this gate.
+
+\begin{thebibliography}{9}
+\bibitem{javdani} S. Javdani, Y. Chen, A. Karbasi, A. Krause,
+J. A. Bagnell, and S. S. Srinivasa.
+\emph{Near Optimal Bayesian Active Learning for Decision Making}.
+AISTATS, 2014. \url{https://proceedings.mlr.press/v33/javdani14.pdf}.
+\bibitem{degenne} R. Degenne, P. Menard, X. Shang, and M. Valko.
+\emph{Gamification of Pure Exploration for Linear Bandits}. ICML, 2020.
+\url{https://proceedings.mlr.press/v119/degenne20a.html}.
+\bibitem{jourdan} M. Jourdan and R. Degenne.
+\emph{Choosing Answers in Epsilon-Best-Answer Identification for Linear
+Bandits}. ICML, 2022.
+\url{https://proceedings.mlr.press/v162/jourdan22a.html}.
+\bibitem{katz} J. Katz-Samuels, L. Jain, Z. Karnin, and K. Jamieson.
+\emph{An Empirical Process Approach to the Union Bound: Practical
+Algorithms for Combinatorial and Linear Bandits}. NeurIPS, 2020.
+\url{https://arxiv.org/abs/2006.11685}.
+\bibitem{huang} R. Huang, M. M. Ajallooeian, C. Szepesv\'ari,
+and M. M\"uller. \emph{Structured Best Arm Identification with Fixed
+Confidence}. ALT, 2017.
+\url{https://proceedings.mlr.press/v76/huang17a.html}.
+\bibitem{combettes} C. W. Combettes and S. Pokutta.
+\emph{Revisiting the Approximate Caratheodory Problem via the Frank--Wolfe
+Algorithm}. \url{https://arxiv.org/abs/1911.04415}.
+\end{thebibliography}
+
+% Appended iteration V2; all prior text preserved.
+\clearpage
+\section{V6 update: noisy policy repair, cheap allocation, and audited posterior errors}
+\label{syn:v6}
+\noindent\textbf{Added 28 November 2026.}
+This append-only update records the focused sixth iteration of Programs
+B, C, and E. All twenty-seven preceding program notes and the first
+consolidation remain unchanged. The repository baseline is the same
+commit recorded above. The complete statements, assumptions, proofs,
+executable checks, and data are in the three cumulative V6 notes.
+Programs A, D, and F remain at their reviewed V4 versions.
+
+\subsection{B: a noisy backup suffices, and history refinement closes the gap}
+The zero-error backup in V5 was restrictive. V6 allows a concrete legal
+backup with worst-environment error at most $\beta<\delta$ and cost
+at most $B$. A policy recovered from the lower occupation-flow program
+is replayed exactly under the original environment kernels. Mixing in
+the backup repairs its actual environmentwise error excess, rather than
+treating a numerical optimizer's feasibility status as a certificate.
+The implemented lower bound is independently checked through rational
+Bellman inequalities, and the final policy gives an exactly replayed
+upper bound at the original confidence target.
+
+The proof depends on the width of the path-distortion interval within
+each merged state, rather than the absolute distortion from rounding.
+With width factor $\Theta$ and slack $s=\delta-\beta$, a coarse uniform
+repair weight is
+\[
+ \lambda=\frac{\delta(\Theta-1)}{s+\delta(\Theta-1)}.
+\]
+For an exact lower-program optimum $L$, retaining the cheaper of the
+repaired mixture and the backup gives cost at most $L+\lambda B$.
+The note gives the sharper expression, the effect of a
+nonzero rational primal--dual gap, and an environmentwise repair using
+the measured risks. Dependence on risk slack is explicit; a strict
+feasibility assumption is not silently replaced by a perfect sensor.
+
+A second result keeps the rounded belief and adds the last $k$
+query--reply pairs to the controller state. These refinements are nested:
+the lower-program optima increase and upper-program optima decrease.
+At $k=H$, the finite history is retained and each distortion interval is
+a singleton, so the two programs are exact. This gives an exponential
+fallback even at boundary-feasible targets. The positive-slack grid
+guarantee and this full-history fallback have different representation
+costs and should not be conflated.
+
+The three-mode noisy-access experiments have no finite-horizon
+zero-error policy. At horizon five, the $17/16$ grid uses $1482$ states,
+versus $28668$ in full history. Its independently checked lower and
+upper costs are approximately $1.069446$ and $1.104852$; the full-history
+lower bound is approximately $1.078192$. Thus this compressed policy is
+within $2.5\%$ of that full-history certified lower bound in this example.
+At horizon four, suffix length two certifies an absolute gap below $0.036$
+with $2284$ states, versus $3505$ in full history. These are individual
+finite-model results, not uniform compression ratios.
+
+Repair is a fallback, not an experimentally dominant replacement for
+upper-program policy recovery: the numerical upper-program objectives
+are often smaller than the repaired policy costs in the main family.
+A separate exact two-observation binary example establishes why the
+fallback can matter. A legal noisy policy has error $1/4<13/50$, while
+the coarse upper program has minimum worst error $15/56>13/50$ and is
+infeasible. The obstruction is merging conservatism, not true
+statistical infeasibility.
+
+\subsection{C: inexpensive allocation with a proved pilot guarantee}
+For each action and excluded component, C computes the exact reference
+projection once. Its nonnegative dual multiplier remains feasible at
+every proposed positive definite precision. A rank-one inverse formula
+then scores the finite design menu
+\[
+ \{w^0\}\ \cup\
+ \{(1-t)w^0+te_x:x=1,\ldots,K,\ t\in\{1/4,1/2\}\}.
+\]
+The selected action/design has true information at the pilot center at
+least the best uniform-design information at that center. There are no
+additional projection solves at the proposed designs. The proof also
+transfers pilot-center distance to true-parameter distance with explicit
+Gaussian deviations and gives finite expected observation and allocation
+work bounds. Exact independent validation remains the source of
+statistical safety. None of these statements orders realized stopping
+times or proves information optimality over all designs.
+
+The final experiment was frozen before its first campaign: six
+five-terminal protein panels selected by hashes independently of
+measured fitness, plus the five-terminal proxy; eight paired seeds;
+three methods; eleven epochs maximum. All methods share exact pilot
+initialization, independent validation, and paired observation tapes.
+Consequently the uniform comparator includes that initialization cost
+and is not claimed to be the cheapest possible uniform implementation.
+
+\begin{center}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Panel & Uniform observations & Menu observations & Time ratio & Returns\\
+\midrule
+GB1 1 & 485.000 & 421.500 & 1.07 & $8/8$\\
+GB1 2 & 4150.000 & 4150.875 & 1.16 & $0/8$\\
+GB1 3 & 4150.000 & 4150.750 & 1.09 & $0/8$\\
+TrpB 1 & 1005.000 & 1007.125 & 1.15 & $8/8$\\
+TrpB 2 & 517.500 & 454.625 & 1.10 & $8/8$\\
+TrpB 3 & 1005.000 & 1200.250 & 1.14 & $8/8$\\
+Proxy & 257.500 & 133.875 & 0.96 & $8/8$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Observation columns are mean \emph{observations spent}, including
+capped runs, not estimated uncensored stopping times. Time is median
+menu runtime divided by median uniform runtime. The return count is
+the same for all three methods in every panel. Each method returns on
+$40/56$ runs and is censored on $16/56$; all $120$ returned actions are
+correct in the saved simulations. This is not empirical proof of the
+Gaussian model or of a general error rate.
+
+Among the forty completed paired runs, menu versus uniform has twelve
+earlier, twenty-five equal, and three later stopping epochs. The proxy
+benefits substantially, while TrpB panel three worsens. The game costs
+approximately $14.5$--$27.6$ times as much as the menu. Thus V6 fixes
+most of the V5 computational overhead on these small panels, with
+mixed observation gains. Exact active-set enumeration still scales
+poorly with support size; the result does not establish full-campaign
+allocation scalability.
+
+\subsection{E: sharper tails, with a real error retained in the audit}
+For feasible retained-action mixture contrasts with conditional
+Gaussian means $c_z$ and standard deviations $s_z$, the new stopping
+test sums their individual strict tail probabilities at tolerance
+$\varepsilon$. For $s_z>0$, the term is
+$\overline\Phi((\varepsilon-c_z)/s_z)$; for $s_z=0$, it is
+$\mathbf1\{c_z>\varepsilon\}$. A sum at most $\delta$ is a valid
+conditional posterior risk bound. Using the same witnesses, this test
+dominates the V5 equal-budget sufficient condition. The proof conditions
+on the realized data, so data-selected actions, witnesses, and risk
+allocations incur no further action-selection or time-union charge
+under the exact Bayesian model.
+
+The note also reduces positive standardized-margin optimization to a
+convex quadratic program. With margin vector $a$ and contrast covariance
+$K$, minimize $y^\top Ky$ subject to $y\ge0$, $a^\top y=1$, then
+normalize $p=y/(\mathbf1^\top y)$. Degenerate deterministic witnesses
+are handled separately. The finite numerical implementation retains
+earlier feasible witnesses and accepts a new one only after recalculating
+its risk; it does not claim outward-certified Gaussian arithmetic or
+global optimality from a solver status.
+
+On the eight fixed V5 tapes and checkpoint grids, summing tails gives
+six earlier correct returns, one unchanged correct return, and one
+newly uncensored \emph{incorrect} return. The latter is matched-model
+GB1 seed 5101: the returned root has true regret $0.030063$, exceeding
+$\varepsilon=0.015$. V5 was censored at $16384$ observations; summed
+tails return at $6144$, and margin optimization at $3072$. The extra
+optimization has no further stopping gain on the seven other streams.
+
+This error was investigated rather than removed. Independent graph
+and full-support evaluation agree on the regret. The generated prior
+truth and all $16384$ Gaussian rewards reproduce the saved tape
+exactly. Independent batch posterior computation followed by $131072$
+draws at each of the two stops estimates actual action-error probability
+near $2.05\%$. The computed union bounds are approximately $2.434\%$
+and $4.980\%$. The draws are a numerical conditional diagnostic, not
+a proof of calibration across repeated campaigns. A realized error is
+compatible with a nonzero posterior error allowance; four matched-model
+streams are much too few to estimate the repeated-campaign error rate.
+The four measured-assay streams still use a working Gaussian model and
+do not acquire frequentist validity from faster stopping.
+
+\subsection{Research priorities after V6}
+B remains the strongest foundational direction: state ambiguity,
+strict feasibility, and exact finite refinement now have explicit
+roles. Further work should improve useful compression or model scope,
+not merely repeat a noisy toy family. C now has a credible cheap
+allocation baseline; the next substantial question is scalable
+projection work and performance on broader supports. E's simple
+summed-tail rule merits broader calibration and robustness testing.
+The additional margin solver is mathematically useful, but the present
+data do not show extra correct decisions or justify promoting it over
+the simpler rule.
+
+The companion \href{run:research_tradeoffs_V6.pdf}{V6 tradeoff figure}
+marks both censored and erroneous returns explicitly. Classical
+ingredients remain classical: rank-one inversion, dual feasibility,
+Gaussian chance constraints, risk allocation, and convex quadratic
+optimization are not claimed as new by themselves. The primary Gaussian
+chance-constraint treatment is in
+\href{https://stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf}{Boyd and
+Vandenberghe, \emph{Convex Optimization}}, Section 4.4; risk allocation
+also appears in
+\href{https://dspace.mit.edu/server/api/core/bitstreams/1bcd431a-3fdd-4735-a689-2ea5d1f2b5d0/content}{Blackmore, Ono, and Williams (2011)}.
+No publication-priority claim follows from this targeted comparison.
+
+
+% BEGIN APPEND-ONLY SYNTHESIS V3 / PROGRAM ITERATION V7
+\clearpage
+\section{V7 update: exact compression, wide-support allocation, and a fresh audit}
+\label{syn:v7}
+\noindent\textbf{Added 28 November 2026.}
+Three agents continued B, C, and E in parallel. Their cumulative V7
+notes preserve all earlier source bodies and append the new proofs,
+algorithms, and results. All thirty finalized V1--V6 program notes and
+both earlier syntheses remain unchanged. A, D, and F remain at V4.
+The experiments retain baseline \texttt{c9b11c0}; remote main advanced
+to \texttt{0876cd3}, whose new manuscript is reviewed separately below.
+This distinction supersedes the earlier updates' descriptions of an
+unchanged remote. No production sources were modified.
+
+\subsection{B: exact likelihood signatures replace rounding in a finite class}
+For a finite rational environment catalog with common full-support
+reply kernels, take each likelihood ratio relative to one environment.
+A polynomial gcd-only algorithm represents their numerators and
+denominators in pairwise-coprime integer factors. Prime factorization
+is unnecessary. Let $A$ be the integer exponent matrix with one column
+per observed-access/query/reply type. The exact signature dimension is
+\[
+ d=\rank_{\mathbb Q}[\mathbf1^\top;A]-1.
+\]
+Select $d$ actual rows of $A$ to augment the time row. The resulting
+integer signature, together with time and observed access, determines
+the posterior exactly and updates additively after each reply.
+The quotient occupation LP has the full set of attainable
+environmentwise costs and losses of randomized history policies.
+It therefore handles boundary-feasible confidence targets without a
+strictly feasible backup or any abstraction error.
+
+If selected integer increments have magnitude at most $W$, the state
+count is at most
+\[
+ (H+1)|\mathcal V|(2HW+1)^d.
+\]
+The note proves polynomial bit complexity for fixed $d$, charging gcd
+preprocessing, exact rational decoding, and LP encoding. This is
+polynomial in numerical horizon $H$, not in $\log H$, and requires an
+explicit finite access model. Its minimality theorem concerns rational
+additive encoders over all nonnegative count vectors with time retained.
+It does not assert minimality on every restricted set of legal histories.
+Real log-likelihood rank alone is insufficient: two binary channels
+with odds increments $2^{\pm1}$ and $3^{\pm1}$ have scalar log odds but
+need two integer coordinates, giving cubic state growth with horizon.
+
+For a hidden bit with query reliabilities $2^j/(1+2^j)$,
+$j=1,\ldots,J$, all odds are integer powers of two. With every query
+available, $J\ge2$ and $H\ge1$, the exact number of signature/time states is
+$JH(H+1)+H$, versus $\binom{H+2J}{2J}$ count states. At $J=8,H=20$
+these are $3380$ and $7{,}307{,}872{,}110$. This is a proved family,
+not a selected empirical compression ratio.
+
+The unchanged noisy discovery experiment gives the following
+outward-rounded finite-model cost brackets:
+\begin{center}
+\small
+\begin{tabular}{rrrrr}
+\toprule
+$H$ & signature states & ordered histories & lower & achievable upper\\
+\midrule
+4 & 498 & 3505 & 1.102511130 & 1.102511131\\
+5 & 1482 & 28668 & 1.078192339 & 1.078192340\\
+6 & 4026 & 243559 & 1.067342392 & 1.067342393\\
+7 & 10098 & 2141546 & 1.063891424 & 1.063891425\\
+8 & 23595 & 19396205 & 1.063053081 & 1.063053082\\
+\bottomrule
+\end{tabular}
+\end{center}
+Exact rational policy--dual gaps are below $1.4\cdot10^{-15}$.
+The large history counts are computed by an exact access-state
+recurrence; those trees are not materialized. At $H=5$, count compression
+already gives $1484$ states, versus $1482$ for signatures, so most
+empirical savings here come from count/permutation merging established
+in V3. The same $1482$ states now remove V6's rounding gap: the exact
+cost near $1.07819$ replaces its repaired upper cost near $1.10485$.
+The next useful question is whether scientifically meaningful catalogs
+have small integer likelihood dimension, rather than extending this
+same toy to ever larger horizons.
+
+\subsection{C: exact projection and menu pruning now handle full supports}
+For independent Gaussian means with positive diagonal precision $D$,
+the projection onto $\lambda_z-\lambda_y\ge\varepsilon$ for all retained
+$y$ reduces to the unique scalar root
+\[
+ d_z(t-c_z+\varepsilon)=\sum_{y\in S}d_y(c_y-t)_+.
+\]
+The optimal coordinates are $\lambda_z=t+\varepsilon$ and
+$\lambda_y=\min(c_y,t)$; multipliers are
+$\alpha_y=d_y(c_y-t)_+$. Sorting inside centers and sharing weighted
+prefix sums gives $O(\log(|S|+1))$ exact threshold/value work per
+outsider after the shared sort. Explicit multiplier output has an
+additional cost proportional to its size. The note includes KKT,
+tie, center-feasibility, rational bit-length, and output-cost proofs.
+The manuscript already has a scalar Bernoulli clipping reduction;
+scalar reduction itself is not claimed as a new invention.
+
+For homoscedastic noise, uniform reference design, and menu steps
+at most $1/2$, the best reused-dual menu value needs at most two arm
+candidates per action: a maximal-center retained arm, and the unique
+minimum-information outsider when one exists. Every omitted arm is
+dominated by these or by the included uniform design. This is exact
+optimization of the finite lower-bound menu, not of all allocation
+designs. The fast projection branch does not cover general
+non-diagonal models.
+
+The frozen experiment uses six cases: hash-selected terminal subsets
+of sizes $32$ and $128$ from each protein graph, plus the full GB1
+and TrpB supports. Four paired seeds and uniform/menu policies give
+$48$ campaigns. Each uses fixed landscape means, independent Gaussian
+noise with standard deviation $0.16$, tolerance $0.05$, and at most
+$24$ epochs. All $48$ return correctly in these simulations; none is
+censored. That observation is not proof of a general error rate.
+
+\begin{center}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Case & uniform observations & menu observations & time ratio\\
+\midrule
+GB1, 32 terminals & 5376 & 4382.75 & 2.64\\
+GB1, 128 terminals & 263680 & 263789 & 1.26\\
+GB1, full 539 & 4208512 & 4208804.50 & 1.20\\
+TrpB, 32 terminals & 82176 & 41243 & 1.23\\
+TrpB, 128 terminals & 2098688 & 1050239 & 1.19\\
+TrpB, full 670 & 4214300 & 3689678.50 & 1.22\\
+\bottomrule
+\end{tabular}
+\end{center}
+Observation columns are means over four runs; time ratio is median
+menu time divided by median uniform time. Both methods charge pilot
+initialization. Menu roughly halves observations on the two restricted
+TrpB cases. On full GB1 it gives the same stopping epochs, with small
+count-rounding differences. On full TrpB one of four runs stops one
+epoch earlier, reducing mean observation use by about $12.4\%$.
+Full-support median campaign times are about $32.0/38.3$ seconds
+(uniform/menu) for GB1 and $40.7/49.6$ seconds for TrpB.
+
+These are Gaussian sufficient-statistic simulations: an arm's sum is
+generated as $N\theta+\sigma\sqrt N Z$. The millions of observations
+are represented measurements, not millions of individually generated
+rewards or physical assays. Paired policies share block standard
+normals, not individual-observation prefixes when counts differ.
+Runtime includes the actual exact projection, allocation, and
+validation arithmetic, but cannot be interpreted as laboratory
+acquisition time. The full independent-arm confidence ellipsoid still
+has dimension $K$, and this statistical cost now dominates. A faster
+projection solver does not remove it. Exact checks certify inequalities
+for the recorded rational data; the ideal Gaussian-law theorem remains
+distinct from floating random-number generation.
+
+\subsection{E: repeated-campaign gains with censoring and an error retained}
+A protocol frozen before its first run fixed 128 fresh campaigns:
+64 GP-drawn GB1 landscapes and 64 GP-drawn TrpB landscapes, on complete
+campaign graphs with $539/670$ terminals. Both stopping rules inspect identical
+feasible witnesses on a shared full-radius GP-OS query tape.
+Tolerance is $0.015$, target error $0.05$, and the observation cap is
+$8192$. All 128 campaigns finished with no outcome-dependent change
+to rules, checkpoints, seeds, or cap. V5/V6 outcomes are excluded from
+these fresh audit counts and remain unchanged in their earlier notes.
+
+\begin{center}
+\small
+\begin{tabular}{llrrrr}
+\toprule
+Dataset & rule & returns & errors & censors & mean capped observations\\
+\midrule
+GB1 & equal budget & 38/64 & 0 & 26 & 5744\\
+GB1 & summed tails & 57/64 & 1 & 7 & 2920\\
+TrpB & equal budget & 64/64 & 0 & 0 & 1552\\
+TrpB & summed tails & 64/64 & 0 & 0 & 660\\
+\bottomrule
+\end{tabular}
+\end{center}
+The nineteen extra GB1 returns include eighteen correct actions and
+one incorrect action. Among paired returns, summed tails are earlier
+in $37/38$ GB1 and $57/64$ TrpB cases. Mean capped observation use falls
+by approximately $49.2\%$ and $57.5\%$ respectively. These means
+include censored runs at the cap; they are not uncensored expected
+stopping times. The single new error is campaign \texttt{gb1\_038},
+which returns at $4096$ with true regret $0.0155159958>0.015$ and
+recomputed tail sum approximately $0.037651$. Equal remains censored
+on that tape. The error survives independent graph and posterior checks.
+
+The new proof distinguishes censoring from correctness. Under the
+exact Bayesian model, if $R$ indicates return and $E$ an erroneous
+return, then $\Pr(E=1)\le\delta\Pr(R=1)$. For iid campaigns within one
+fixed dataset/method stratum, conditioning on the returned count $N=n$
+gives errors $K\sim\operatorname{Bin}(n,p)$, where
+$p=\Pr(E=1\mid R=1)$. Exact Clopper--Pearson intervals therefore remain
+valid despite the random return count. Four Bonferroni-adjusted
+intervals give simultaneous unconditional coverage, even though
+methods on the same tapes are dependent. Fixed counts from two
+different datasets are not pooled into a common-parameter binomial
+interval. A separate stochastic-domination proof supplies a valid
+heterogeneous pooled excess-error test for each method.
+
+For GB1 summed tails, the pointwise $95\%$ interval is approximately
+$[0.00044,0.09392]$; for each $0/64$ TrpB result its upper endpoint is
+approximately $0.05601$. These intervals are too wide to establish
+a $5\%$ ceiling empirically. No excess error is detected, but that is
+not confirmation of calibration. The mathematical guarantee remains
+conditional on the correct prior and likelihood; measured-landscape
+robustness is unresolved.
+
+The independent audit regenerates all 128 prior truths and all
+$466{,}944$ Gaussian responses exactly, reconstructs every one of the
+223 returned-action witness families, recomputes stopping posteriors
+in batch, and checks true regret by graph recursion. First-success
+times are checked for consistency against complete checkpoint logs;
+failed checkpoints are not independently reoptimized. Tail sums add
+2.39 seconds across these tapes, about $4.6\%$ of the shared
+certificate-pass time, with no extra mixture optimizer. The finite-run
+proofs and independent calculations do not turn floating-point
+probabilities into formally outward-certified arithmetic.
+
+\subsection{Targeted review of the newly advanced remote manuscript}
+\label{syn:v7-remote}
+Remote main advanced from the frozen experimental baseline
+\texttt{c9b11c0} to
+\href{https://github.com/AI-MathPhys/dag-cert/commit/0876cd3e85c6eb66540995bb418010f5271b8fc9}
+{\texttt{0876cd3}} during this iteration. The exact new manuscript is
+saved as \path{remote_manuscript_0876_V7.tex}, with its hash in
+\path{remote_theory_review_V7.json}. Its newly added Programs A--F
+use a different naming scheme from these research notes. We have not
+pulled these changes into the frozen experiment checkout.
+The following are targeted proof checks, not a complete manuscript
+audit. Neither issue is repaired in the production source by this work.
+
+\paragraph{Marginal PAC correctness does not certify every realized prefix.}
+The new statement labeled \texttt{thm:joint-lower-bound} infers
+structural certification of every realized final prefix from marginal
+$\delta$-correctness. It also proposes conditioning its cost bound on
+the realized prefix. These operations require additional assumptions.
+
+\begin{proposition}[A sharp two-completion counterexample]
+\label{syn:v7-prefix-counterexample}
+Consider two admissible hidden completions $\omega\in\{0,1\}$ with
+disjoint correct answers $a_0,a_1$. All information before the first
+expansion has the same law in both completions. One expansion, costing
+$c>0$, reveals $\omega$ exactly; there are no other informative queries.
+For $0<\delta<1/2$, the minimum worst-environment expected expansion
+cost among almost-surely terminating randomized $\delta$-correct policies is
+$(1-2\delta)c$. A policy attaining it ends at a noncertifying prefix
+with probability $2\delta$, and on that prefix has conditional error
+$1/2$ in each environment.
+\end{proposition}
+\begin{proof}
+With probability $2\delta$, do not expand and output an independent
+fair choice between $a_0$ and $a_1$. Otherwise expand and output the
+revealed correct answer. In each environment its error is
+$2\delta/2=\delta$ and its expected cost is $(1-2\delta)c$.
+The unexpanded prefix admits both completions, so it is not
+structurally certifying for either answer.
+
+Conversely, let $p$ be the probability of terminating before the first
+expansion. This probability is the same in both environments, because
+all pre-expansion information, including independent policy randomness,
+has the same law. Under a uniform prior on $\omega$, any answer on that
+event is wrong with probability at least $1/2$. Thus average error is
+at least $p/2$, while environmentwise correctness bounds it by
+$\delta$. Hence $p\le2\delta$ and expected expansion cost is at least
+$(1-p)c\ge(1-2\delta)c$ in each environment. This proves optimality.
+\end{proof}
+
+For a concrete root-decision embedding, one action has known terminal
+payoff $1/2$, while the other has one hidden terminal with feature
+$0$ or $1$ and known scalar parameter $\theta=1$. Its sound frontier
+envelope is $[0,1]$; one expansion reveals the feature. For tolerance
+below $1/2$, the correct actions in these two completions are disjoint.
+The described policy is also $\delta$-correct if any feature in $[0,1]$
+is admissible, since after expansion the payoffs are known and a fair
+guess before expansion errs with probability at most $1/2$.
+Thus the obstruction is structural, without statistical measurement
+cost. If a deterministic answer at each final
+prefix is required, an even simpler policy skips expansion with
+probability $\delta$ and always outputs $a_0$ there; its two errors are
+$0,\delta$ and its cost $(1-\delta)c<c$. The same realized-prefix
+implication still fails.
+
+Every structurally certifying prefix in this example costs $c$.
+Consequently an unrestricted randomized lower bound charging $c$
+on every trajectory is false. This does \emph{not} refute a bound for
+the narrower class with a genuinely deterministic, structurally
+certifying final prefix. Nor does it refute a definition that separately
+requires every returned certificate to be structurally sound; in that
+case soundness is an extra assumption, not a consequence of marginal
+PAC error. A correct randomized transportation argument must retain
+the full transcript and expansion-reply information. Conditioning on a
+data-selected prefix does not preserve the original error allowance.
+
+\paragraph{Aggregate scores and local balance.}
+The proof of \texttt{thm:joint-cost-complexity}, part (b), compares a
+sum of measurement improvements with one frontier expansion score.
+Write $d_v$ for positive deficits, $w_v$ for statistical widths,
+$s_1$ for the selected frontier slack, and $\Delta w_v$ for the width
+drop from a candidate measurement. For unit costs, predicted reduction
+one, and zero residual slack, the comparison is
+\[
+ \sum_v d_v\Delta w_v\ge d_1s_1.
+\]
+The manuscript uses this and $\Delta w_1\le w_1$ to infer $s_1\le w_1$.
+
+\begin{proposition}[Counterexample to the aggregate-to-local inference]
+\label{syn:v7-score-counterexample}
+The stated scorer inequalities, even with Gaussian-compatible width
+drops and $d_1$ the largest deficit, do not imply $s_1\le w_1$.
+\end{proposition}
+\begin{proof}
+Set
+\[
+ (d_1,d_2,d_3)=(1,3/5,3/5),\quad
+ (w_1,w_2,w_3)=(1/10,2,2),\quad
+ (\Delta w_1,\Delta w_2,\Delta w_3)=(0,1,1),\quad s_1=1.
+\]
+The measurement score is $6/5$, exceeding expansion score $1$;
+all width drops belong to $[0,w_v]$ and $d_1$ is largest.
+Nevertheless $s_1=1>w_1=1/10$.
+These width drops arise in a linear Gaussian update: take covariance
+$I_2$, radius $\beta=2$, contrast vectors
+$g_1=e_1/20$ and $g_2=g_3=e_2$, query $e_2$, and noise variance $1/3$.
+The posterior covariance is $\operatorname{diag}(1,1/4)$, giving
+exactly the stated widths and drops. Distinct challengers may have
+the same feature contrast. Mean contrasts and structural slack enter
+the deficits separately and cannot turn the displayed sum into its
+first summand.
+\end{proof}
+
+For positive $d_1$ the comparison does imply the aggregate bound
+\[
+ s_1\le
+ \frac{c_{\mathrm{exp}}}{\underline\rho\,c_{\mathrm{meas}}}
+ \frac{\sum_v d_vw_v}{d_1},
+\]
+when the residual slack is nonnegative. Obtaining a bound involving
+only $w_1$ needs an additional domination inequality or a changed
+scorer. The example refutes the inference used in the proof; it is
+not a constructed full algorithm trajectory or a disproof of every
+possible repaired complexity bound. The saved rational arithmetic
+check verifies both examples. Earlier V5 corrections to the coordinate
+box ``exactness'' and effective-rank support claims also remain relevant
+to the downloaded manuscript; they are not silently applied here.
+
+
+\subsection{Priorities after V7}
+B remains a strong mathematical direction, now with an exact finite
+tractability theorem and explicit limits. The next step should connect
+small integer signature dimension to useful scientific oracle families,
+or justify a hybrid exact/approximate statistic when this condition
+fails. E's simple tail rule has the strongest new practical evidence;
+further work should address model robustness or a justified frequentist
+alternative, rather than adding another optimizer to the same tests.
+For C, faster projection has made the statistical cost visible.
+A less conservative action/contrast validation construction is a more
+promising next target than another menu-tuning cycle. A, D, and F remain
+in consolidation. The two identified remote proof gaps should be fixed
+before their claims are used as foundations for further theory.
+
+The accompanying \href{run:research_tradeoffs_V7.pdf}{V7 result figure}
+shows exact B costs, C observation ratios, and E's error intervals with
+their uncertainty. Full proofs and declared computation boundaries are
+in the separate cumulative B, C, and E V7 notes. Mathematical review,
+exact finite checks, numerical diagnostics, and model-dependent
+simulation evidence remain distinct throughout.
+
+
+% Appended iteration V4; all prior text preserved.
+\clearpage
+\section{V8 research update: mathematical consolidation and algorithmic contracts}
+\label{syn:v8}
+\noindent\textbf{Added 28 November 2026.}
+The user's two direction documents narrow this iteration to mathematical
+development supporting the existing paper, with no further experiments.
+Three agents developed B, C, and E in parallel; the central review
+checked their proofs and audited F against the production interface.
+The result is four appended records: B, C, and E advance to V8;
+F advances from V4 to V5. A and D remain at their finalized V4 versions.
+This synthesis advances from V3 to V4. All earlier source bodies and
+finalized artifacts remain unchanged.
+
+The audited source baseline is now
+\href{https://github.com/AI-MathPhys/dag-cert/commit/82674f8f96eb533b93964c03730a0bc2e333e176}
+{\texttt{82674f8}}, the user's merged checkout. The production sources
+and manuscript agree with the remote \texttt{0876cd3} already reviewed
+in V7. No production or manuscript edits are applied here. The current
+update supersedes earlier work plans where they conflict with this
+mathematical focus; historical results remain in chronological order.
+
+An E campaign had begun before the new instruction arrived. It was
+stopped after three of its ninety-six planned records, and those partial
+outputs are preserved only for provenance. They are excluded from all
+results and conclusions of this update. All subsequent executable work
+is limited to deterministic algebra, small fixed-state source checks,
+document compilation, and preservation checks. No new calibration,
+power, benchmark, or empirical runtime claim is made.
+
+The common object is the regret of committing to a retained outcome set:
+\[
+ r_a(f)=\sup_{x\in X}f(x)-\sup_{y\in S(a)}f(y).
+\]
+The task is to certify $r_a(f)\le\varepsilon$ using information that is
+actually accessible. The new mathematics addresses three distinct
+obligations: a sound certificate, an acquisition rule that obtains its
+information, and a cost accounting that charges discovery as well as
+measurement. The notes do not infer one obligation from another.
+
+\subsection{B: a conditional aggregate-score bound and an explicit discovery rule}
+The current growing-DAG analysis has two repair targets. The first is
+the inference from marginal correctness to correctness conditional on a
+realized final prefix. It is invalid for arbitrary randomized policies.
+B V1 already provides the required stopped, censored-transcript
+inequality, so B V8 reuses that theorem instead of claiming a new
+change-of-measure result. At a boundary with zero pre-boundary
+information, two environments with disjoint correct answers force
+boundary-hit probability at least $1-2\delta$, not probability one.
+Indeed, stopping without discovery with probability $2\delta$ and
+guessing fairly, otherwise revealing and answering exactly, attains
+expected expansion cost $(1-2\delta)c$ for one revealing expansion.
+The appropriate general lower bound is a \emph{joint} feasible
+relaxation of censored information and access constraints; separately
+minimized costs for overlapping alternatives cannot be added.
+
+The second repair concerns an aggregate measurement score. At a fixed
+state, write
+\[
+ w_i=\beta\sqrt{g_i^\top V^{-1}g_i},\qquad
+ \Delta_i(x)=w_i-\beta\sqrt{g_i^\top
+          (V+\phi_x\phi_x^\top/\sigma^2)^{-1}g_i},
+ \qquad G(x)=c_x^{-1}\sum_i a_i\Delta_i(x).
+\]
+Here all $a_i\ge0$ are held fixed for the hypothetical covariance
+update. The production extra predicted-shrink term can be written as
+$a_i=d_i(1+s_i/[2\max\{10^{-9},w_i\}])$. This is an exact rewriting
+of its score, not a claim about the actual structural decrease after
+an observation. A local deficit cannot replace the aggregate sum in a
+comparison. Also, a refitted posterior mean can increase the squared
+deficit potential even on confidence coverage. B gives explicit
+counterexamples to both shortcuts.
+
+Instead, let contrast $0$ have deficit $d_0>0$, $a_0\ge d_0$, and
+define the score-weight quantity
+$\Gamma_t=(\sum_i a_iw_i)/d_0$. Suppose an active certificate satisfies
+$\varepsilon<D_0\le e_t+2w_0+s_0$ with
+$u_t=\varepsilon-e_t>0$. Suppose also that $g_0$ has a representation
+in available query features with coefficient absolute sum at most
+$\kappa_t$, and the \emph{actual} query retains fraction $\gamma_t>0$
+of the largest aggregate score and meets the explicit measurement versus
+expansion comparison with factor $\rho_t>0$. With
+$V\succeq\lambda I$, $\|\phi_x\|\le L$, and
+$B=\sigma^2+L^2/\lambda$, B proves a leverage lower bound
+\[
+ \ell_{x_t}\ge b_t:=\min\left\{
+ \frac{\gamma_t\rho_tc_tu_t}{c_{e,t}\Gamma_t},
+ \frac{\gamma_tc_tu_t^3}
+ {64\kappa_t^2\beta_t^2Bc_{\max,t}\Gamma_t}\right\},
+ \qquad \ell_x=\phi_x^\top V^{-1}\phi_x/\sigma^2.
+\]
+The proof retains every aggregate term. Sherman--Morrison gives
+$\Delta_i(x)\le w_i\ell_x/2$; the atomic representation gives an
+available query with width drop at least
+$w_0^3/(2\kappa_t^2\beta_t^2B)$. Splitting
+$2w_0+s_0>u_t$ yields the displayed minimum. The determinant identity
+then proves
+\[
+ \sum_{t\in\mathcal M_{\rm ch},\ t<T}\log(1+b_t)
+ \le\log\frac{\det V_T}{\det V_0}.
+\]
+If $b_t\ge b>0$ and costs are at most $c_{\max}$, the charged
+measurement cost is at most
+\[
+ \frac{c_{\max}}{\log(1+b)}\log\frac{\det V_T}{\det V_0}.
+\]
+Uncovered measurements still have a real cost, which must be added
+separately.
+
+A relative portfolio condition $\Gamma_t\le\Lambda w_0$ gives a
+stronger bound. Assume uniform lower bounds $u,\gamma,\rho,c_{\min}>0$
+on $u_t,\gamma_t,\rho_t,c_t$ and upper bounds $K,\bar\beta,c_{\max},
+c_{e,\max}$ on $\kappa_t,\beta_t,c_{\max,t},c_{e,t}$. One may use
+\[
+ b=\min\left\{
+ \frac{4\gamma\rho c_{\min}}{c_{e,\max}\Lambda},
+ \frac{\gamma c_{\min}u^2}
+ {16K^2\bar\beta^2Bc_{\max}\Lambda}\right\}.
+\]
+It recovers a quadratic inverse-margin dependence when the other stated
+factors are controlled, with the determinant and confidence-radius
+dependences retained. This condition is not silently deduced from a
+low-dimensional model. For the unaugmented score it follows, for
+example, from at most $M$ contrasts with $d_i\le d_0$ and
+$w_i\le A w_0$, giving $\Lambda\le MA$.
+
+B also proposes an access-respecting wrapper: before measuring, require
+$g\in K\operatorname{absconv}\{\phi_x:x\in T_t\}$, $K\ge2$.
+A contrast between a materialized terminal and a convex mixture of
+materialized retained terminals always passes. Therefore a failed test
+identifies an expandable active frontier, under the stated
+terminal-or-frontier contract. Expand it and recompute. On a finite
+canonical DAG, consecutive failures are finite, and every permitted
+measurement has a controlled atomic norm. This wrapper is not currently
+implemented and does not by itself prove statistical termination.
+
+Its expansions cannot be charged only to rank increases. In dimension
+two, B constructs $m$ hidden one-child frontiers such that each must
+be revealed with probability at least $1-2\delta$, yet every revealed
+base-environment feature is zero. Expected discovery cost is at least
+$m(1-2\delta)$ with no rank increase. A valid relevance charge uses
+the action actually under consideration, plus separate charges for
+inside refresh and other expansions. It cannot automatically use only
+one unknown optimal action's relevance set or hidden future sharing.
+
+\paragraph{Remaining production gap.}
+The conditional bound does not yet cover the current top-$64$
+truncation, query overrides, batches, and certificate-quality condition
+automatically. The score normalization and predicted-shrink factor are
+audited explicitly, but uniform active-term inclusion and actual-query
+quality remain proof obligations. This is the main B task worth
+continuing; broader finite-catalog control is deferred.
+
+\subsection{C: one pilot-fixed decision avoids a validation multiplicity penalty}
+C retains its cheap allocation menu and changes the mathematical
+validation contract. Before a fresh Gaussian validation block, the
+pilot chooses one action, all retained mixtures, and all sample counts.
+For every excluded outcome $z$, let
+$g_z=e_z-\sum_y p_{z,y}e_y$, let $\widehat\mu_z$ estimate
+$g_z^\top\theta$, and let $v_z$ be its known variance. Epoch $j$
+accepts only if all contrasts satisfy
+\[
+ \varepsilon-\widehat\mu_z\ge0,\qquad
+ (\varepsilon-\widehat\mu_z)^2\ge2v_zT_j,
+ \qquad T_j\ge\log(1/\delta_j),
+ \quad \delta_j=\frac{\delta}{2(j+1)^2}.
+\]
+If the selected action is wrong, some excluded outcome beats every
+retained outcome by more than $\varepsilon$. Conditional on the pilot
+and fixed truth, choose one such offending outcome. Acceptance implies
+its single left-tail error, of probability at most $\delta_j$.
+Thus no union over outsiders is required for \emph{safety}; summing
+the epoch budgets is valid. This is the classical intersection--union
+principle, not a new testing principle. Choosing witnesses or trying
+another action with the same validation responses would require a
+different proof or additional error allocation.
+
+The menu analysis supplies power rather than assuming it. In the
+homoscedastic diagonal model, the selected pilot mixtures have margins
+at least $\varepsilon/2$. Pilot coordinate errors at most
+$\varepsilon/8$ leave true margins at least $\varepsilon/4$.
+C proves these inequalities from the uniform-design competitor and
+the exact projection score, and then gives an explicit nonasymptotic
+expected observation bound for fresh dyadic epochs. For fixed
+$\varepsilon,\sigma>0$ and $0<\delta<1$, its sufficient bound is $O(K\log K)$;
+for fixed $K,\varepsilon,\sigma$ as $\delta\downarrow0$, it is
+$O(K\sigma^2\varepsilon^{-2}\log(1/\delta))$. These are proved
+sufficient bounds, not empirical improvements or matching lower bounds.
+An outsider union remains in the \emph{power} analysis.
+
+C also gives a concise correlated-observation bridge. For fresh
+$Y=X\theta+\xi$, $\xi\sim N(0,\Omega)$ with known
+$\Omega\succ0$, let $V=X^\top\Omega^{-1}X$. A contrast $h$ is
+estimable precisely when $h\in\operatorname{range}V$. Its minimum
+linear unbiased variance is $h^\top V^+h$; otherwise no estimator is
+unbiased over all of $\R^d$, and no almost surely finite uniformly
+valid upper confidence bound exists over that unrestricted space.
+For $h=(g,0)$ and blocks $V=[A\ B;B^\top\ C]$, the effective matrix
+is the generalized Schur complement $S=A-BC^+B^\top$:
+estimability is $g\in\operatorname{range}S$ and the variance is
+$g^\top S^+g$. The proof handles singular nuisance blocks.
+This supports the observation-model contract without reopening a
+general allocation-theory project.
+
+\subsection{E: joint uncertainty, local covers, and a restricted sharp transition}
+Assume the true mean is $f(x)=\phi(x)^\top\theta+b(x)$ and
+the residual obeys a justified global bound
+$|b(x)-b(y)|\le Ld(x,y)$. Anchor intervals $[\ell_a,u_a]$ concern
+\emph{total means}, while $\theta$ remains in a compact convex
+plausible set $\Theta$. For fixed $\theta$, define residual endpoints
+$l_a(\theta)=\ell_a-\phi(a)^\top\theta$ and
+$u_a(\theta)=u_a-\phi(a)^\top\theta$.
+The exact compatible parameter set is
+\[
+ \Theta_A=\{\theta\in\Theta:
+ l_a(\theta)-u_c(\theta)\le Ld(a,c)\ \ (a,c\in A)\}.
+\]
+Classical Lipschitz extension gives exact residual envelopes
+\[
+ b^-_\theta(x)=\max_a\{l_a(\theta)-Ld(x,a)\},\qquad
+ b^+_\theta(x)=\min_a\{u_a(\theta)+Ld(x,a)\}.
+\]
+E proves their feasibility, exactness, and attainment, then keeps
+$\theta$ inside the optimization. Even when $L=0$, a fitted residual
+can be invalid: an anchor with $\phi(a)=1,f(a)=0$ permits
+$b\equiv-\theta$, so a point with $\phi(x)=2$ has $f(x)=\theta$.
+Subtracting one fitted parameter and treating the residual as known
+loses this uncertainty.
+
+For a nonempty finite retained set $Y\subseteq S(a)$ and a nonempty
+joint plausible set, E projects that set exactly onto anchors, $Y$,
+and a center $c$. Pairwise
+residual Lipschitz constraints give a compact convex problem, a rational
+LP for rational polyhedral input. Its exact bound is
+\[
+ H_Y(c)=\sup_{(\theta,b)\in\mathcal C}
+       \{f(c)-\max_{y\in Y}f(y)\}
+ =\min_{p\in\Delta(Y)}\sup_{\mathcal C}
+       \{f(c)-\textstyle\sum_y p_yf(y)\}.
+\]
+The equality preserves the common environment; any feasible mixture
+still supplies an upper bound if optimization is stopped early.
+
+Let $B_a$ be the excluded region remaining after \emph{sound} screening.
+Its relevant modulus is
+\[
+ \rho(x,c)=Ld(x,c)+
+       \sup_{\theta\in\Theta_A}|(\phi(x)-\phi(c))^\top\theta|.
+\]
+If cells cover $B_a$ with known centers $c_j$, certified radii $r_j$,
+and $H_Y(c_j)+r_j\le\varepsilon$, the commitment is certified over
+the entire plausible set. Thus only a cover of the still-invalidating
+excluded region enters the certificate count. Global screening, finding
+the cover, discovering its centers, and solving its programs have
+separate costs. A small covering number does not guarantee small DAG
+discovery cost or a cheap cover algorithm. A fitted local slope does
+not establish the assumed global $L$.
+
+Under joint simultaneous frequentist coverage, this yields an
+unconditional error guarantee, including with censoring. A separate
+posterior transfer bounds error by $\eta_t$ plus center tail
+probabilities only when the actual posterior assigns probability at
+least $1-\eta_t$ to the regularity and screening event. A confidence
+event is not automatically such a conditional posterior event, and
+hard Lipschitz truncation need not preserve Gaussian posterior tails.
+
+E then proves a discovery transition in a precise local-access family.
+One action has known value $\Delta$ and the other retains a known
+finite metric set $Z$ with an unknown residual, locally revealed
+without noise. Suppose $0\le\varepsilon<\Delta$ and
+$0\le\delta<1/2$. At the flat baseline $b=0$, the optimum expected
+number of distinct revelations obeys, for $L>0$,
+\[
+ (1-2\delta)P(Z,4\Delta/L)
+ \le C_0^*\le N(Z,(\Delta+\varepsilon)/L).
+\]
+Disjoint Lipschitz spikes of height $2\Delta$ prove the packing
+lower bound by coupled transcripts. A known cover, followed by full
+revelation only if its bound fails, proves the uniformly zero-error
+upper bound. With no residual regularity, the exact baseline optimum
+is $|Z|(1-2\delta)$. For an $n$-point uniform grid in $[0,1]$,
+\[
+ \frac{1-2\delta}{16}\min\{n,1+L/\Delta\}
+ \le C_0^*\le\min\{n,1+L/\Delta\}.
+\]
+This is a matching-order restricted theorem, not general optimality
+of the growing algorithm. It supplies both a useful local certificate
+and an explicit obstruction when local regularity is unavailable.
+
+\subsection{F: the existing separation needs its measurement proxy}
+F V4 proves its stated bounded-feature separation with a measurement-only
+proxy, fixed candidate, and full-span forced schedule. F V5 asks whether
+that theorem transfers to the production terminal-query interface and
+mean-margin safeguard. It does not yet transfer, and there is a
+quantitative obstruction for the same family.
+
+Put $a=1/R$, $R\ge2$, with root supports
+$S(\mathsf A)=\{e_1,-e_1\}$ and $S(\mathsf B)=\{ae_0\}$,
+tolerance $a/2$, unit Gaussian observation noise, parameter unit
+ball, and $0<\delta<1/2$. If only these three terminal features are queryable, every
+almost surely terminating policy uniformly $\delta$-correct over
+the ball satisfies
+\[
+ \E_0\tau\ge2R^2\operatorname{kl}(1/2,\delta)
+ =R^2\log\frac1{4\delta(1-\delta)}
+ \ge(1-2\delta)^2R^2.
+\]
+At zero some answer has probability at least one half. Compare a
+frequent $\mathsf A$ answer to $\theta=e_0$, or a frequent
+$\mathsf B$ answer to $\theta=ae_1$. That answer is incorrect in
+its alternative, and every informative available observation has KL
+at most $a^2/2$. Stopped change of measure proves the bound. The
+missing proxy $e_0$ would carry order-one information against the
+first alternative; a correlated terminal posterior cannot create
+that unavailable query.
+
+Making $e_0$ a terminal is not a neutral repair. If it belongs to
+$\mathsf A$, that action convexly dominates $\mathsf B$ for every
+parameter. If it belongs only to $\mathsf B$, rescaled alternatives
+give the same quadratic lower bound. This dichotomy concerns these
+direct two-root embeddings, not every possible terminal-only family.
+
+The production safeguard also changes the acquisition rule even in
+a hypothetical proxy-enabled extension. After one proxy observation,
+there is a positive-probability state with posterior covariance
+$\operatorname{diag}(1/2,1)$, mean $(u,0)$,
+$4/5\le u\le6/5$, and radius $\beta\ge2$.
+Both roots are uncertified and the exact mixture has zero nuisance
+coefficient. Its mean contrast exceeds $\varepsilon/2$, however,
+so the safeguard substitutes a singleton contrast and chooses a
+nuisance query. The mixture's unforced acquisition step chooses the
+proxy. This proves policy mismatch, not an asymptotic lower bound for
+the hypothetical safeguarded proxy policy.
+
+Finally, an exact credit gate gives
+$\gamma\sum c_t\le B_0+\sum c_t\rho_t$ by telescoping its
+nonnegative credit balance. This is a comparison of information
+progress along the selected baseline contrast, not a ratio of actual
+stopping times across policies and not a full-span schedule. F's
+determinant guarantee remains valid under its stated hypotheses;
+it does not supply the missing separation transfer. The paper should
+state the proxy-enabled theorem accurately and defer a production-rate
+separation until its interface, safeguard, and stopping rules are proved
+together.
+
+\subsection{What to continue and what to keep fixed}
+The most productive next step is to close B's explicit production
+conditions, or state a minimal algorithmic variant for which they hold,
+and to integrate E's joint plausible-set and excluded-region certificate
+with the existing structural envelopes. That work should retain the
+cost of finding informative directions and cover centers. C's local
+validation and nuisance-elimination lemmas are supporting results ready
+for use under their fresh-data and known-covariance contracts. F's
+interface audit is complete for the current family; further constants
+would not resolve its model mismatch. A's geometric backbone and D's
+broader extension remain at their existing versions.
+
+The companion notes contain full proofs, explicit assumptions, and
+separate deterministic verification records. Central and independent
+mathematical review are not formal verification or a novelty claim.
+All appended pages are compiled and visually reviewed before publication.
+The clean folder contains one full cumulative source per program plus
+this synthesis; supporting code, partial canceled outputs, build files,
+and historical versions stay in \path{../temp_latex_notes}.
+The latest full sources are
+\path{program_A_decision_geometry_V4.tex},
+\path{program_B_discovery_complexity_V8.tex},
+\path{program_C_information_acquisition_V8.tex},
+\path{program_D_minmax_certification_V4.tex},
+\path{program_E_intrinsic_dimension_V8.tex}, and
+\path{program_F_sparse_witnesses_V5.tex}.
+
+
+% Appended iteration V5; all prior text preserved.
+\clearpage
+\section{V9 research update: production branches and constructive local certificates}
+\label{syn:v9}
+\noindent\textbf{Added 28 November 2026.}
+This iteration follows the request to continue B and E in parallel,
+using mathematics only. Their V9 notes append complete proofs to their
+V8 records; A V4, C V8, D V4 and F V5 remain unchanged. The synthesis
+advances from V4 to V5. All thirty-seven earlier program sources and
+all four earlier syntheses are preserved. No experiments, simulations,
+campaigns, random reward draws, or benchmarks were run. Small
+deterministic proof checks are recorded separately from the proofs.
+
+The local source and remote main were both verified at
+\href{https://github.com/AI-MathPhys/dag-cert/commit/82674f8f96eb533b93964c03730a0bc2e333e176}
+{\texttt{82674f8}}. No production or manuscript code was modified.
+B's source and proof review received an additional independent review;
+the central review checked both programs. The new results provide a
+stronger connection to identifiable production branches, a fully
+specified proposed safeguard, and constructive local certificates with
+explicit access requirements. Their scopes are distinguished below.
+
+\subsection{B: the stored update and the scored update have different scaling}
+The first substantive source finding is that
+\texttt{GrowingLinearPosterior.update} uses
+\[
+ V^+=V+\phi_x\phi_x^\top,\qquad
+ \log(\det V^+/\det V)=\log(1+\nu_x),
+ \quad \nu_x=\phi_x^\top V^{-1}\phi_x,
+\]
+while the acquisition denominators use $\sigma^2+\nu_x$.
+The latter describe a virtual covariance update by
+$\phi_x\phi_x^\top/\sigma^2$. For $\sigma\ne1$ they are different
+operations. B proves the exact transfer inequality
+\[
+ \log(1+\nu_x)\ge\chi\log(1+\nu_x/\sigma^2),
+ \qquad \chi=\min\{1,\sigma^2\}.
+\]
+Concavity proves it for $\sigma^2\le1$ and monotonicity proves it
+otherwise; small- and large-leverage limits show that the uniform
+factor is sharp. V8's normalized-update theorem remains a conditional
+theorem for its stated model. The new factor is required when applying
+virtual-score progress to the actual stored update. This is a
+progress-accounting correction, not a refutation of the confidence
+construction, whose radius already includes the noise scale.
+
+The source also keeps the empirical-leading action as its acquisition
+target, even when a different action has the best stopping certificate.
+In a residual-free model that target contains a materialized terminal
+$y$ with maximal empirical mean over all available terminal queries.
+This accessible leader supplies the missing comparison used next.
+
+\subsection{B: terminal portfolios, directed optimality, and batch accounting}
+At a checkpoint let $p$ be the returned retained mixture, with feature
+$\bar\phi$ and empirical mean $\bar m$. Its empirical loss is
+$h=m_y-\bar m\ge0$. For an outside terminal $z$, write
+\[
+ g_z=\phi_z-\bar\phi,\qquad
+ w_z=\beta\|g_z\|_{V^{-1}},\qquad
+ F_z=m_z-\bar m+w_z.
+\]
+Assume every scored and active challenger is a materialized terminal,
+all residual and structural slack terms in these scores are zero, and
+$h\le\varepsilon-u$ for some $u>0$. Every positive-deficit scored
+terminal then has $w_z>u$, because $m_z\le m_y$.
+For a single-witness target the loss is automatically zero; for a
+multi-witness target this is an observable condition, not a universal
+property of the optimizer.
+
+For any retained positive-weight subset, put
+$v_z=V^{-1/2}g_z$ and
+\[
+ H=\sum_z\frac{a_z}{\|v_z\|}v_zv_z^\top,
+ \qquad r=\operatorname{rank}H\le\min\{M,d\},
+\]
+where $M$ is its size and $d$ is the feature dimension. Each $v_z$ is
+a difference between an available terminal feature and a mixture of
+available features, with coefficient absolute sum at most two.
+The resulting seminorm inequality and eigenvalue Cauchy--Schwarz give
+\[
+ \max_x (V^{-1/2}\phi_x)^\top H(V^{-1/2}\phi_x)
+       \ge\frac{u^2\operatorname{tr}H}{4r\beta^2}.
+\]
+Combining this with the square-root width-drop formula proves that an
+aggregate-score maximizer has actual first-query information gain
+\[
+ \log(\det V^+/\det V)
+ \ge\frac{\chi c_xu^2}{4r\beta^2 Bc_{\max}},
+ \qquad B=\sigma^2+L^2/\lambda,
+\]
+when $V\succeq\lambda I$, $\|\phi_x\|\le L$, and query costs are
+in $[c_{\min},c_{\max}]$. B states the harmless enlarged $B$ needed
+for the source's quadratic denominator floor and the cost-floor
+conditions needed to identify its exact argmax algebra. It does not
+claim formal floating-point verification.
+
+This theorem permits any retained top-$M$ subset. Active-challenger
+inclusion is unnecessary in this branch, and the dependence can use
+$r\le d$ even without truncation. The actual contrast-directed
+variance-drop-per-cost override satisfies the same bound with $r=1$.
+The proof treats this selector separately: with unequal costs it need
+not maximize width drop per cost. An explicit two-dimensional state
+shows why a different proof was necessary: top-$64$ can omit the active
+challenger, and its aggregate query and the directed query can each
+give zero progress for the other's objective. That state does not
+contradict the new information bounds.
+
+For arbitrary mixtures, B obtains a second route for a terminal
+override. Let $q=g_z^\top V^{-1}g_z>0$ and define the directed
+optimality residual toward the empirical-best retained terminal:
+\[
+ \eta_y(p)=\left[m_y-\bar m+
+  \frac{\beta g_z^\top V^{-1}(\phi_y-\bar\phi)}{\sqrt q}\right]_+.
+\]
+If the active reported bound satisfies
+$\varepsilon<D_z\le F_z$ and $D_z>\eta_y(p)$, then its directed
+query gains at least
+\[
+ \frac{\chi c_x(D_z-\eta_y(p))^2}{4\beta^2Bc_{\max}}
+\]
+in actual log determinant. A first-order optimality identity proves
+this without assuming a large active width or a favorable true
+contrast mean. Exact optimization gives $\eta_y=0$, and a verified
+global Frank--Wolfe gap bounds $\eta_y$. An exact example with
+$D_z=3$, width $1$, loss $2$, and $\eta_y=0$ shows that this route
+covers cases excluded by the empirical-loss condition.
+The current solver does not return a certified residual for its final
+thresholded/pruned mixture; its input tolerance alone is insufficient.
+
+Bounded batching is handled without assuming that later stale
+directions satisfy the same theorem. If each first query has the
+displayed bound with rank upper bound $A$ and margin $u$, a block
+of at most $b$ queries costs at most
+\[
+ C_{\rm charged}\le
+ \frac{4bA\bar\beta^2Bc_{\max}^2}{\chi c_{\min}u^2}
+       \log\frac{\det V_T}{\det V_0}.
+\]
+Its entire cost is charged to its first determinant increment;
+every other increment is nonnegative. The production block length is
+at most six. Uncovered blocks retain their own explicit cost charge.
+
+\subsection{B: a complete theorem for an explicit proposed checkpoint rule}
+The note also specifies a mathematical modification that removes the
+mixture-loss, optimizer-residual, and portfolio hypotheses. At each
+checkpoint, choose the action containing the empirical-best available
+terminal $y$, and cap every terminal upper bound $U_z$ by
+\[
+ \widetilde U_z=\min\{U_z,
+        m_z-m_y+\beta\|\phi_z-\phi_y\|_{V^{-1}}\}.
+\]
+Both terms are sound on the stated simultaneous confidence event.
+If the maximizing uncertified challenger is a frontier, expand it.
+If it is a terminal, accept the production query proposal only when
+its variance-drop-per-cost score for $\phi_z-\phi_y$ is at least
+an $\alpha$ fraction of that contrast's best available score;
+otherwise use the maximizer. Permit at most $b$ measurements before
+the next checkpoint.
+
+Because $m_z\le m_y$, an uncertified terminal implies
+$\beta\|\phi_z-\phi_y\|_{V^{-1}}>\varepsilon$. B proves the
+post-initial-prefix measurement-cost bound
+\[
+ C_{\rm meas}\le
+ \frac{4b\bar\beta^2Bc_{\max}^2}
+      {\chi\alpha c_{\min}\varepsilon^2}
+       \log\frac{\det V_T}{\det V_0}.
+\]
+Warmup and initial discovery are charged separately. Every later
+canonical expansion is charged once. On a finite DAG, under sound
+boundary coverage and $\beta_t^2=O(\log(1+n))$, the rule terminates:
+infinitely many measurements would imply
+$n\le C(1+\log(1+n))^2$, while infinitely many one-time expansions
+are impossible. Correctness uses the simultaneous confidence event;
+budget exhaustion returns uncertified.
+
+This complete theorem belongs to the specified proposed rule. Its
+mandatory active-frontier expansion is stronger than the existing
+cost gate and may be expensive. The actual production theorem remains
+limited to the verified terminal branches and directed-residual
+conditions above. Mixed frontier portfolios and the current frontier
+cost gates remain open; no instance-optimality claim follows.
+
+\subsection{E: a finite flow witness for a local robust certificate}
+E keeps the joint model $F(x)=\phi(x)^\top\theta+b(x)$, a justified
+Lipschitz bound $L$, and intervals for total anchor means. A fixed
+action retains a nonempty finite witness set $Y$. A virtual cell
+vertex $v$ has reference feature $\psi_v$, a certified feature slack
+$s_v$, and edges to known points whose lengths upper-bound the
+distance from \emph{every} descendant in its cell. Known-point edges
+also use valid distance upper bounds. A finite connected graph then
+gives a sound residual relaxation through edge differences.
+
+Choose a retained mixture $p$, signed anchor coefficients $\lambda$,
+and an oriented edge flow $f$ satisfying
+\[
+ Bf+Pp+E_A\lambda=e_v.
+\]
+Here $B$ is incidence, and $P,E_A$ insert retained and anchor
+coefficients at their shared graph vertices. A verifiable upper bound
+on the virtual regret is
+\[
+ h_\Theta\!\left(\psi_v-\sum_y p_y\phi(y)
+                              -\sum_a\lambda_a\phi(a)\right)
+ +\sum_a(u_a\lambda_a^+-\ell_a\lambda_a^-)
+ +L\sum_e a_e|f_e|.
+\]
+Adding $s_v$ certifies the whole cell. Decomposing one common
+parameter/residual contrast proves weak duality directly. For compact
+polyhedral $\Theta$, ordinary LP duality proves that minimizing this
+expression attains the exact virtual-relaxation value. Rational
+primal and dual witnesses permit exact feasibility and gap checks;
+an unfinished solve remains safe whenever its feasible upper bound
+passes the tolerance.
+
+Flow conservation forces $\sum_a\lambda_a=0$. Anchor information
+therefore enters as total-mean contrasts and cancels a common residual
+offset. The parameter-support term retains its necessary correction.
+A three-point example has an exact value of $3$, compared with $22$
+when the anchor information is ignored; matching explicit primal and
+dual witnesses prove that comparison without a numerical experiment.
+
+E also gives a sharp finite-point criterion when the parameter is
+completely unrestricted. With connected residual graph and feasible
+finite anchor constraints, put
+\[
+ W_A=\operatorname{span}\{\phi(a)-\phi(a_0):a\in A\}.
+\]
+The virtual/point regret is finite exactly when
+\[
+          \psi_v\in\operatorname{conv}\phi(Y)+W_A.
+\]
+Membership supplies a retained mixture and zero-sum anchor coefficients
+that cancel the parameter term; a spanning tree routes the remaining
+residual imbalance. Outside that set, a separating direction invisible
+to anchor feature differences, together with a common residual shift,
+leaves every anchor observation unchanged while making every relevant
+contrast diverge. This characterizes decision-level partial
+identification. A whole cell still needs a finite valid feature slack;
+the point criterion does not establish that additional contract.
+
+\subsection{E: approximation error and finite refinement with paid access}
+Pointwise minimax duality cannot simply be moved outside a whole-cell
+maximum. E's counterexample has retained features $\pm1$ and two
+excluded labels with those same features: true robust cell regret is
+zero, but the best common retained mixture for all cell points gives
+bound one. The virtual construction is therefore explicitly a
+relaxation until its approximation error is controlled.
+
+Suppose an actual descendant $c_v\in C_v$ is materialized, its
+feature becomes the reference, and the known-point graph carries
+complete exact metric constraints. If $r_v$ bounds every descendant's
+distance to $c_v$, then under the same global plausible set,
+\[
+ H_Y(c_v)\le R(C_v)\le U_v
+       \le H_Y(c_v)+Lr_v+s_v
+       \le R(C_v)+Lr_v+s_v.
+\]
+For a verified optimization gap $\eta_v$, the returned bound therefore
+has error at most $\omega_v=Lr_v+s_v+\eta_v$. The proof uses both
+actual representative membership and exact extendibility of the
+known-point residual values. An unrealized optimistic feature or an
+arbitrarily sparse graph does not automatically supply these properties.
+
+For compact polyhedral $\Theta$, a fixed retained action and $Y$,
+refine only cells whose verified
+upper bounds exceed $\varepsilon$, retaining sound ancestor bounds.
+Assume finitely many initial cells, finite branching, children contained
+in and covering their parent, increasing integer levels, finite paid
+representative access, and a strict robust margin
+$R(C_v)\le\varepsilon-\gamma$ on every initial cell.
+If the geometric and optimization errors uniformly shrink below
+$\gamma$ beyond some finite level, E proves finite certification.
+Terminal cells use exact LPs and have zero approximation error.
+Every failed-test refinement request obeys
+\[
+               R(C_v)>\varepsilon-\omega_v.
+\]
+For its set $\mathcal E$ of such requests and processed cells
+$\mathcal V$, at most $b$ children per request gives
+$|\mathcal V|\le|\mathcal V_0|+b|\mathcal E|$.
+Total work includes
+\[
+ C_{\rm initial}+\sum_{v\in\mathcal E}c_{\rm exp}(v)
+       +\sum_{v\in\mathcal V}
+                     (c_{\rm access}(v)+c_{\rm cert}(v)).
+\]
+Representative access can itself require physical expansions before
+any failed certificate. Those operations are charged separately and
+need not satisfy the relevance inequality. Already revealed children
+can be reused without a second expansion charge. Overlap and known
+canonical merging can save work; hidden future sharing is not assumed.
+
+Nested plausible sets preserve stored bounds for the same action and
+witness set. A strict robust margin is stronger than a true-environment
+gap; the theorem does not analyze the observation cost of obtaining
+that plausible set. Nor do the current production feature envelopes
+alone supply global residual regularity or the required metric bounds.
+These are explicit mathematical access and uncertainty contracts.
+
+\subsection{Current research position}
+B now has a dimension-sensitive production-branch proof, a new
+optimization-residual route for its override, and a complete guarantee
+for a concrete proposed safeguard. E now has checkable flow witnesses,
+a sharp partial-identification criterion, and a local approximation
+and refinement theorem. The next focused mathematical work is to
+extend B's branch proof to mixed terminal/frontier portfolios with the
+existing cost gate, and to derive E's metric and representative
+contracts for a specific implicit search family. Further broad theory
+or new experiments are unnecessary for stating the present results.
+
+Full proofs and qualifications are in
+\path{program_B_discovery_complexity_V9.tex} and
+\path{program_E_intrinsic_dimension_V9.tex}. All appended pages are
+compiled and visually reviewed before publication. The clean folder
+contains one full cumulative source per program; supporting diagnostics,
+verification records, compiled PDFs and all historical versions remain
+in \path{../temp_latex_notes}. Mathematical and executable finite checks
+do not constitute formal proof verification or a novelty certification.
+
+
+% Appended iteration V6; all prior text preserved.
+\clearpage
+\section{V10 research update: a production obstruction and constructive local search certificates}
+\label{syn:v10}
+\noindent\textbf{Added 28 November 2026.}
+This continuation keeps the mathematical scope fixed: B addresses the
+remaining production-policy proof gaps, and E makes local certification
+contracts constructive. B and E advance from V9 to V10; A V4, C V8,
+D V4 and F V5 remain unchanged. This synthesis advances from V5 to V6.
+All thirty-nine earlier program sources and five earlier syntheses
+are preserved. No experiments, simulations, random reward draws,
+campaigns or benchmarks were run. Small deterministic proof diagnostics
+are recorded separately and do not replace the proofs.
+
+The local source and remote main remain at
+\href{https://github.com/AI-MathPhys/dag-cert/commit/82674f8f96eb533b93964c03730a0bc2e333e176}
+{\texttt{82674f8}}. No production or manuscript source was changed.
+The most consequential B result is an obstruction for the current
+algorithm, rather than a stronger blanket complexity claim. E gives
+positive structural results under explicitly supplied metadata and
+regularity contracts.
+
+\subsection{B: a reachable absorbing state in the existing production rule}
+Consider a finite two-action graph. Action A reaches a terminal with
+feature zero. Action B reaches a terminal with feature $e_1$ and an
+unexpanded frontier with point envelope $2e_2$, whose only descendant
+is a terminal with that feature. There is no residual or structural
+feature slack. Root registration order and the immediate-terminal
+warmup rule leave available terminal order $(0,e_1)$, with one query
+at each. Set the prior precision, noise standard
+deviation and measurement cost to one, expansion cost to three, true
+parameter and prior mean to zero, dimension two, parameter-norm bound
+one and $\delta=1/4$. Use the source's self-normalized confidence mode.
+After warmup,
+\[
+ V=\operatorname{diag}(2,1),\qquad
+ \widehat\theta=(m,0),\qquad
+ \beta_*=1+\sqrt{\log32},\qquad
+ m=Y_{e_1}/2.
+\]
+Choose $\varepsilon=\beta_*/8$ and the positive-probability Gaussian
+event $-\beta_*/16<m<0$. Action A is the empirical leader. Its
+active challenger is the point frontier $2e_2$, with reported bound
+$2\beta_*$, zero floor and zero structural slack. The competing
+action also cannot pass the stopping test. True parameter zero is
+inside the confidence ellipsoid throughout this event.
+
+The portfolio contains a positive-deficit terminal contrast $e_1$.
+Its aggregate proposal measures $e_1$ with a strictly positive score.
+The active frontier contrast $2e_2$, however, is orthogonal in the
+current precision geometry to every available query. Its predicted
+expansion score is zero. The expensive-expansion alignment gate does
+not force a descent. The later contrast-directed override then replaces
+the useful aggregate proposal by the first query in a complete score
+tie, namely the zero-feature terminal.
+
+Every observation at feature zero leaves precision, posterior mean,
+log determinant and radius unchanged, whatever its response. The same
+certificates, scores, gate outcomes and query override therefore recur.
+Warmup remains satisfied, and the leading action has no inside frontier
+that could trigger the other refresh rule. The state is absorbing until
+an external budget stops the run. The full B note checks initialization,
+the alternate-action stopping calculation, numerical floors, batching
+and all relevant branch conditions directly against the source.
+
+This proves a positive-probability failure to achieve certification on
+a finite, correctly specified instance. With a finite observation
+budget the policy remains uncertified; its otherwise unbounded
+mathematical continuation need not terminate. It does not prove an
+incorrect returned certificate, nor an empirical prevalence estimate.
+It rules out an unconditional certification/termination theorem for
+the current rule under only the broad model assumptions. In particular,
+useful aggregate proposal progress cannot be transferred to the actual
+query without checking the post-gate override.
+
+\subsection{B: visible score mass and the query that is actually executed}
+The positive result uses the measurement score itself as an information
+certificate, without claiming that predicted structural shrinkage is
+an actual decrease. Write $G(x)=c_x^{-1}\sum_i a_i\Delta_i(x)$
+using the actual retained, non-skipped rows. The vectorized branch
+includes structural-score augmentation; the primary-only helper uses
+its unaugmented weight $d_0$. Here $\Delta_i$ is the frozen virtual
+width contraction. Let
+$v_i=V^{-1/2}g_i$, let $\Pi$ project onto the span of available
+whitened query features, and define
+\[
+ \zeta_i=\frac{\|\Pi v_i\|^2}{\|v_i\|^2},\qquad
+ W_{\rm vis}=\sum_i a_iw_i\zeta_i,
+ \qquad w_i=\beta\|v_i\|.
+\]
+Zero-width rows are omitted. B proves the sharper upper estimate
+$G(x)\le W_{\rm vis}\log(1+\nu_x/\sigma^2)/(2c_x)$.
+It follows from projection Cauchy--Schwarz and the convex chord
+inequality for $1-\sqrt{1-t(1-e^{-I})}$. Completely unobservable
+frontier directions contribute zero visible mass.
+
+Suppose a positive-weight subset $J$ has widths at least $u>0$ and
+available-query representations of coefficient absolute sum at most
+$K$. Every terminal-minus-retained-mixture row has $K=2$; a frontier
+anchor needs its own verified representation. Let
+$\pi_J=(\sum_{i\in J}a_iw_i)/W_{\rm vis}$ and let $r$ be the
+rank of the associated positive semidefinite contrast matrix.
+If the executed first query retains at least fraction $\gamma>0$
+of the maximum aggregate score, then
+\[
+ \log\frac{\det V^+}{\det V}
+ \ge\frac{\chi\gamma c_x\pi_Ju^2}
+ {K^2r\beta^2Bc_{\max}},\qquad
+ \chi=\min\{1,\sigma^2\}.
+\]
+Here $V\succeq\lambda I$, available features have norm at most $L$,
+costs are positive and bounded, and $B$ is the corresponding upper
+bound on the guarded denominator, for example
+$\sigma^2+\max\{10^{-18},L^2/\lambda\}$.
+This combines the visible-mass inequality with spectral averaging and
+V9's actual-versus-virtual update correction.
+
+The source cost gate supplies a different bound at an eligible
+post-warmup measurement checkpoint with an active frontier and remaining
+expansion capacity. Let $d_0$ be its floored active deficit, $P$ its
+computed predicted decrease, and $\nu_{\rm norm}$ the normalization
+based on all unresolved rows. Measurement implies the aggregate
+proposal score is at least $\nu_{\rm norm}d_0P/c_e$.
+When $W_{\rm vis}>0$, under the same final-query retention condition,
+\[
+ \log\frac{\det V^+}{\det V}
+ \ge\frac{2\chi\gamma c_x\nu_{\rm norm}d_0P}
+                 {c_eW_{\rm vis}}.
+\]
+This treats $P$ solely as a number in the rule. A one-dimensional
+chain with identical box envelopes proves that the source depth
+predictor and clipped shrinkage average do not establish any positive
+realized structural contraction. Uniform positive information bounds
+yield the bounded-batch cost argument; vanishing bounds do not.
+
+An explicitly unapplied local repair checks the selected query after
+all overrides: retain it only if it preserves a declared fraction of
+the aggregate maximum, otherwise execute that maximizer. In the
+absorbing example this selects $e_1$ and gains $\log(3/2)$ actual
+information, so that particular state ceases to be absorbing. B does
+not claim that this local repair alone establishes global termination;
+later observability and discovery conditions remain necessary proof
+obligations.
+
+\subsection{E: exact additive-prefix envelopes with paid representative access}
+Let sequences lie in a publicly specified product language
+$X=\prod_{i=1}^n\mathcal A_i$, with $k_i=|\mathcal A_i|\ge2$,
+known additive features $\phi(x)=\phi_0+\sum_i g_i(x_i)$ and weighted
+Hamming metric $d_w(x,z)=\sum_iw_i\mathbf1\{x_i\ne z_i\}$.
+The residual is assumed to have a justified Lipschitz constant $L$.
+All suffix choices must actually be admissible; a feature envelope
+alone does not imply that language contract.
+
+For a depth-$h$ prefix, let its actual representative append fixed
+default letters $d_i$. With a supplied compact parameter polytope
+$\Theta=\operatorname{conv}\{\vartheta^1,\ldots,\vartheta^J\}$,
+the exact representative radius and one-sided feature slack are
+\[
+ R_h=\sum_{i>h}w_i,\qquad
+ s_h=\max_j\sum_{i>h}
+       \left[\max_{s\in\mathcal A_i}g_i(s)^\top\vartheta^j
+                         -g_i(d_i)^\top\vartheta^j\right].
+\]
+All $s_h$ are computed from per-site tables and suffix sums without
+enumerating $\prod_i k_i$ outcomes. The common parameter vertex is
+retained across sites. Vertex enumeration is not assumed free if only
+a facet description was supplied. The exact maximum distance from
+the cell to a known complete sequence is its fixed-prefix mismatch
+distance plus $R_h$.
+
+These data instantiate E9's finite residual-flow certificate. For a
+fixed explicit retained witness set $Y$, an exact known-point metric
+graph and a verified optimization gap $\eta_h$, the returned cell
+upper bound has approximation error at most
+$e_h+\eta_h$, where $e_h=LR_h+s_h$. The representative is obtained
+by paying for the default-completion path; metadata does not authorize
+querying an unregistered outcome. Every revealed child list and every
+certificate solve is charged.
+
+Suppose $K$ initial depth-one cells have strict robust margin
+$R(C_v)\le\varepsilon-\gamma$, and choose a depth $H$ with
+$e_H+\eta_H\le\gamma$. Terminals use exact LPs with zero error.
+Let $N_h$ count the depth-$h$ prefixes intersecting
+\[
+ \{x:H_Y(x)>\varepsilon-e_h-\eta_h\}
+\]
+within the initially covered region. These are analysis-only counts.
+For certificate-test counts $V_h$, E proves
+\[
+ \sum_h V_h\le K+\sum_{h=1}^{H-1}k_{h+1}N_h.
+\]
+No certificate test at depth greater than $H$ is needed. The physical
+expansion and emitted child-record counts satisfy, respectively,
+\[
+ N_{\rm physical}\le\sum_{h=1}^H(n-h)V_h,\qquad
+ N_{\rm emitted}\le\sum_{h=1}^H V_h\sum_{j=h}^{n-1}k_{j+1}.
+\]
+These access operations may
+extend beyond depth $H$ and need not themselves be near the decision
+threshold. Memoization charges each physical expansion only once;
+traversing already cached completion edges is still charged at each test.
+The result is a concrete structural-work theorem conditional on a
+robust plausible-set margin, not a bound on the observations needed
+to obtain that margin.
+
+\subsection{E: shared suffixes permit implicit retained witnesses}
+E also proves a separate certificate that changes the witness class.
+Let an excluded prefix $v$ and retained prefixes $r_1,\ldots,r_M$
+have the same certified suffix language $\mathcal U$, so every
+$r_j\Vert u$ is retained whenever $v\Vert u$ is considered.
+For any fixed mixture $p\in\Delta_M$, match each excluded suffix
+to that same suffix in every retained branch. Common suffix features
+cancel pointwise, giving the sound bound
+\[
+ \sup_{x\in C_v}\{F(x)-\max_{y\in S}F(y)\}
+ \le
+ h_\Theta\!\left(f(v)-\sum_jp_j f(r_j)\right)
+       +L\sum_jp_jd_h(v,r_j),
+\]
+where $f$ and $d_h$ involve only the prefix coordinates. This proof
+uses one common environment and an explicit suffix-dependent witness
+policy; it does not interchange an arbitrary whole-cell maximum with
+a fixed-witness minimization.
+
+For polyhedral $\Theta$, optimizing the displayed expression is a
+finite LP independent of $|\mathcal U|$. Its optimum is exact for
+the restricted same-suffix comparison in the unanchored parameter/
+Lipschitz model. It remains an upper bound for the full retained
+maximum, and extra anchor constraints can make it conservative.
+The finite-fixed-$Y$ refinement theorem is not applied to this new
+implicit witness class without an additional argument.
+
+An exact separation illustrates the value of the representation.
+Take two root labels, retained and excluded, each with suffixes
+$u\in\{-1,+1\}^m$, features $\phi(a,u)=u$ and
+$\Theta=[-1,1]^m$. If the metric root weight is $w_0$, suffix
+matching certifies robust regret at most $Lw_0$ from one structural
+policy. Every proper explicit retained subset $Y$ omits some $u^*$.
+The admissible environment $\theta=u^*$, $b=0$ assigns value $m$
+to that missing suffix and at most $m-2$ to every suffix in $Y$.
+Hence its fixed-$Y$ robust regret is at least two.
+For $Lw_0\le\varepsilon<2$, that certificate class needs all
+$2^m$ retained sequences, whereas structural matching needs none of
+those leaf records. Broad anchor intervals can preserve every
+environment used in the argument. Dimension grows with $m$; this is
+a witness-representation separation, not a sample-complexity claim.
+
+\subsection{Scope and the next useful mathematical step}
+The existing implicit-DAG interface does not supply the product-language
+or residual-regularity contracts. Equal feature envelopes can hide
+different descendant languages. Residual amplitude alone supplies no
+small Lipschitz constant without a metric scale. Even one terminal can
+require an arbitrarily long unary discovery chain. The production
+commuting-upgrade family has additive structure, but its unused-site
+constraints differ from a fixed-position prefix tree; shared-suffix
+membership must be proved separately there.
+
+B's absorbing-state result means that further attempts to prove an
+unconditional guarantee for the unchanged policy would pursue a false
+claim. The focused next question is which minimal observable-frontier
+or final-query safeguard admits the desired guarantee. E's next useful
+step is a concrete retained-matching contract for a chosen constrained
+search family. These are narrow continuations of the existing paper's
+discovery and cancellation principles; no broader mathematical scope
+or new experimental campaign is needed to state the present results.
+
+Full proofs are in the following notes:
+\begin{quote}\small
+\path{program_B_discovery_complexity_V10.tex}\\
+\path{program_E_intrinsic_dimension_V10.tex}
+\end{quote}
+Each is a complete
+cumulative source with all prior text preserved. Compilation, rendered
+page inspection, scoped cross-review and deterministic diagnostics are
+documented in the V10 verification records; they are not formal proof
+verification or a novelty certification.
+
+
+% Appended iteration V7; all prior text preserved.
+\clearpage
+\section{V11 research update: a complete safeguard and matching under constraints}
+\label{syn:v11}
+\noindent\textbf{Added 28 November 2026.}
+The requested continuation has two concrete outcomes: a termination
+theorem for a precisely strengthened B safeguard, and constructive E
+matching certificates for constrained acyclic search. B and E advance
+from V10 to V11, while A V4, C V8, D V4 and F V5 remain unchanged.
+The synthesis advances from V6 to V7. All forty-one earlier program
+sources and six earlier syntheses are preserved. No experiments,
+simulations, policy runs, random rewards or benchmarks were performed.
+
+Remote main advanced to
+\href{https://github.com/AI-MathPhys/dag-cert/commit/692789be6329b276417d2c051314de9f5d674e6e}
+{\texttt{692789b}}. That pinned commit was fetched and selected sources
+were read without changing the working checkout at \texttt{82674f8}.
+The core \path{dagcert/growing.py} and
+\path{dagcert/joint_cost_growing.py} files are byte-identical at the two
+commits. The new localized and Lipschitz modules and revised manuscript
+were inspected for the relevant contracts. No production or manuscript
+source was edited. The results below distinguish the proposed complete
+safeguard from current source behavior and acknowledge the new metric
+support explicitly.
+
+\subsection{B: retaining the aggregate score alone still permits failure}
+V10's local repair required the query chosen after all overrides to
+retain a positive fraction of the aggregate maximum. V11 proves that
+even retention fraction one does not guarantee certification.
+On a finite two-action tree, action A has a materialized terminal $e_1$;
+action B has a materialized zero-feature terminal and two hidden point
+frontiers with features $\tfrac32e_1$ and $e_1+2e_2$. Use
+$\lambda=16$, unit noise and measurement cost, expansion cost three,
+$\theta^*=\theta_0=e_1$, norm bound one, $\delta=1/4$ and
+$\varepsilon=1/4$.
+
+If $S_n$ is the Gaussian noise sum from $n$ queries at $e_1$, then
+\[
+ V_n=\operatorname{diag}(16+n,16),\quad
+ \widehat\theta_n=\left(1+\frac{S_n}{16+n},0\right),\quad
+ \beta_n=4+\sqrt{\log\frac{16+n}{16}+2\log4}.
+\]
+Exponential martingales show that the tube
+$|S_n|<(16+n)/4$ for every $n$ has probability at least
+$1-2e^{-2}$. A Gaussian mixture martingale supplies simultaneous
+confidence coverage with probability at least $3/4$. Their intersection
+therefore has probability at least $3/4-2e^{-2}>0$.
+
+On this intersection A always leads empirically, the active contrast is
+the unobservable $2e_2$, and its floor, structural slack and expansion
+score are zero. The auxiliary frontier has deficit greater than $1/8$
+and a positive measurement score in direction $e_1$. Both the aggregate
+proposal and the contrast override select $e_1$, so retention is exactly
+one. The alignment expansion tests still fail even after the aggregate
+score becomes small. Neither action certifies, and the state continues
+to query the available direction without discovering the missing one.
+Each query gains $\log(1+1/(16+n))>0$ information, which tends to zero.
+
+This is an exact-real-arithmetic control-flow result, not a claim about
+an infinite floating-point execution or a measured failure frequency.
+Finite budgets end uncertified. This motivates the quantitative
+information test and discovery escape in the complete safeguard below.
+It does not show an incorrect returned
+certificate.
+
+\subsection{B: an observable information floor gives a legal next step}
+For the actual update $V^+=V+\phi_x\phi_x^\top$, define
+\[
+ J_t(x)=\frac{\log(1+\phi_x^\top V_t^{-1}\phi_x)}{c_x}.
+\]
+Choose an action containing the global empirical-best available terminal
+$y$. For every outside terminal $z$, cap its sound upper bound by
+\[
+ m_t(z)-m_t(y)+\beta_t\|\phi_z-\phi_y\|_{V_t^{-1}}.
+\]
+If the capped bound still exceeds $\varepsilon$, empirical leadership
+implies $q=\|\phi_z-\phi_y\|_{V_t^{-1}}^2>
+\varepsilon^2/\beta_t^2$. The elementary inequality
+\[
+ q\le4\max\{\phi_z^\top V_t^{-1}\phi_z,
+                         \phi_y^\top V_t^{-1}\phi_y\}
+\]
+proves that one of those available queries has rate exceeding
+\[
+ F_t=\frac1{c_{\max,t}}
+       \log\left(1+\frac{\varepsilon^2}{4\beta_t^2}\right),
+\]
+where $c_{\max,t}$ is the largest currently available query cost.
+Opposite one-dimensional features show the constant four is sharp.
+This floor tests the stored update directly; there is no virtual-noise
+conversion factor. Noise still enters the confidence radius.
+
+Fix $0<\vartheta\le1$ and a maximum measurement-block length $b$.
+At every checkpoint use sound outside bounds with these terminal caps.
+Stop if they certify. Accept any legal fresh production expansion and
+then recompute. For a measurement proposal, test its actual post-override
+first query against $J_t(x)\ge\vartheta F_t$. Preserve it if it passes.
+Otherwise scan the available queries and use a maximum-rate query if
+one passes. Only if none passes, the wrapper forces expansion of the
+active frontier; accepted production expansions may occur earlier.
+The information-floor lemma proves that the active challenger must
+then be a frontier: an uncertified terminal would supply a passing
+query. Invalid or no-op proposals are not counted as progress. After
+an accepted first query, up to $b-1$ further legal measurements may
+occur before the next checkpoint.
+
+This specifies every branch of the proposed rule and preserves useful
+measurements with an active frontier. It does not force immediate
+expansion of every active frontier as V9's complete rule did.
+
+\subsection{B: finite cost, termination and correctness}
+Assume $\varepsilon>0$ and $\beta_t>0$, a finite canonical DAG,
+residual-free realizability, fixed bounded features,
+positive bounded query costs, a positive definite
+initial matrix, finite one-time expansion costs, and finite computation
+at each checkpoint. Start with a nonempty available query set and
+known root membership. Outside-boundary coverage and the terminal/
+frontier bounds must be sound on one simultaneous confidence event.
+There is no external truncating budget in the termination theorem.
+
+For any finite prefix with measurements, let $\bar\beta$ be the largest
+radius at its measurement checkpoints. Charging each block to its
+first actual information increment gives
+\[
+ C_{\rm meas}\le
+ \frac{bc_{\max}^2}
+ {\vartheta c_{\min}
+    \log(1+\varepsilon^2/(4\bar\beta^2))}
+             \log\frac{\det V_T}{\det V_0}.
+\]
+A prefix with no measurements has zero measurement cost. Total oracle
+cost also includes actual initialization and each newly expanded
+canonical node once; bound computations, child lists and other
+arithmetic retain their separate computational costs.
+
+If $\beta_t^2\le A_0+A_1\log(1+n)$ after $n$ post-initialization
+measurements, bounded features imply
+$\log(\det V_T/\det V_0)=O(\log(1+n))$. Since
+\[
+ \frac1{\log(1+\varepsilon^2/(4\bar\beta^2))}
+           \le1+\frac{4\bar\beta^2}{\varepsilon^2},
+\]
+infinitely many measurements would require
+$n\le C(1+\log(1+n))^2$ for all $n$, a contradiction. Fresh
+expansions are finite because the DAG is finite. Every nonstopping
+checkpoint performs one of these operations, so the procedure terminates.
+The standard residual-free ridge radius satisfies the required growth
+condition. The argument is pathwise; the simultaneous confidence event
+supplies correctness of the returned action.
+
+The guard uses only current costs, quadratic forms, radius and tolerance.
+Hidden graph size and global feature/cost bounds enter the analysis,
+not its threshold. This is a complete theorem for the specified
+strengthened safeguard. It is not a theorem for score retention alone,
+for the unchanged production policy, or for arbitrary residual
+misspecification. No instance-optimal discovery guarantee is asserted.
+
+\subsection{E: a finite matching relation replaces a shared-language assumption}
+For a general constrained acyclic graph, E supplies a transition
+certificate rather than assuming that two branches have the same
+suffix language. A record pairs an excluded node with a retained node
+and any required finite memory. Every outgoing excluded edge must have
+a verified matching retained path and successor record. The initial
+retained node has a proved path from the retained root action, and an
+excluded terminal must be paired with a retained terminal.
+
+Canonical node features are path-independent. A record potential $q$
+obeys, on a paired step $r\to r'$,
+\[
+ [\phi(u')-\phi(u)]-[\phi(v')-\phi(v)]=q(r)-q(r'),
+\]
+and vanishes at terminal records. A nonincreasing distance budget
+bounds the distance of each terminal pair. Induction and telescoping
+then give a matching policy with constant terminal feature difference
+$\Delta$ and terminal-distance bound $D$.
+For several such policies and a fixed mixture $p$, one common
+parameter and residual environment gives
+\[
+ \sup_{(\theta,b)\in\mathcal C}\max_{x\in C}
+       \{F(x)-\max_{y\in S}F(y)\}
+ \le h_\Theta\!\left(\sum_jp_j\Delta_j\right)
+                         +L\sum_jp_jD_j.
+\]
+Canonical sharing does not create independent residual copies, and
+different paths may select different feasible witnesses for the same
+terminal. The bound is sound, not generally exact full regret.
+
+An explicit relation is verified by checking all outgoing-edge
+incidences, retained paths, potential identities and terminal-distance
+bounds. Its graph work is linear in the listed records, incidences and
+path edges, with feature arithmetic, complete-child access and metric
+evaluation charged separately. The relation can itself be exponential;
+there is no general inexpensive verification theorem. The next
+specialization discharges these obligations from a compact public
+catalog.
+
+\subsection{E: resource-feasible exchanges in a commuting upgrade DAG}
+Let a canonical state be a set of distinct-site upgrades with exact
+terminal cardinality $D$. Each move $m$ has known feature $g_m$ and
+nonnegative resource vector $c_m$; feasible states satisfy
+$\sum_{m\in P}c_m\le B$ coordinatewise. Expansion adds one legal
+unused-site move. These and cardinality are the only constraints.
+The feature is additive, and terminal distance is weighted Hamming
+distance, including the unselected symbol at each site.
+
+For a target root move $a=(s,\alpha)$, a feasible terminal is retained
+exactly when it contains $a$. Nonnegative resources prove this by
+adding $a$ first and then the other moves in any order. If an excluded
+terminal $x$ contains a move $b$ that can be replaced without a site conflict,
+and $c_a\le c_b$, then
+\[
+ T_b(x)=(x\setminus\{b\})\cup\{a\}
+\]
+is a feasible retained terminal. Every unchanged upgrade cancels in
+the same environment, giving feature difference $g_b-g_a$. Distance
+is $w_s$ for a variant replacement at site $s$, and $w_s+w_{i(b)}$
+when inserting $a$ at a previously absent site.
+
+For a known nonempty partial state $P$, E partitions completions by
+their \emph{final} value at site $s$. Those containing $a$ are already
+retained. A wrong variant $\beta$ uses its own dominance test
+$c_a\le c_{s,\beta}$ and upper bound
+\[
+ W_\beta=h_\Theta(g_{s,\beta}-g_a)+Lw_s.
+\]
+For completions in which site $s$ remains absent, use only guaranteed
+eligible moves
+$E_a(P)=\{b\in P:c_a\le c_b\}$.
+When this set is nonempty, any fixed mixture over it gives
+\[
+ A_a(P;p)=h_\Theta\!\left(\sum_bp_bg_b-g_a\right)
+               +L\left(w_s+\sum_bp_bw_{i(b)}\right).
+\]
+The maximum over the possible wrong-variant and absent-site cases
+certifies the entire excluded part of the cell. Failure of a required
+dominance condition leaves that case uncertified. Infeasible cases
+may be retained conservatively or removed using a sound paid proof.
+
+The transition proof uses publicly filtered case DAGs: the absent-site
+case omits site-$s$ additions by its declared language, and covers
+every edge of that filtered graph. The exhaustive case partition
+restores coverage of the original excluded cell. A feasible wrong-
+variant case can be reordered to start from $P\cup\{(s,\beta)\}$;
+nonnegative resources justify that prefix. No nonexistent initial
+state is assumed for an infeasible case. Copied transitions use no
+more resources after a dominating exchange, preserve cardinality,
+and have identical feature increments. Canonical transpositions
+therefore preserve the proof.
+
+With supplied polytope vertices, the absent-site mixture is a finite
+support LP with $|E_a(P)|+1$ variables and one support inequality
+per vertex. Catalog reading, dominance checks, vertex preparation,
+the LP and verification are charged. The symbolic proof has no loop
+over terminal completions. Materializing a matched terminal for an
+actual query is a separate paid path operation, including every
+emitted child list; the symbolic certificate does not perform that query.
+
+\subsection{E: strict mixture benefit and necessary feasibility boundaries}
+For a simple strict gain, use four one-variant sites, target feature
+$g_a=0$, $D=3$, and a partial state containing two guaranteed moves
+with features $-1$ and $+1$. Let $\Theta=[-1,1]$, use unit site
+weights and zero resources. An excluded absent-site completion uses
+both moves and the fourth site. Each singleton exchange has bound
+$1+2L$, while the half/half mixture has bound $2L$. The fourth
+site's arbitrary feature cancels. Thus for
+$2L\le\varepsilon<1+2L$ the mixture certificate succeeds and these
+singleton certificates do not. This is a certificate comparison,
+not an acquisition or sampling claim.
+
+Resource feasibility cannot be inferred from feature cancellation.
+With cardinality two, capacity two and move costs
+$(c_a,c_b,c_c,c_d)=(2,1,1,0)$, let only $g_c=1$, all other features
+be zero, and set $\theta=1$, residual zero. The outside terminal
+$\{b,c\}$ has value one; the only retained completion from $a$ is
+$\{a,d\}$ with value zero. The putative zero-contrast exchange
+$b\to a$ produces infeasible $\{a,c\}$. The resource-dominance
+test correctly refuses this certificate.
+
+Residual regularity must also cover the matched pairs. Two actions
+can each have within-action Lipschitz constant zero and still have an
+arbitrary residual offset between them. The new remote
+\path{dagcert/lipschitz_growing.py} provides spatial centers/radii
+and same-action propagation; that is genuine metric support, but it
+does not by itself justify cross-action residual transport. The
+unchanged commuting-upgrade core is the zero-resource special case
+of the structural model. Additional incompatibilities, prerequisites,
+negative resources or history constraints require their own verified
+transition relation.
+
+\subsection{Current conclusion}
+B's termination request is resolved for a fully specified strengthened
+safeguard, with an explicit proof that its earlier score-only version
+is insufficient. E extends shared-suffix reasoning to certified
+transition relations and a concrete resource-constrained DAG family.
+Both results retain the central distinction between certifying a
+decision and enumerating or identifying its best outcome.
+They remain mathematical proposals, with assumptions and computational
+access costs stated explicitly.
+
+The complete cumulative proofs are in
+\begin{quote}\small
+\path{program_B_discovery_complexity_V11.tex}\\
+\path{program_E_intrinsic_dimension_V11.tex}
+\end{quote}
+Prior sources, exact finite diagnostics, scoped cross-review records,
+compiled PDFs and source snapshots remain in the research folder.
+Every appended page is compiled and visually reviewed before clean
+publication. These checks do not constitute formal proof verification
+or a claim of mathematical novelty.
+
+
+% Appended iteration V8; all prior text preserved.
+\clearpage
+\section{V12 research update: validated decisions and capacity-aware matching}
+\label{syn:v12}
+\noindent\textbf{Added 28 November 2026.}
+This mathematical continuation addresses two implementation-facing proof
+gaps left by V11: how B's proposed safeguard can make certified decisions
+without exact real comparisons, and how E can exploit spare capacity
+without assuming that every replacement uses fewer resources.
+B and E advance to cumulative V12; this synthesis advances to V8.
+A V4, C V8, D V4 and F V5 remain unchanged. All forty-three prior
+program sources and seven prior syntheses are preserved.
+
+The source context is the already pinned V11 snapshot at
+\texttt{692789b}, with local checkout \texttt{82674f8}; this iteration
+does not claim a new remote-main check. No experiment, simulation,
+policy execution, benchmark, production edit or manuscript edit is
+part of V12. The constructions below are proposed mathematical
+contracts, not a claim that the present code implements them.
+
+\subsection{B: arithmetic validation must preserve progress}
+V11 proved termination for the actual-information safeguard in exact
+arithmetic. A direct numerical translation still needs care: refining
+an interval until an exact threshold comparison is resolved can run
+forever when its limiting value is the threshold. Approximate empirical
+leadership also changes the geometry used to prove the terminal
+information floor. V12 therefore assigns explicit error reserves to
+leadership, terminal upper bounds and information tests.
+
+Let $b_t$ be a validated rational upper confidence radius satisfying
+$\max\{1,\beta_t\}\le b_t\le\beta_t+1$. Choose a materialized
+terminal $y$ by maximizing the lower endpoints of mean intervals of
+width at most $\varepsilon/8$. Then every available terminal $z$
+satisfies $m_z-m_y\le\varepsilon/8$. For a root action containing
+$y$, cap each outside terminal's upper bound by a validated singleton
+upper with excess at most $\varepsilon/8$ over
+\[
+ S_z=m_z-m_y+b_t\|\phi_z-\phi_y\|_{V_t^{-1}}.
+\]
+If this capped bound exceeds $\varepsilon$, then
+$b_t\|\phi_z-\phi_y\|_{V_t^{-1}}>a_*$, where
+$a_*=3\varepsilon/4$. Consequently at least one available query has
+actual information rate strictly greater than the rational floor
+\[
+ T_t=\frac{a_*^2}{c_{\max,t}(4b_t^2+a_*^2)},\qquad
+ J_t(x)=\frac{\log(1+\phi_x^\top V_t^{-1}\phi_x)}{c_x}.
+\]
+This follows from the factor-four contrast inequality of V11 and
+$\log(1+u)\ge u/(1+u)$.
+
+Compute rate intervals of width at most $T_t/8$. Accept the actual
+post-override production query if its lower endpoint is at least
+$T_t/2$; otherwise use the available query with largest lower
+endpoint if it passes. If none passes, the active challenger must
+be an expandable frontier. An active terminal would instead yield
+a lower endpoint greater than $7T_t/8$. Every true proposal rate
+at least $5T_t/8$ is preserved. Exact equality of rational endpoints
+is decidable; unknown-real threshold equality never controls a
+refinement loop. Useful measurements at frontier checkpoints remain
+possible, and fresh legal production expansions may still occur earlier.
+
+The construction uses exact rational reference statistics and validated
+finite enclosures of square roots and logarithms. After range reduction,
+an elementary logarithm series has a rational remainder decreasing
+geometrically. The note gives explicit bisection and truncation counts
+for the prescribed widths. Optional conic bounds and production
+proposals have finite computation budgets; an unavailable bound becomes
+$+\infty$, and an unfinished proposal is skipped. No proof of a conic
+optimum or exact mean argmax is required for progress.
+
+For measurement blocks of length at most $H$, first-query charging gives
+\[
+ C_{\rm meas}\le\frac{2Hc_{\max}^2}{c_{\min}}
+       \left(1+\frac{4\bar b^2}{a_*^2}\right)
+                       \log\frac{\det V_T}{\det V_0}.
+\]
+Here $\bar b$ is the largest radius at a measurement checkpoint;
+zero-measurement prefixes have zero cost without an empty maximum.
+Initialization and one-time expansions are charged separately.
+For bounded features, finite positive bounded costs, and
+$b_t^2\le B_0+B_1\log(1+n)$, the note gives an explicit constant
+$K$ such that every prefix satisfies
+\[
+ n\le K(1+\log(1+n))^2,
+ \qquad n<256K^2\quad(n\ge1).
+\]
+Finite fresh expansions and finite checkpoint computations then give
+termination; simultaneous confidence coverage supplies correctness.
+These are oracle-cost bounds. Arithmetic bit lengths and recorded data
+magnitudes remain part of the separate computation cost.
+
+Observation representation also has a mathematical cost. If rationally
+recorded observations differ from ideal observations by certified errors
+$|e_s|\le r_s$, the two ridge centers differ in information norm by at
+most $\sqrt{\sum_s r_s^2}$. Adding that allowance to the ideal radius
+preserves coverage for nonanticipating recording and the appropriate
+adaptive filtration. For example $r_s\le r/s$ makes the allowance
+bounded, so logarithmic squared-radius growth is preserved. Fixed
+absolute recording precision alone does not establish this growth.
+The theorem does not recover lost data or validate ordinary machine
+arithmetic merely by naming a numerical tolerance.
+
+\subsection{E: certify the resource use of every partial suffix}
+V11's coordinatewise condition $c_a\le c_b$ makes replacement of a
+guaranteed move $b$ by the target root move $a$ feasible. It is stronger
+than necessary when all continuations leave spare capacity. The right
+replacement is a universal envelope, not the currently unused budget.
+If $U$ bounds the resource vector of every legal partial continuation
+of a declared case, then
+\[
+                    U-c_b+c_a\le B
+\]
+proves feasibility of every copied state after the exchange. The
+envelope must cover partial continuations, including branches with
+no terminal completion; otherwise it does not prove the universal
+edge condition of V11's transition relation.
+
+Here is a compact way to obtain that envelope. Fix a legal case base
+$Q$, allowed unused sites $I$, and $q=D-|Q|$. Associate a nonnegative
+fractional variable $z_m$ with every public move on those sites, and
+impose
+\[
+ \sum_{m:i(m)=i}z_m\le1,\qquad
+ \sum_mz_m\le q,\qquad
+ \sum_mc_mz_m\le B-c(Q).
+\]
+Indicators of every legal partial continuation are feasible. For each
+resource coordinate $\ell$, nonnegative multipliers satisfying
+\[
+ \lambda_{i(m)}+\tau+\nu^\top c_m\ge c_{m\ell}
+ \quad\hbox{for every catalog move }m
+\]
+give the validated upper bound
+\[
+ U_\ell=\min\left\{B_\ell,
+ c_\ell(Q)+\sum_{i\in I}\lambda_i+q\tau+
+                         \nu^\top(B-c(Q))\right\}.
+\]
+Multiplying the dual inequalities by $z_m$ and summing proves this
+claim directly. A feasible dual is enough; optimization is optional.
+A cheaper special case adds the largest $q$ per-site resource maxima
+to $c(Q)$ and clips by $B$. Resource coupling can tighten that bound.
+
+The deletion must also preserve site compatibility: it is either the
+wrong variant at target site $s$, or a guaranteed move in a case that
+forbids site $s$ throughout. For every such move passing
+$U-c_b+c_a\le B$, the exchange
+$Q\cup T\mapsto(Q\setminus\{b\})\cup\{a\}\cup T$ preserves
+each partial state's capacity feasibility, cardinality and site constraints.
+Nonnegative costs make its base reachable from root action $a$;
+copying an allowed next move gives a legal retained edge. All unchanged
+feature increments cancel. The case partition still separates final
+wrong variants at the target site from completions that never use
+that site; completions already containing $a$ are retained.
+
+In the absent-site case, let $E_U(Q)$ be the passing guaranteed moves.
+For a fixed mixture $p$ over this pool, the structural regret bound is
+\[
+ h_\Theta\!\left(\sum_mp_mg_m-g_a\right)
+       +L\left(w_s+\sum_mp_mw_{i(m)}\right).
+\]
+The unknown parameter and residual are shared across the matched
+outcomes. The mixture may be selected from the data but is fixed for
+the case, independently of the unknown environment. Every old V11
+dominant move still passes because $U\le B$. Exact fractional envelopes
+decrease under case-preserving refinement; arbitrary verified envelopes
+can be made nested by taking their minimum with the parent's envelope.
+Previously eligible guaranteed moves therefore remain eligible.
+
+For a strict gain, take $n=2D$ one-variant sites, $D\ge2$, with
+target cost two, every other cost one, and capacity $D+1$. The partial
+state $Q=\{b\}$ has an absent-target envelope $U=D$, so replacing $b$
+by $a$ is safe even though $c_a>c_b$. There are
+$\binom{2D-2}{D-1}\ge2^{D-1}$ excluded completions. With $g_a=g_b$
+and zero residual, their arbitrary remaining features cancel, giving
+a zero regret bound without enumerating them. This compares structural
+certificates; it is not a sampling or runtime experiment.
+
+The note also gives two necessary cautions. Testing only current-prefix
+slack, or one convenient completion, can falsely certify regret zero.
+Even a correct bound on all terminal completions need not bound dead-end
+partial branches, so it may fail the full transition-relation claim.
+The new envelope deliberately covers those branches. This stronger
+contract is sufficient, not necessary for every terminal-only matching.
+Catalog reading, dual verification, exact bit lengths, support evaluation
+and optional optimization are explicitly charged.
+
+\subsection{How the two certificates can be composed}
+\begin{proposition}[Optional local certificates preserve the safeguard]
+\label{syn:v12-composition}
+Run the V12 B safeguard under its stated finite-DAG, residual-free
+confidence and numerical-validation hypotheses. At a checkpoint let
+$a$ be its selected root action and let $C$ be a frontier cell whose
+excluded part occurs in its verified outside cover. Suppose a finite optional
+calculation returns a validated rational upper bound $U_E(a,C)$ satisfying
+\[
+ \sup_{x\in C\setminus S_a}\{F(x)-\max_{y\in S_a}F(y)\}\le U_E(a,C)
+\]
+on the same simultaneous confidence event as B's other bounds.
+Replacing B's frontier upper bound $U_B(a,C)$ by
+$\min\{U_B(a,C),U_E(a,C)\}$ preserves its correctness and termination
+guarantees. Failure to produce a validated certificate is represented
+by $U_E=+\infty$ after a finite search budget.
+\end{proposition}
+\begin{proof}
+On the simultaneous event, each upper bound dominates the same fixed
+excluded-cell regret for the same retained action. Their minimum therefore does
+also. The outside cover remains complete, so a certified return is
+sound. The replacement changes neither the terminal singleton caps
+nor the actual-information geometry of B. If the modified upper
+bounds do not certify, B's proof still ensures either an accepted
+informative measurement or a legal fresh frontier expansion.
+Its block-cost telescope and finite-expansion argument therefore
+remain valid for the potentially different adaptive sequence of
+queries. Every optional computation is finite by the stated budget,
+so it cannot insert an infinite computational delay between these
+progress steps. The original confidence event already covers all
+adaptively selected valid certificates; no independence argument or
+extra union bound over their number is required.
+\end{proof}
+
+For this composition, E's residual transport is specialized to zero
+residual, and its parameter set must contain the same true parameter
+on B's event. This does not extend B's termination theorem to an
+arbitrary misspecified model. The structural resource envelope in E
+does not require a parameter-polytope representation. Only the stated
+polytope-based support LP and its cost use that representation; applying
+that cost to a different uncertainty set would require a new justified routine.
+For an ellipsoid, a directly validated support evaluation is enough
+to check a supplied mixture; global mixture optimality is unnecessary.
+
+Cached certificates must retain their action and cell tags. A bound
+for a larger cell can be used for a verified subset with the same
+retained action. A bound previously proved on the common simultaneous
+event remains valid for the fixed true environment, even if later
+parameter sets are not nested. Neither observation justifies reusing
+a certificate for an unrelated action or unverified cell.
+
+\subsection{Scope of the advance}
+The two new results strengthen proof contracts rather than establish
+instance-optimal exploration or a uniform fast numerical implementation.
+Arithmetic precision, public catalog access, certificate preparation,
+and optimization retain their explicit costs. Residual regularity must
+cover matched cross-action pairs when E is used outside the residual-free
+specialization. More general prerequisites, history constraints or
+negative resources still require a new legal-path proof.
+
+The full cumulative proofs are in
+\begin{quote}\small
+\path{program_B_discovery_complexity_V12.tex}\\
+\path{program_E_intrinsic_dimension_V12.tex}
+\end{quote}
+Earlier material is preserved verbatim. Final compilation, rendered-page
+review, exact finite diagnostics and artifact hashes are recorded in
+the research folder; these checks supplement the proofs and do not
+constitute formal verification.
+
+\end{document}

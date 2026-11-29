@@ -4094,4 +4094,2841 @@ scientifically useful finite catalogs exhibit small integer likelihood
 dimension, and how to combine exact and approximate sufficient statistics
 when they do not.
 
+
+% Appended iteration V8; all prior text preserved.
+\clearpage
+\section{V8: returning to the actual growing-DAG problem}
+\label{v8-scope}
+This iteration follows the user's revised direction: develop the mathematics
+of the growing algorithm in the main paper, without a new experimental
+campaign. The finite-catalog compression direction of V5--V7 is deferred.
+The current source baseline is
+\href{https://github.com/AI-MathPhys/dag-cert/tree/82674f8f96eb533b93964c03730a0bc2e333e176}{\texttt{82674f8}},
+which differs from the frozen \texttt{c9b11c0} used by earlier iterations.
+We inspected \path{dagcert/joint_cost_growing.py} and
+\path{manuscript/joint_cert_manuscript.tex} at that baseline. No production
+source is changed by these notes.
+
+There are three conclusions. First, the V1 censored-transcript theorem
+already supplies a valid replacement for conditioning a lower bound on a
+randomly selected final prefix; this is a reuse, not a new theorem claim.
+Second, the aggregate measurement score admits a conditional
+log-determinant complexity theorem that retains its aggregate nature. Its
+cost involves an explicit measure of how much score weight is spread over
+the current challenger portfolio. Third, an atomic-query-hull check can
+replace an assumed perpetual observability condition by a local discovery
+rule. Discovery then has a real expansion charge; it cannot generally be
+bounded by the feature dimension.
+
+The conditional theorem below is \emph{not} an unconditional complexity
+theorem for the current implementation. We identify the precise missing
+connections, including query overrides and a certificate-quality
+condition. Keeping these conditions visible is essential: changing the
+query interface, treating marginal correctness as pathwise correctness,
+or dropping terms in an aggregate score would give a false transfer.
+
+\subsection{Repair of the randomized-prefix lower bound: reuse of V1}
+\label{v8-lower}
+In the current manuscript, the proof of
+\texttt{thm:joint-lower-bound} conditions on a realized final prefix and
+treats a marginal $\delta$-correctness requirement as though every such
+prefix had to eliminate all invalidating completions. That implication
+does not hold. The following formulation is sufficient for the intended
+structural--statistical lower-bound role and does not condition on a
+selected prefix.
+
+\begin{corollary}[Unconditional hybrid constraints, reused from V1]
+\label{v8-censored-reuse}
+Fix one base environment $\omega_0$ and alternatives $\omega_j$.
+For each $j$, suppose there is an output event $A_j$ with probabilities
+at least $1-\delta$ at $\omega_0$ and at most $\delta$ at $\omega_j$.
+Suppose a boundary $B_j$ satisfies V1's common-access condition. Write
+$h_j=\PP_0(H_{B_j})$ and let $N_x^{(j)}$ count measurements before the
+first selection from $B_j$, censoring before its reply. Then every
+uniformly correct, almost surely stopping policy satisfies, simultaneously,
+\begin{equation}
+ \sum_x\EE_0 N_x^{(j)}
+       \KL(P_{0,x}\Vert P_{j,x})\ge L_\delta(h_j).
+ \label{v8-censored-row}
+\end{equation}
+If $K_j=0$, this gives $h_j\ge1-2\delta$. If all structure and access
+agree everywhere, take $B_j=\varnothing$ to obtain the ordinary full
+transcript constraint with right side $\kl(1-\delta,\delta)$.
+For Gaussian measurements with common variance $\sigma^2$, the summand
+is $\EE_0N_x^{(j)}(\mu_0(x)-\mu_j(x))^2/(2\sigma^2)$.
+\end{corollary}
+\begin{proof}
+Apply Theorem~\ref{thm:hybrid} separately to each alternative, always
+using the same true environment $\omega_0$. That theorem proves its
+chain rule on the stopped, censored transcript, including adaptive query
+selection, and passes to unbounded almost surely finite stopping times
+by truncation. It already establishes every displayed inequality.
+For common-variance Gaussian densities, direct integration of the
+log density ratio gives the stated squared-mean formula.
+\end{proof}
+
+The cost lower bound is the infimum of the expected cost over a
+\emph{joint} feasible relaxation of these constraints and the access
+constraints. In particular, one must not add separately minimized costs
+for different alternatives. For one-time expansion indicators $E_v$,
+the necessary access inequalities include
+\[
+ h_j\le\sum_{v\in B_j}\EE_0 E_v,
+ \qquad
+ \EE_0 E_v\le\sum_{u\in\operatorname{Pred}(v)}\EE_0 E_u
+\]
+for a noninitial node revealed by expansion of at least one predecessor.
+The second inequality is an OR-access constraint, not an AND constraint.
+If a finite stopping budget gives $N_x\le H E_v$ for a query enabled
+only after expansion of $v$, this also yields
+$\EE_0N_x\le H\EE_0 E_v$. Such marginal inequalities are necessary;
+they do not assert that every feasible vector is a realizable policy.
+
+\begin{proposition}[Why the pathwise-prefix conclusion must be removed]
+\label{v8-prefix-counterexample}
+Suppose two environments have disjoint correct answers and identical
+observations before one expansion of cost $c$, whose reply reveals the
+environment exactly. There is a uniformly $\delta$-correct policy of
+expected expansion cost $(1-2\delta)c$, even though every pathwise
+certifying prefix contains that expansion. This cost is optimal.
+\end{proposition}
+\begin{proof}
+With probability $2\delta$, stop immediately and choose the two answers
+fairly; otherwise expand and answer correctly. Its error is $\delta$
+in each environment. Before the expansion the two transcripts coincide,
+so the zero-pre-boundary-information case of
+Corollary~\ref{v8-censored-reuse} requires expansion probability at least
+$1-2\delta$. Multiplying by $c$ proves optimality. Conditional on the
+empty prefix, the exhibited policy has error $1/2$, which explains why
+the original marginal error bound cannot be inserted into a conditional
+prefix calculation.
+\end{proof}
+
+This does not refute a theorem restricted from the outset to policies
+with a genuinely deterministic final prefix and a separately justified
+uniform correctness requirement on that fixed experiment. Nor does it
+refute an explicitly imposed, stronger pathwise certification rule.
+Classical sequential change of measure is due to the literature cited
+in V1, especially Kaufmann, Capp\'e, and Garivier \cite{kcg}; the paper
+should distinguish this classical ingredient from its growing-access
+specialization.
+
+\subsection{What an aggregate score does and does not imply}
+\label{v8-score-audit}
+At a fixed decision time let $V\succ0$, noise variance $\sigma^2>0$,
+radius $\beta>0$, and contrast vectors $g_i$ be fixed. For a materialized
+terminal query $x$ with feature $\phi_x$ and cost $c_x>0$, define
+\begin{align}
+ w_i&=\beta\sqrt{g_i^\top V^{-1}g_i},&
+ V_x^+&=V+\phi_x\phi_x^\top/\sigma^2,\notag\\
+ \Delta_i(x)&=w_i-\beta\sqrt{g_i^\top(V_x^+)^{-1}g_i},&
+ G(x)&=\frac1{c_x}\sum_i a_i\Delta_i(x),\qquad a_i\ge0.
+ \label{v8-score-def}
+\end{align}
+The manuscript's basic score has $a_i=d_i$, the positive certificate
+deficit. The production vectorized score also includes a predicted
+structural-shrink term. Holding its current quantities fixed, that score
+has exactly the form above with
+\begin{equation}
+ a_i=d_i\left(1+\frac{s_i}{2\max(10^{-9},w_i)}\right),
+ \label{v8-production-weights}
+\end{equation}
+provided $s_i\ge0$. This algebraic rewriting makes no claim that the
+predicted structural decrease is the actual decrease after measurement.
+
+The score comparison $G(x)\ge\rho d_0s_0/c_e$ implies only
+\[
+ s_0\le\frac{c_e}{\rho c_x}
+               \frac{\sum_i a_i w_i}{d_0},
+\]
+using $\Delta_i(x)\le w_i$. It does not give the same inequality with
+the numerator replaced by $d_0w_0$. The earlier V7 manuscript audit
+already supplied a realizable counterexample; the logical error is the
+discarding of the other nonnegative terms from the \emph{larger} side.
+
+\begin{lemma}[Frozen squared deficit and actual refitting]
+\label{v8-frozen-potential}
+With fixed offset $b_i$, let $d_i=(b_i+w_i)_+$ and
+$\Psi=\frac12\sum_i d_i^2$. A covariance-only update gives
+\begin{equation}
+ \Psi-\Psi_x^+
+ =\frac12\sum_i\bigl[d_i^2-(d_i-\Delta_i(x))_+^2\bigr].
+ \label{v8-frozen-drop}
+\end{equation}
+For $r_i=\min\{d_i,\Delta_i(x)\}$, this decrease lies between
+$\frac12\sum_i d_ir_i$ and $\sum_i d_ir_i$. There is no positive
+universal constant $c$ such that it is always at least
+$c\sum_i d_i\Delta_i(x)$. Moreover, refitting the posterior mean can
+increase the squared-deficit potential even on confidence coverage.
+\end{lemma}
+\begin{proof}
+The new deficit is $(d_i-\Delta_i)_+$ when $d_i>0$; when $d_i=0$
+both old and new deficits vanish. The $i$th contribution is
+$d_ir_i-r_i^2/2$, between $d_ir_i/2$ and $d_ir_i$.
+For one contrast set $d=h>0$, $\Delta=1$, and let $h\downarrow0$;
+the ratio of the actual decrease to $d\Delta$ is $h/2$.
+Such a width change is feasible, for example by taking scalar $V=1$,
+$\beta=2$, $g=1$, $\sigma^2=1/3$, and $\phi=1$, then choosing the
+offset to make the initial deficit $h$.
+
+For the last claim take scalar true parameter $0$, $V=1$, mean estimate
+$0$, radius $1$, query feature $1$, and noise variance $1$. After observing
+$y=1$, the estimate is $1/2$, $V^+=2$, and the upper contrast bound
+increases from $1$ to $1/2+1/\sqrt2>1$. True parameter $0$ belongs
+to both radius-one ellipsoids. The same strict statements hold on an
+open neighborhood of $y=1$, so this is not an event of zero Gaussian
+probability. Any tolerance less than $1$ makes the positive squared
+deficit increase. Thus a telescoping proof for the refitted $\Psi_t$
+needs a drift argument that the covariance-only formula does not supply.
+\end{proof}
+
+\subsection{An aggregate information-potential bound}
+\label{v8-information-potential}
+The following proof uses $\log\det V$ as the potential. It permits
+the posterior mean, frontier, witness, and challenger portfolio to change
+arbitrarily between steps, as long as the stated stepwise conditions hold.
+The information-potential method is classical in linear bandits; see
+\href{https://proceedings.neurips.cc/paper_files/paper/2011/file/e1d5be1c7f2f456670de3d53c7b54f4a-Paper.pdf}
+{Abbasi-Yadkori, P\'al, and Szepesv\'ari (2011)}. The score sandwich below
+is the specialization needed for the present aggregate acquisition rule.
+All matrix inequalities used in the specialization are proved here.
+
+\begin{lemma}[Width decrease, leverage, and an accessible contrast]
+\label{v8-width-sandwich}
+Write $\ell_x=\phi_x^\top V^{-1}\phi_x/\sigma^2$.
+For every contrast and query,
+\begin{equation}
+ 0\le\Delta_i(x)\le
+ w_i\{1-(1+\ell_x)^{-1/2}\}\le\tfrac12w_i\ell_x.
+ \label{v8-width-upper}
+\end{equation}
+Suppose $V\succeq\lambda I$, $\|\phi_x\|_2\le L$, and a nonzero
+active contrast $g_0$ admits a representation
+$g_0=\sum_{x\in T}\alpha_x\phi_x$ with $\sum_x|\alpha_x|\le\kappa$.
+Then some available query obeys
+\begin{equation}
+ \max_{x\in T}\frac{\Delta_0(x)}{c_x}
+ \ge\frac{w_0^3}
+ {2\kappa^2\beta^2(\sigma^2+L^2/\lambda)c_{\max}},
+ \qquad c_x\le c_{\max}.
+ \label{v8-width-lower}
+\end{equation}
+\end{lemma}
+\begin{proof}
+Sherman--Morrison gives, writing $q_i=g_i^\top V^{-1}g_i$ and
+$p_i=g_i^\top V^{-1}\phi_x$,
+\[
+ g_i^\top(V_x^+)^{-1}g_i
+ =q_i-\frac{p_i^2}{\sigma^2+\phi_x^\top V^{-1}\phi_x}.
+\]
+Cauchy--Schwarz gives $p_i^2\le q_i\phi_x^\top V^{-1}\phi_x$,
+so the new squared norm is at least $q_i/(1+\ell_x)$. This proves
+the first upper bound; integrating the derivative
+$\frac12(1+z)^{-3/2}\le1/2$ on $[0,\ell_x]$ proves the second.
+If $q_i=0$, all relevant terms vanish and the same conclusion holds.
+
+For the lower bound, $q_0=\sum_x\alpha_x g_0^\top V^{-1}\phi_x$
+implies $\max_x|g_0^\top V^{-1}\phi_x|\ge q_0/\kappa$.
+At a maximizing query use
+$\sqrt q-\sqrt{q-r}=r/(\sqrt q+\sqrt{q-r})\ge r/(2\sqrt q)$
+and $\phi_x^\top V^{-1}\phi_x\le L^2/\lambda$ to obtain
+\[
+ \Delta_0(x)\ge
+ \frac{\beta q_0^{3/2}}{2\kappa^2(\sigma^2+L^2/\lambda)}
+ =\frac{w_0^3}{2\kappa^2\beta^2(\sigma^2+L^2/\lambda)}.
+\]
+Dividing by $c_x\le c_{\max}$ proves the claim.
+\end{proof}
+
+At an uncertified step designate contrast $0$, deficit $d_0>0$, and
+structural slack $s_0\ge0$. Define the observable score-weight ratio
+\begin{equation}
+ \Gamma=\frac{\sum_i a_iw_i}{d_0}.
+ \label{v8-gamma}
+\end{equation}
+It has the units of a width and measures the amount of aggregate
+width weight relative to the active deficit. It is not a condition
+number of $V$. A bound on it must be proved or stated, not inferred
+merely from the existence of a low-dimensional feature model.
+
+\begin{theorem}[Conditional aggregate-score measurement complexity]
+\label{v8-aggregate-theorem}
+At each charged measurement step $t$, suppose all of the following hold.
+\begin{enumerate}
+\item The score is \eqref{v8-score-def}, its active contrast is included,
+$a_0\ge d_0>0$, and $0<\Gamma_t<\infty$.
+\item An active certificate value $D_0$ satisfies
+\[
+ \varepsilon<D_0\le e_t+2w_0+s_0,
+ \qquad u_t:=\varepsilon-e_t>0.
+\]
+\item All materialized query features have norm at most $L$,
+$V_t\succeq\lambda I$, $\beta_t>0$, and the active contrast has an
+available representation with coefficient norm at most $\kappa_t>0$.
+\item The actual measured query $x_t$ has cost $c_t$ and satisfies,
+for some $\gamma_t,\rho_t>0$,
+\begin{equation}
+ G_t(x_t)\ge\gamma_t\max_{x\in T_t}G_t(x),\qquad
+ G_t(x_t)\ge\frac{\gamma_t\rho_t d_0s_0}{c_{e,t}}.
+ \label{v8-choice-conditions}
+\end{equation}
+The second condition is vacuous when $s_0=0$; then any positive
+$c_{e,t}$ can be used. Let $c_{\max,t}$ bound all available query costs.
+\end{enumerate}
+Set $B=\sigma^2+L^2/\lambda$ and
+\begin{equation}
+ b_t=\min\left\{
+ \frac{\gamma_t\rho_tc_tu_t}{c_{e,t}\Gamma_t},\quad
+ \frac{\gamma_tc_tu_t^3}
+ {64\kappa_t^2\beta_t^2 Bc_{\max,t}\Gamma_t}
+ \right\}.
+ \label{v8-step-lower}
+\end{equation}
+Then $\ell_{x_t}\ge b_t$. If all measurements, including uncharged
+ones, update the same precision matrix by
+$V_{t+1}=V_t+\phi_{x_t}\phi_{x_t}^\top/\sigma^2$, then at any finite
+time $T$,
+\begin{equation}
+ \sum_{\substack{t\in\mathcal M_{\rm ch}\\t<T}}\log(1+b_t)
+ \le\log\frac{\det V_T}{\det V_0}.
+ \label{v8-weighted-logdet}
+\end{equation}
+In particular, uniform bounds $b_t\ge b>0$ and $c_t\le c_{\max}$
+give
+\begin{equation}
+ \sum_{\substack{t\in\mathcal M_{\rm ch}\\t<T}}c_t
+ \le\frac{c_{\max}}{\log(1+b)}
+             \log\frac{\det V_T}{\det V_0}.
+ \label{v8-cost-bound}
+\end{equation}
+For $V_0=\lambda I$ and $n$ total measurements, the last logarithm is
+at most $d\log(1+nL^2/(d\lambda\sigma^2))$.
+\end{theorem}
+\begin{proof}
+By \eqref{v8-width-upper}, at the actual query,
+\begin{equation}
+ G_t(x_t)\le\frac{d_0\Gamma_t}{2c_t}\ell_{x_t}.
+ \label{v8-score-upper}
+\end{equation}
+The certificate condition gives $2w_0+s_0>u_t$.
+If $s_0\ge u_t/2$, the second selection inequality and
+\eqref{v8-score-upper} give
+$\ell_{x_t}\ge\gamma_t\rho_tc_tu_t/(c_{e,t}\Gamma_t)$.
+Otherwise $w_0>u_t/4$. Because the active score term is present with
+weight at least $d_0$, Lemma~\ref{v8-width-sandwich} and the first
+selection inequality give
+\[
+ G_t(x_t)\ge
+ \frac{\gamma_td_0w_0^3}
+ {2\kappa_t^2\beta_t^2Bc_{\max,t}}
+ >\frac{\gamma_td_0u_t^3}
+ {128\kappa_t^2\beta_t^2Bc_{\max,t}}.
+\]
+Combining with \eqref{v8-score-upper} gives the second lower bound in
+\eqref{v8-step-lower}. One of the cases always holds, proving the minimum.
+
+The matrix determinant identity, obtained for example by rotating
+$V_t^{-1/2}\phi_{x_t}/\sigma$ onto the first coordinate, is
+$\det V_{t+1}/\det V_t=1+\ell_{x_t}$. Every uncharged measurement
+adds a nonnegative log determinant increment. Summing therefore proves
+\eqref{v8-weighted-logdet}, and a lower bound $\log(1+b)$ for each
+charged increment proves \eqref{v8-cost-bound}. Finally
+$\operatorname{tr} V_T\le d\lambda+nL^2/\sigma^2$; applying the
+arithmetic--geometric mean inequality to its positive eigenvalues proves
+the stated determinant upper bound.
+\end{proof}
+
+Theorem~\ref{v8-aggregate-theorem} is pathwise: an anytime confidence
+event is needed only when one uses it to justify the certificate-quality
+condition. It does not condition on a randomly selected prefix. Nor does
+it require the squared-deficit potential to decrease after observations.
+Unlike the invalid local balance inference, it explicitly retains
+$\Gamma_t$. It gives a valid, potentially weaker rate; an
+$\varepsilon^{-2}$ rate for the full aggregate policy is not proved here.
+
+\begin{corollary}[A concrete bounded-portfolio regime]
+\label{v8-portfolio-corollary}
+Suppose the theorem's conditions hold, at most $M$ contrasts are scored,
+$d_i\le d_0$, $w_i\le W$, and the weights are either $d_i$ or
+\eqref{v8-production-weights} with $0\le s_i\le S$.
+Then $\Gamma_t\le M(W+S/2)$ (use $S=0$ for the unaugmented score).
+If additionally
+\[
+ u_t\ge u>0,\quad \gamma_t\ge\gamma>0,\quad\rho_t\ge\rho>0,
+ \quad\kappa_t\le K,\quad\beta_t\le\bar\beta,
+\]
+and costs satisfy $c_t\ge c_{\min}>0$,
+$c_{\max,t}\le c_{\max}$, $c_{e,t}\le c_{e,\max}$, one can use
+\[
+ b=\min\left\{
+ \frac{\gamma\rho c_{\min}u}{c_{e,\max}M(W+S/2)},\quad
+ \frac{\gamma c_{\min}u^3}
+ {64K^2\bar\beta^2Bc_{\max}M(W+S/2)}\right\}
+\]
+in \eqref{v8-cost-bound}, provided $M(W+S/2)>0$.
+\end{corollary}
+\begin{proof}
+For augmented weights,
+$a_iw_i=d_i(w_i+s_iw_i/(2\max(10^{-9},w_i)))
+\le d_i(w_i+s_i/2)\le d_0(W+S/2)$.
+Sum over the scored contrasts and substitute the declared uniform bounds.
+\end{proof}
+
+\begin{corollary}[Relative portfolio control recovers a squared-tolerance rate]
+\label{v8-relative-portfolio}
+Suppose the hypotheses of Theorem~\ref{v8-aggregate-theorem} hold and
+the score-weight ratio satisfies the stronger, explicit condition
+$\Gamma_t\le\Lambda w_0$ for a fixed $\Lambda>0$.
+With the other uniform constants of Corollary~\ref{v8-portfolio-corollary},
+one may replace its leverage lower bound by
+\begin{equation}
+ b_{\rm rel}=\min\left\{
+ \frac{4\gamma\rho c_{\min}}{c_{e,\max}\Lambda},\quad
+ \frac{\gamma c_{\min}u^2}
+ {16K^2\bar\beta^2Bc_{\max}\Lambda}\right\}.
+ \label{v8-relative-rate}
+\end{equation}
+For unaugmented weights, the concrete conditions $d_i\le d_0$,
+$w_i\le A w_0$, and at most $M$ scored contrasts imply
+$\Lambda=MA$. This includes the case of a common fixed offset for all
+deficits, $d_i=(b+w_i)_+$, when $0$ has the largest deficit and $d_0>0$;
+then $A=1$.
+\end{corollary}
+\begin{proof}
+The hypotheses $\Gamma_t>0$ and $\Gamma_t\le\Lambda w_0$ imply
+$w_0>0$. Split first on width, rather than on slack. If $w_0\ge u_t/4$,
+the statistical score lower bound in the proof of the theorem, before
+replacing $w_0$ by $u_t/4$, gives
+\[
+ \ell_{x_t}\ge
+ \frac{\gamma_tc_tw_0^3}
+ {\kappa_t^2\beta_t^2Bc_{\max,t}\Gamma_t}
+ \ge\frac{\gamma_tc_tu_t^2}
+ {16\kappa_t^2\beta_t^2Bc_{\max,t}\Lambda}.
+\]
+If $w_0<u_t/4$, then $s_0>u_t/2$; the structural branch gives
+\[
+ \ell_{x_t}\ge\frac{\gamma_t\rho_tc_tu_t}
+ {c_{e,t}\Gamma_t}
+ \ge\frac{\gamma_t\rho_tc_tu_t}{c_{e,t}\Lambda w_0}
+ >\frac{4\gamma_t\rho_tc_t}{c_{e,t}\Lambda}.
+\]
+Apply the uniform bounds. Finally,
+$\sum_i d_iw_i/d_0\le MAw_0$ proves the claimed sufficient condition.
+With a common offset, $d_i\le d_0$ and $d_0>0$ imply $w_i\le w_0$
+directly by monotonicity (strictly so on the positive part).
+\end{proof}
+
+This is a conditional $u^{-2}$-type rate with an explicit portfolio
+factor; it does not recover the manuscript's portfolio-free claim.
+If $u$ is a fixed positive fraction of $\varepsilon$, it has the desired
+squared inverse tolerance dependence. Width comparability cannot be
+inferred from deficit comparability when the offsets differ.
+
+\begin{corollary}[Conditional eventual termination with a growing radius]
+\label{v8-termination}
+In a finite canonical DAG, suppose the algorithm always stops soundly
+or takes a new expansion or measurement. Suppose only finitely many
+measurements are uncharged, and all remaining measurements satisfy
+Corollary~\ref{v8-relative-portfolio} with uniform positive constants
+except the radius. If, after $n$ total measurements,
+$\beta_t^2\le A_0+A_1\log(1+n)$ for fixed $A_0>0$, $A_1\ge0$,
+then it cannot take infinitely many measurements. Consequently it
+terminates, on every path on which these conditions all hold.
+\end{corollary}
+\begin{proof}
+For a finite prefix with $n$ measurements, use
+$\bar\beta^2=A_0+A_1\log(1+n)$ in
+\eqref{v8-relative-rate}. There is a constant $C$ independent of $n$
+such that $1/b_{\rm rel}\le C(1+\log(1+n))$.
+For a general fixed $V_0\succ0$, the same eigenvalue arithmetic--geometric
+mean inequality gives
+\[
+ \frac{\det V_T}{\det V_0}
+ \le\frac{1}{\det V_0}
+ \left(\frac{\operatorname{tr}V_0+nL^2/\sigma^2}{d}\right)^d,
+\]
+so its logarithm is $O(\log(1+n))$. The elementary inequality
+$\log(1+b)\ge b/(1+b)$ and \eqref{v8-weighted-logdet} imply that the number of
+charged measurements is at most $C'(1+\log(1+n))^2$ for another fixed
+constant $C'$. Only a finite number $n_0$ are uncharged on the path, so
+$n-n_0\le C'(1+\log(1+n))^2$ at every prefix. This is impossible along
+$n\to\infty$. There are also only finitely many one-time expansions.
+The declared action-or-stop rule therefore forces termination.
+\end{proof}
+
+The logarithmic-radius premise is an assumption here, not a claim for
+misspecified models with residual inflation proportional to $\sqrt n$.
+The constants controlling the portfolio and actual query quality must
+remain uniform; allowing them to deteriorate with $n$ can invalidate
+the argument.
+
+For instance, if the true active contrast mean is at most $e_t$ and
+$D_0=g_0^\top\widehat\theta_t+w_0+s_0$, then confidence coverage
+$|g_0^\top(\widehat\theta_t-\theta^*)|\le w_0$ implies the
+theorem's certificate-quality condition. This is a sufficient condition,
+not an automatic property of an arbitrary frontier anchor: an envelope
+may contain optimistic features that no actual descendant realizes.
+A different valid optimistic-witness safeguard could establish the same
+condition, but its contrast must be present in the scored portfolio.
+
+\paragraph{Precise status for the implementation.}
+At the stated baseline the implementation uses more than the displayed
+manuscript rule. It can retain only the top $64$ deficits; adds the
+predicted shrink factor in \eqref{v8-production-weights}; divides the
+aggregate score by $\sqrt{|U_t|/4}$ when $|U_t|>4$; discounts predicted
+expansion gain by a width-dependent factor; overrides the selected query
+with a contrast-directed query near stopping or under weak alignment;
+and sometimes takes several measurements before recomputing the full
+score. Its inside refresh also has cooldown and cost gates.
+
+The weight rewriting handles the extra shrink term exactly as a score.
+A normalization $\nu_t\ge1$ does not change the maximizing query and
+comparison $G_t(x^*)/\nu_t\ge\rho_td_0s_0/c_{e,t}$ implies the
+second condition for an actual query retaining fraction $\gamma_t$ of
+$G_t(x^*)$. The other conditions do not follow from this algebra.
+In particular, the active contrast must survive truncation, a common
+positive quality factor must hold for overrides and each batched query,
+and the certificate-quality and weight bounds must be established.
+Uncontrolled queries can instead be left uncharged, but their real cost
+must then be added separately; calling them uncharged is not a bound
+on their cost. A finite implementation budget gives a trivial bound on
+this remainder, not the desired instance-dependent theorem.
+
+One can weaken the score comparison assumption to the case $w_0<u_t/4$:
+then $s_0>u_t/2$, while all other cases use the statistical branch of the
+proof. This observation can help audit the production pruning discount.
+For $0<u_t\le\varepsilon$, its factor
+$[1+0.35(w_0/(2\varepsilon))^2]^{-1}$ is then at least
+$[1+0.35/64]^{-1}$. This alone still supplies neither active-term
+inclusion nor the query-quality factor.
+
+\subsection{Replacing perpetual observability by local discovery}
+\label{v8-query-span}
+For a finite materialized terminal set $T$, define the atomic query norm
+\begin{equation}
+ \kappa_T(g)=\inf\left\{\sum_{x\in T}|\alpha_x|:
+                 g=\sum_{x\in T}\alpha_x\phi_x\right\},
+ \label{v8-atomic-norm}
+\end{equation}
+with value $+\infty$ when no representation exists. Thus
+$\kappa_T(g)\le K$ is membership in $K\operatorname{absconv}
+\{\phi_x:x\in T\}$, where the absolute convex hull allows coefficient
+absolute sum at most one. The test is a linear feasibility problem in
+the positive and negative parts of the coefficients, with $2|T|$
+nonnegative variables, $d$ equality constraints, and one sum constraint.
+It only uses features already revealed. Approximate numerical membership
+without a controlled residual is not the exact test in this theorem.
+
+\begin{lemma}[A failed query-span test identifies a frontier]
+\label{v8-terminal-span}
+Suppose the active contrast has form
+$g=\phi_v-\sum_{y\in T}\pi_y\phi_y$, with $\pi_y\ge0$ and
+$\sum_y\pi_y=1$. If $v$ is a materialized terminal, then
+$\kappa_T(g)\le2$. Consequently, for $K\ge2$, a failed test
+$\kappa_T(g)>K$ implies that $v$ is a frontier node, provided the active
+challenger is always either a materialized terminal or an expandable
+frontier node and the witness really uses materialized terminals.
+\end{lemma}
+\begin{proof}
+For a terminal $v$, take coefficients
+$\alpha_y=\one\{y=v\}-\pi_y$. Their absolute sum is at most
+$1+\sum_y\pi_y=2$. The contrapositive gives the second claim.
+\end{proof}
+
+\begin{theorem}[An unapplied, access-respecting observability wrapper]
+\label{v8-span-wrapper}
+Consider a finite canonical DAG whose expansions reveal all immediate
+children and are performed at most once per node. Suppose the active
+contrast and witness satisfy Lemma~\ref{v8-terminal-span}, and stopping
+uses a sound current certificate. Fix $K\ge2$. Before executing a
+measurement, compute $\kappa_{T_t}(g_t)$. If it exceeds $K$, expand the
+active frontier node and recompute the certificate; otherwise retain the
+ordinary joint-score decision. Budget exhaustion must return
+``uncertified'', not a certified answer.
+
+This wrapper is implementable using only the revealed prefix. Every
+measurement it allows has $\kappa_{T_t}(g_t)\le K$. Any consecutive
+sequence of failed tests is finite and uses at most the number of
+not-yet-expanded nonterminal nodes. The original certificate soundness
+is preserved. If all other hypotheses of
+Theorem~\ref{v8-aggregate-theorem} hold on the charged measurements,
+their cost bound holds with $\kappa_t=K$, and total cost is at most
+\begin{equation}
+ \sum_{v\in\mathcal E}c_e(v)+C_{\rm uncharged}
+ +\frac{c_{\max}}{\log(1+b)}\log\frac{\det V_T}{\det V_0},
+ \label{v8-wrapped-cost}
+\end{equation}
+where $\mathcal E$ is the set of all expanded nodes (ordinary, inside
+refresh, and span discovery), and $C_{\rm uncharged}$ is the actual cost
+of measurements not covered by the score theorem.
+\end{theorem}
+\begin{proof}
+A failed test implies an available active frontier expansion by
+Lemma~\ref{v8-terminal-span}. Its children and features are learned
+through the permitted expansion oracle. The exact membership test uses
+only current terminal features and the current contrast, hence does not
+peek at hidden descendants. An expansion removes a previously unexpanded
+node from the set of possible future expansion requests. Since the DAG
+is finite, there cannot be infinitely many consecutive failures. The
+wrapper might also terminate that sequence earlier because the new
+certificate is already sound and below tolerance. A measurement is
+executed only after a passed test, so its representation condition holds.
+
+Changing the acquisition schedule cannot invalidate a certificate that
+is valid simultaneously over all adaptive observation and expansion
+histories under the stated model. The wrapper does not replace that
+model assumption. Finally charge each one-time expansion once, add
+uncharged measurement cost explicitly, and apply
+\eqref{v8-cost-bound} to the remaining measurements.
+\end{proof}
+
+This theorem prevents a discovery-only loop and removes the standing
+query-span assumption. It does not, by itself, prove eventual statistical
+termination or control $C_{\rm uncharged}$. A proof of those claims
+needs the score theorem's additional conditions or a separate acquisition
+argument. The current code's cosine test, cost gate, and greedy descent
+do not implement this exact wrapper. It is stated as a proposed rule,
+not reported as an existing code guarantee.
+
+\subsection{A valid certificate-sensitive expansion charge}
+\label{v8-expansion-charge}
+The expansion charge can be restricted using actual certificate
+inequalities. The restriction must be relative to the current candidate
+action, not silently to a fixed unknown optimal action.
+
+\begin{proposition}[Action-relative gap charge]
+\label{v8-gap-charge}
+Work on simultaneous linear confidence coverage in a realizable model.
+At an active outside expansion let $a$ be the candidate action,
+$M_a=\max_{y\in S^*(a)}\phi_y^\top\theta^*$, and let the materialized
+witness mixture have feature $\bar\phi$ and mean at least $M_a-e_a$.
+For each node $v$, fix a sound feature envelope $\widehat\Phi(v)$
+containing every frontier anchor used for that node throughout the run
+(a fixed initial envelope dominating all later refinements suffices).
+Suppose the current frontier anchor $\phi_v$ belongs to this envelope
+and the certificate value obeys
+\[
+ \varepsilon<D_t(v,a)
+ \le (\phi_v-\bar\phi)^\top\widehat\theta_t
+       +\beta_t\|\phi_v-\bar\phi\|_{V_t^{-1}}+s_t(v).
+\]
+Put $\Delta_a(v)=M_a-\sup_{\phi\in\widehat\Phi(v)}
+\phi^\top\theta^*$. Then necessarily
+\begin{equation}
+ \Delta_a(v)<e_a+2\beta_t\|\phi_v-\bar\phi\|_{V_t^{-1}}
+                        +s_t(v)-\varepsilon.
+ \label{v8-active-gap}
+\end{equation}
+If throughout the run $e_a\le\bar e_a$, $\beta_t\le\bar\beta$,
+$\|\phi_v-\bar\phi\|_{V_t^{-1}}\le L_v$, and $s_t(v)\le S_v$,
+define
+\[
+ \mathcal R_a=\{v:\Delta_a(v)<\bar e_a+2\bar\beta L_v+S_v-
+ \varepsilon\}.
+\]
+All such expansions lie in the union of $\mathcal R_a$ over candidate
+actions actually used. Their total cost is at most
+$\sum_{v\in\cup_a\mathcal R_a}c_e(v)$; each canonical node is charged
+once. Expansions made for an inside refresh, warmup, or another reason
+without the displayed active inequality require a separate charge.
+\end{proposition}
+\begin{proof}
+The true contrast mean is at most $e_a-\Delta_a(v)$. Confidence
+coverage adds at most one width to its estimated mean, and the displayed
+certificate adds another. Thus
+$D_t(v,a)\le e_a-\Delta_a(v)+2\beta_t\|\phi_v-\bar\phi\|_{V_t^{-1}}
++s_t(v)$. Combine with $D_t(v,a)>\varepsilon$ and rearrange.
+The uniform bounds imply membership in $\mathcal R_a$ at the time of
+expansion. Taking the union and using one-time canonical expansion proves
+the cost charge.
+\end{proof}
+
+In particular, this proposition applies to wrapper-triggered expansions
+that retain an active value above tolerance. If a single action is kept
+throughout, only its relevance set is needed. For a changing candidate,
+replacing the union by $\mathcal R_{a^*}$ needs an extra argument.
+Similarly, a shared subtree can be cancelled when its shared reachability
+is established in the revealed prefix or by a supplied structural
+certificate. True but still hidden future sharing cannot simply be
+assumed visible to a local oracle policy.
+
+\subsection{Why observability discovery cannot have a dimension-only cost}
+\label{v8-no-dimension-only}
+\begin{proposition}[Constant dimension, arbitrarily expensive refinement]
+\label{v8-rank-obstruction}
+For each $m\ge1$ there is a two-dimensional, depth-one discovery family
+with unit expansion cost and common initial query span of dimension one
+such that every uniformly $\delta$-correct root decision policy,
+$0<\delta<1/2$, has expected expansion cost at least $m(1-2\delta)$
+at the base environment. On that environment no expansion increases the
+query span. The claim holds for tolerance $0<\varepsilon<1/2$.
+\end{proposition}
+\begin{proof}
+Let the parameter be known, $\theta^*=(1,1)$, and let root action $A$
+reach one materialized terminal with feature $e_1/2$ and value $1/2$.
+Root action $B$ reaches $m$ initially materialized frontier nodes
+$v_1,\ldots,v_m$, each with the sound common envelope
+$\operatorname{conv}\{0,e_2\}$. Expanding $v_j$ reveals its single
+terminal child. At the base environment all these features are $0$;
+in alternative $j$ only the child of $v_j$ has feature $e_2$.
+Initial root connectivity and all displayed envelopes are identical.
+No unexpanded child's feature is otherwise observable.
+
+At the base, only $A$ is $\varepsilon$-correct; in alternative $j$,
+only $B$ is. Before expanding $v_j$, all laws and access agree.
+In particular, noisy measurements of already revealed terminals have
+identical laws; knowing the parameter does not reveal a hidden feature.
+Corollary~\ref{v8-censored-reuse} with zero pre-boundary KL yields
+$\PP_0(v_j\text{ is expanded})\ge1-2\delta$. Summing these
+one-time unit charges proves the lower bound. At the base, every newly
+revealed feature is $0$, so the query span stays $\operatorname{span}
+\{e_1\}$ throughout. The graph has one hidden edge below each frontier,
+and hence discovery depth one.
+\end{proof}
+
+Thus there are at most $d$ strict increases of query-span rank, but
+possibly arbitrarily many expansions that only remove unrealizable
+optimistic directions from envelopes. Even a single successful rank
+increase can require an arbitrarily long previously hidden path. A
+useful discovery bound must charge both search to locate new directions
+and envelope refinement. A dimension count alone pays for neither.
+
+\clearpage
+\subsection{Verification, provenance, and remaining main-paper work}
+\label{v8-verification}
+The companion \path{program_B_proof_checks_V8.py} performs only small
+deterministic checks of the displayed matrix inequalities, the score
+counterexample, the frozen-potential/refitting examples, atomic-norm
+identities, and source-version integrity. Its output is
+\path{program_B_proof_checks_V8.json}. These checks are proof diagnostics,
+not an experimental campaign or a substitute for the proofs. No
+optimization benchmark, new simulation cohort, or production run was
+performed for this iteration.
+
+The rigorous new contribution of this iteration is the aggregate-score
+information-potential theorem with explicit score-weight and query-quality
+conditions, together with the local query-hull discovery wrapper and its
+honest structural cost charge. The lower-bound repair explicitly reuses
+V1. The principal unresolved step is to prove appropriate positive
+query-quality, active-term inclusion, and certificate-quality conditions
+for the actual truncated, overridden, batched implementation, or justify
+an explicitly specified change to it. Neither the source audit nor the
+conditional theorem closes that gap. A sharper certificate-sensitive
+rate eliminating the current portfolio factor, or establishing relative
+portfolio control for the production policy rather than assuming it,
+remains open.
+
+
+% Appended iteration V9; all prior text preserved.
+\clearpage
+\section{V9: a source-level bridge through terminal portfolios and first-query checkpoints}
+\label{v9-scope}
+This iteration follows the renewed request for mathematical development,
+with no simulations, campaigns, or optimization benchmarks. The source
+remains commit
+\href{https://github.com/AI-MathPhys/dag-cert/tree/82674f8f96eb533b93964c03730a0bc2e333e176}{\texttt{82674f8}}.
+We read both \path{dagcert/joint_cost_growing.py} and the certificate,
+posterior, and query-selection routines in \path{dagcert/growing.py}.
+All V1--V8 artifacts are retained unchanged.
+
+The new results address specific gaps left in V8. For a residual-free
+terminal portfolio, a small empirical loss of the returned witness
+mixture implies progress for \emph{any} retained top-$M$ subset; the
+active challenger need not survive truncation. For arbitrary mixtures,
+a directed optimality residual gives a separate progress certificate for
+the actual contrast-directed override. Batches are charged to their first
+measurement, avoiding unjustified assumptions about the later stale
+contrasts. Finally, an unapplied empirical-anchor checkpoint rule has a
+complete finite-DAG termination and cost theorem without requiring an
+optimal conic solver or a bound on the portfolio size. Its deviations
+from the production policy are stated explicitly.
+
+\subsection{Two source facts that materially change the proof}
+\label{v9-source}
+First, the acquisition target is the certificate of the empirical-leading
+action: \path{joint_cost_growing.py} sets \texttt{target\_cert} from
+\texttt{emp\_vals[0]}. A later, possibly different \texttt{best\_cert}
+controls the stopping check, not this acquisition target. In the
+residual-free model, provided every materialized terminal belongs to at
+least one root action, the target action therefore contains a terminal
+with largest empirical mean among \emph{all} materialized terminals.
+This observation is useful even when the target mixture is not that
+single terminal.
+
+Second, the production covariance update differs from the virtual update
+used to compute its acquisition scores. With $\sigma=\texttt{obs\_std}$,
+the posterior update in \path{growing.py} is
+\begin{equation}
+ V^+=V+\phi_x\phi_x^\top,
+ \qquad
+ \log\frac{\det V^+}{\det V}=\log(1+\nu_x),
+ \quad \nu_x=\phi_x^\top V^{-1}\phi_x.
+ \label{v9-actual-update}
+\end{equation}
+However, both the aggregate score and \texttt{\_select\_cd\_joint\_leaf}
+use $\sigma^2+\nu_x$ in their variance-reduction denominators. Queries
+are passed to the posterior without a hidden division by $\sigma$.
+Thus, for $\sigma\ne1$, the score contraction is a \emph{virtual}
+contraction, not the literal one-step change in the stored covariance.
+V8's normalized-update theorem is a valid conditional mathematical
+statement, but does not directly identify these two source operations.
+The factor below repairs this source-to-model distinction.
+
+\begin{lemma}[Virtual-score versus actual information increment]
+\label{v9-noise-factor}
+For $s>0$ and $q\ge0$,
+\[
+ \log(1+q)\ge\min\{1,s\}\log(1+q/s).
+\]
+In particular set $s=\sigma^2$ and $\chi=\min\{1,\sigma^2\}$.
+Every lower bound on a virtual increment $\log(1+\nu_x/\sigma^2)$
+therefore gives $\chi$ times that bound for the actual increment in
+\eqref{v9-actual-update}.
+\end{lemma}
+\begin{proof}
+If $s\ge1$, monotonicity gives the claim. If $0<s\le1$, concavity
+of $\log$ applied to
+$1+q=(1-s)\cdot1+s(1+q/s)$ gives it. The factor cannot be uniformly
+increased: the ratio tends to $s$ as $q\downarrow0$ when $s<1$, and
+to $1$ as $q\to\infty$ when $s\ge1$.
+\end{proof}
+
+This normalization issue is distinct from confidence validity. The
+production confidence radius includes $\sigma$ for its unweighted ridge
+matrix; the present correction concerns acquisition progress, not a
+claim that the confidence construction is invalid.
+
+\subsection{Geometry and notation at one acquisition checkpoint}
+\label{v9-geometry}
+Let $T$ be the finite current query set, $V\succeq\lambda I$,
+$\|\phi_x\|_2\le L$, and $m_x=\phi_x^\top\widehat\theta$.
+All query costs satisfy $0<c_{\min}\le c_x\le c_{\max}$.
+The common multiplicative cost \texttt{c\_meas} cancels in the source's
+contrast-directed argmax, so its use of leaf costs alone has the same
+maximizer as total measurement costs. Fix $\beta>0$ and a target action
+with materialized witnesses $W\subseteq T$. Choose
+\[
+ y\in\arg\max_{w\in W}m_w,\qquad
+ m_y=\max_{x\in T}m_x.
+\]
+Let $p\in\Delta(W)$ be a feasible returned witness mixture, and write
+$\bar\phi=\sum_wp_w\phi_w$, $\bar m=\bar\phi^\top\widehat\theta$,
+and $h=m_y-\bar m\ge0$. For a terminal challenger $z$ define
+\begin{align}
+ g_z&=\phi_z-\bar\phi,& q_z&=g_z^\top V^{-1}g_z,&
+ w_z&=\beta\sqrt{q_z},\notag\\
+ F_z(p)&=m_z-\bar m+w_z,&
+ r_z(x)&=\frac{(g_z^\top V^{-1}\phi_x)^2}{\sigma^2+\nu_x},&
+ \Delta_z(x)&=\beta\{\sqrt{q_z}-\sqrt{q_z-r_z(x)}\}.
+ \label{v9-geometry-def}
+\end{align}
+These are residual-free terminal formulas. A sound scalar upper clamp
+may reduce a reported certificate $D_z$ below $F_z(p)$; it does not
+invalidate any result below that assumes $D_z\le F_z(p)$.
+
+We use $B=\sigma^2+L^2/\lambda$ for the ideal exact score. The source
+aggregate denominator uses
+$\sigma^2+\max\{10^{-18},\nu_x\}$ instead. All aggregate results
+remain valid with
+\begin{equation}
+ B=\sigma^2+\max\{10^{-18},L^2/\lambda\}
+ \label{v9-roundoff-B}
+\end{equation}
+and its correspondingly smaller virtual contraction: the same upper
+bound holds, and the lower proof only uses a denominator at most $B$.
+When identifying an argmax with the production algebra, assume that the
+cost floors are inactive, specifically actual costs at least $10^{-12}$
+for the aggregate and leaf-cost times $\sigma^2$ at least $10^{-18}$
+for the contrast selector. Otherwise the floored effective costs must
+be charged explicitly. This is an exact-arithmetic source analysis,
+not a formal proof about all floating-point rounding errors. The
+$10^{-9}$ deficit filter only changes the retained subset and causes
+no problem for the subset theorem.
+
+\begin{lemma}[Two terminal-contrast information inequalities]
+\label{v9-terminal-information}
+For any terminal contrast $g_z$ above,
+$g_z=\phi_z-\sum_wp_w\phi_w$ has an available representation with
+coefficient absolute sum at most $2$. Put
+$I(x)=\log(1+\nu_x/\sigma^2)$. Then
+\begin{align}
+ \Delta_z(x)&\le\tfrac12w_z I(x),
+ \label{v9-drop-log-upper}\\
+ \max_x\frac{\Delta_z(x)}{c_x}
+ &\ge\frac{w_z^3}{8\beta^2Bc_{\max}},
+ \label{v9-drop-log-lower}\\
+ \max_x\frac{r_z(x)}{c_x}
+ &\ge\frac{q_z^2}{4Bc_{\max}},
+ \qquad \frac{r_z(x)}{q_z}\le I(x)\quad(q_z>0).
+ \label{v9-variance-information}
+\end{align}
+\end{lemma}
+\begin{proof}
+The representation is immediate and uses only permitted terminal
+queries. Cauchy--Schwarz and Sherman--Morrison give
+$\Delta_z(x)\le w_z[1-(1+\nu_x/\sigma^2)^{-1/2}]$.
+Since $1-e^{-a/2}\le a/2$ for $a\ge0$, this proves
+\eqref{v9-drop-log-upper}. The atomic representation implies
+$\max_x|g_z^\top V^{-1}\phi_x|\ge q_z/2$.
+At a maximizing query the variance reduction is at least $q_z^2/(4B)$;
+division by $c_x\le c_{\max}$ proves the first part of
+\eqref{v9-variance-information}. Rationalizing the square-root difference
+gives $\Delta_z\ge\beta r_z/(2\sqrt{q_z})$, proving
+\eqref{v9-drop-log-lower}; when $q_z=0$ it is trivial.
+Finally Cauchy--Schwarz gives
+$r_z/q_z\le\nu_x/(\sigma^2+\nu_x)\le\log(1+\nu_x/\sigma^2)$,
+where the last inequality follows by integrating $1/(1+t)$ on
+$[0,\nu_x/\sigma^2]$.
+\end{proof}
+
+\subsection{A truncated terminal branch needs no active inclusion}
+\label{v9-topM}
+\begin{lemma}[Spectral averaging of terminal contrasts]
+\label{v9-spectral-average}
+Let $\psi_x=V^{-1/2}\phi_x$ and let nonzero vectors $v_i$ have
+representations $v_i=\sum_x\alpha_{i,x}\psi_x$ with
+$\sum_x|\alpha_{i,x}|\le2$. Suppose $a_i>0$ and
+$\|v_i\|_2\ge u/\beta>0$. Define
+\[
+ H=\sum_i\frac{a_i}{\|v_i\|_2}v_iv_i^\top,
+ \qquad r=\operatorname{rank}H.
+\]
+Then $1\le r\le\min\{\#\{i\},d\}$ and
+\begin{equation}
+ \max_x\psi_x^\top H\psi_x
+ \ge\frac{u^2\operatorname{tr}H}{4r\beta^2}.
+ \label{v9-spectral-query}
+\end{equation}
+\end{lemma}
+\begin{proof}
+Set $Q=\max_x\psi_x^\top H\psi_x$. The triangle inequality for
+the seminorm $\|z\|_H=\sqrt{z^\top Hz}$ and the atomic representation
+give $v_i^\top Hv_i\le4Q$. Multiply by $a_i/\|v_i\|_2$ and sum:
+\[
+ \operatorname{tr}(H^2)
+ \le4Q\sum_i\frac{a_i}{\|v_i\|_2}
+ \le\frac{4Q\beta^2}{u^2}\sum_i a_i\|v_i\|_2
+ =\frac{4Q\beta^2}{u^2}\operatorname{tr}H.
+\]
+The second inequality uses $\|v_i\|_2^2\ge u^2/\beta^2$.
+For the $r$ positive eigenvalues of $H$, Cauchy--Schwarz gives
+$\operatorname{tr}(H^2)\ge(\operatorname{tr}H)^2/r$.
+As $\operatorname{tr}H>0$, combining and cancelling proves the result.
+The rank assertion follows from the displayed sum of nonzero positive
+rank-one matrices.
+\end{proof}
+
+\begin{theorem}[Arbitrary retained terminal portfolio]
+\label{v9-terminal-portfolio}
+At an uncertified acquisition checkpoint suppose the active challenger
+and every retained scored challenger are materialized terminals, all
+residuals and structural slack terms in these scores are zero, and the
+target action has the empirical-leader property above. Suppose its
+returned mixture satisfies
+\begin{equation}
+ h=m_y-\bar m\le\varepsilon-u,\qquad u>0.
+ \label{v9-mean-loss}
+\end{equation}
+Let $J$ be any nonempty retained subset of $M$ challengers satisfying
+$F_z(p)>\varepsilon$, with arbitrary positive weights $a_z$.
+Set $v_z=V^{-1/2}g_z$ and
+$r=\operatorname{rank}(\sum_{z\in J}a_zv_zv_z^\top/\|v_z\|_2)$;
+then $1\le r\le\min\{M,d\}$.
+If the first query maximizes
+$G(x)=\sum_{z\in J}a_z\Delta_z(x)/c_x$, its actual information gain is
+\begin{equation}
+ \log\frac{\det V^+}{\det V}
+ \ge\frac{\chi c_xu^2}{4r\beta^2Bc_{\max}}.
+ \label{v9-portfolio-progress}
+\end{equation}
+If instead the first query maximizes $r_{z_0}(x)/c_x$ for the active
+terminal $z_0$, whose reported bound satisfies
+$\varepsilon<D_{z_0}\le F_{z_0}(p)$, the same bound holds with $r=1$.
+Neither claim requires an optimal witness mixture.
+\end{theorem}
+\begin{proof}
+For every retained terminal $z$, empirical leadership gives
+$m_z-\bar m\le h$. Thus $F_z(p)>\varepsilon$ implies
+$w_z>\varepsilon-h\ge u$. Set $S=\sum_{z\in J}a_zw_z>0$.
+Rationalizing each width difference and using its denominator bound
+shows, for $H$ from Lemma~\ref{v9-spectral-average},
+\[
+ G(x)\ge\frac{\beta}{2Bc_x}\psi_x^\top H\psi_x.
+\]
+The lemma applies because $g_z$ is a terminal-minus-mixture contrast
+and $\|v_z\|_2=w_z/\beta>u/\beta$. Since
+$\beta\operatorname{tr}H=S$, it yields
+$\max_xG(x)\ge Su^2/(8r\beta^2Bc_{\max})$.
+At the selected maximizer, \eqref{v9-drop-log-upper} gives
+$G(x)\le SI(x)/(2c_x)$. Comparing and cancelling $S$ proves
+$I(x)\ge c_xu^2/(4r\beta^2Bc_{\max})$; multiply by $\chi$ using
+Lemma~\ref{v9-noise-factor}.
+
+For the override, $D_{z_0}>\varepsilon$ likewise gives $w_{z_0}>u$.
+The selector maximizes variance reduction per cost, not width reduction
+per cost. Accordingly \eqref{v9-variance-information} gives
+\[
+ I(x)\ge\frac{r_{z_0}(x)}{q_{z_0}}
+ \ge\frac{c_xq_{z_0}}{4Bc_{\max}}
+ >\frac{c_xu^2}{4\beta^2Bc_{\max}}.
+\]
+Again multiply by $\chi$. This separate argument is necessary with
+heterogeneous costs: the two argmax rules need not coincide.
+\end{proof}
+
+This theorem establishes an identifiable source branch. Fully
+materialized, residual-free prefixes meet the terminal-portfolio
+condition; more generally it suffices that the particular scored and
+active challengers do. For a single-witness target action, $p$ is forced
+to that witness and empirical leadership gives $h=0$, so one may take
+$u=\varepsilon$ without any optimization hypothesis. A multi-witness
+mixture with $h\le\varepsilon/2$ gives $u=\varepsilon/2$ by a direct
+observable check. No claim is made that this inequality always holds.
+
+In the source's large-root branch ($k>12$ and more than $64$ retained
+deficits), $M\le64$, hence $r\le\min\{64,d\}$. Otherwise the
+untruncated size need not be $64$, but the bound $r\le d$ still holds.
+The policy need not compute a numerical rank: using the known feature
+dimension $d$ is valid without a singular-value threshold. This spectral
+argument improves the elementary averaging bound with $M$ in place of
+$r$, and is what makes the result independent of the number of scored
+terminals. Dividing all aggregate scores by the same unresolved-set
+normalization does not change their maximizing query. On a terminal
+portfolio the extra structural-shrink term is zero. The near-stop or
+weak-alignment override is covered by the variance-selector case.
+A primary-only fallback is covered by $r=1$ when it has positive width;
+if a tiny-width guard skips it, the code's ensuing ``not aligned''
+override still calls the contrast selector. These observations concern
+executed measurement blocks; no comparison with an expansion score is
+needed for this terminal-branch proof.
+
+\begin{proposition}[Top-$64$ omission and zero aggregate retention are possible]
+\label{v9-omission-example}
+There is an exact residual-free, fully materialized certificate state in
+two dimensions where top-$64$ truncation excludes the active challenger,
+the aggregate maximizing query makes zero progress on its contrast,
+and the contrast-directed query makes zero progress on the retained
+aggregate. Thus an argument requiring a uniformly positive fraction of
+the aggregate score for the override would fail at this state.
+\end{proposition}
+\begin{proof}
+Take $V=I$, $\widehat\theta=0$, $\beta=\sigma=1$, and unit costs.
+Let target action $A$ have witnesses with features $-e_1,e_1$.
+There is an outside terminal $z_0$ with feature $e_2/2$, and $64$
+other outside terminals, each with feature $e_1$. These are different
+terminal identifiers with equal features, not structurally shared
+terminals. Provide more than $12$ root actions by assigning the outside
+terminals to distinct competing actions, and break empirical ties in
+favor of $A$.
+
+The exact mixture value for $z_0$ is the distance from $e_2/2$ to
+$[-e_1,e_1]$, namely $1/2$, attained at $\bar\phi=0$.
+Each other terminal has exact value zero, attained at the endpoint
+$e_1$. Thus $z_0$ is the active conic challenger, but the common returned
+mixture $\bar\phi=0$ assigns widths $1$ to all $64$ duplicates and
+width $1/2$ to $z_0$. For $0<\varepsilon<1/2-10^{-9}$, all their common-mixture
+deficits are positive and the $64$ larger deficits exclude $z_0$.
+The retained contrasts are all $e_1$. The aggregate maximizer queries
+an $e_1$ or $-e_1$ terminal, with zero $V^{-1}$ projection onto
+$g_{z_0}=e_2/2$. Conversely the contrast selector queries $z_0$, with
+zero projection onto every retained $e_1$ contrast.
+For example, $\varepsilon=1/4$ places this state in the near-stop
+override condition $D_{z_0}\le2.5\varepsilon$ once warmup is satisfied;
+$\varepsilon=1/20$ avoids that particular override condition.
+\end{proof}
+
+This is a realizable certificate-state counterexample to the claimed
+implications, not a proof that a particular reward trajectory reaches
+this exact state. It does not refute Theorem~\ref{v9-terminal-portfolio}:
+here $h=0$, and either selector makes information progress in the
+appropriate proof. Requiring active inclusion was sufficient in V8,
+but is not necessary in this branch.
+
+\subsection{Arbitrary mixtures: a directed residual for the override}
+\label{v9-directed-gap}
+For the active terminal $z$ let $g=\phi_z-\bar\phi$, $q=g^\top V^{-1}g$.
+If $q>0$, define the directed residual toward the empirical-best witness
+\begin{equation}
+ \eta_y(p)=\left[
+ m_y-\bar m+
+ \frac{\beta g^\top V^{-1}(\phi_y-\bar\phi)}{\sqrt q}
+ \right]_+.
+ \label{v9-directed-residual}
+\end{equation}
+This is the positive part of minus the derivative of $F_z$ along
+$p\mapsto(1-t)p+t\delta_y$ at $t=0$. It requires one known witness,
+not a search over all hidden outcomes.
+
+\begin{theorem}[The terminal override closes the certificate-quality gap]
+\label{v9-directed-override}
+Assume empirical leadership, zero residual/slack, and
+$\varepsilon<D_z\le F_z(p)$. If $D_z>\eta_y(p)$, a query maximizing
+$r_z(x)/c_x$ satisfies
+\begin{equation}
+ \log\frac{\det V^+}{\det V}
+ \ge\frac{\chi c_x(D_z-\eta_y(p))^2}
+ {4\beta^2Bc_{\max}}.
+ \label{v9-directed-progress}
+\end{equation}
+For an exact optimal mixture, $\eta_y(p)=0$. More generally a certified
+Frank--Wolfe gap at most $\zeta$ implies $\eta_y(p)\le\zeta$.
+In particular, a certified gap at most $\varepsilon/2$ gives the progress
+bound with $(D_z-\eta_y)^2$ replaced by $\varepsilon^2/4$.
+\end{theorem}
+\begin{proof}
+If $g=0$, linearity also gives $m_z=\bar m$ and $F_z(p)=0$, a
+contradiction. Thus $q>0$. Write $b=\phi_z-\phi_y$. The definition
+of $\eta_y$ gives
+\[
+ m_y-\bar m\le\eta_y+
+ \frac{\beta g^\top V^{-1}(\bar\phi-\phi_y)}{\sqrt q}.
+\]
+Using $m_z\le m_y$ and $\bar\phi-\phi_y=b-g$ yields
+\begin{equation}
+ D_z\le F_z(p)
+ \le\eta_y+\frac{\beta g^\top V^{-1}b}{\sqrt q}.
+ \label{v9-directed-certificate}
+\end{equation}
+Since $b=\phi_z-\phi_y$ is a difference of two available queries,
+\[
+ \max_{x\in T}|g^\top V^{-1}\phi_x|
+ \ge\frac{(D_z-\eta_y)\sqrt q}{2\beta}.
+\]
+Consequently
+$\max_x r_z(x)/c_x\ge(D_z-\eta_y)^2q/(4\beta^2Bc_{\max})$.
+For the maximizing query, divide by $q$, use
+$r_z(x)/q\le I(x)$, and apply Lemma~\ref{v9-noise-factor}.
+
+At an exact minimum of the differentiable objective $F_z$, every
+feasible one-sided derivative is nonnegative, so its negative positive
+part is zero. The usual simplex Frank--Wolfe gap is the maximum of these
+negative directional derivatives over the witness vertices; therefore
+it bounds the single directed residual.
+\end{proof}
+
+Theorem~\ref{v9-directed-override} does not assume that the active
+width is large or that the true contrast mean is nonpositive. It replaces
+those conditions by a directly checkable optimization quantity. The
+underlying first-order convex optimality condition is classical; its use
+with the empirical-leading action and the source's contrast selector is
+the new specialization here.
+
+\paragraph{What the current solver does not certify.}
+The source result objects do not return a Frank--Wolfe residual.
+The outer column-generation loop has a finite iteration cap and can stop
+when the best priced column is already active, as well as when its gap
+is small. It subsequently thresholds, renormalizes, and possibly prunes
+the returned mixture, without recomputing a final global residual.
+Therefore the input numerical tolerance is not a proved upper bound on
+$\eta_y$ of the final returned mixture. One can compute
+\eqref{v9-directed-residual} afterward, or modify the mathematical
+acquisition rule as below. Neither assertion is reported as an existing
+production guarantee.
+
+\begin{proposition}[The directed residual covers mixtures with large mean loss]
+\label{v9-gap-separation}
+There is a two-dimensional terminal state with an exactly optimal
+mixture, $\eta_y=0$, and certificate $D=3$, but active width $w=1$
+and mixture mean loss $h=2$. Thus the directed-residual theorem applies
+at tolerance $\varepsilon=1/2$ while the mean-loss hypothesis of
+Theorem~\ref{v9-terminal-portfolio} fails.
+\end{proposition}
+\begin{proof}
+Take $V=I$, $\beta=\sigma=1$, estimate $(2,-8)$, target witnesses
+with features $0$ and $y=(-3,-1)$, and outside terminal $z=(1,0)$.
+Both $y$ and $z$ have empirical mean $2$, so the target can be the
+empirical leader under a fixed tie convention. Giving weight $t$ to
+$y$ gives the convex objective
+\[
+ F_z(t)=2-2t+\sqrt{(1+3t)^2+t^2},\qquad 0\le t\le1.
+\]
+Its right derivative at zero is $-2+3=1>0$. Convexity therefore makes
+$t=0$ a global minimum. At that mixture $\bar\phi=0$, $g=(1,0)$,
+$D=F_z(0)=3$, $w=1$, $h=2$, and
+$\eta_y=[2+g^\top y]_+=[2-3]_+=0$.
+\end{proof}
+
+\subsection{Paying for a batch using only its first query}
+\label{v9-batches}
+\begin{lemma}[First-query charging]
+\label{v9-batch-charge}
+Partition executed measurements into blocks of length at most $b$.
+At the first query of every charged block $j$, suppose
+\begin{equation}
+ \log\frac{\det V_{j,1}^+}{\det V_{j,1}}
+ \ge\frac{\chi c_{j,1}u^2}
+ {4A\bar\beta^2Bc_{\max}}
+ \label{v9-first-charge}
+\end{equation}
+for fixed $u>0$, $A\ge1$, and a radius upper bound $\bar\beta$ over
+the finite prefix. Later queries in a block may use arbitrary stale
+contrasts, costs, or posterior-dependent decisions; they only need to
+be available and to update $V$ as in \eqref{v9-actual-update}.
+Then the total cost of all queries in the charged blocks is at most
+\begin{equation}
+ C_{\rm charged}\le
+ \frac{4bA\bar\beta^2Bc_{\max}^2}{\chi c_{\min}u^2}
+ \log\frac{\det V_T}{\det V_0}.
+ \label{v9-block-cost}
+\end{equation}
+Uncharged blocks require their own cost charge. For the production
+joint-cost batching branch one may use $b=6$.
+\end{lemma}
+\begin{proof}
+A block costs at most $bc_{\max}$, at most
+$(bc_{\max}/c_{\min})c_{j,1}$. Apply
+\eqref{v9-first-charge} to bound this by the coefficient in
+\eqref{v9-block-cost} times its first log determinant increment.
+Sum over disjoint first queries. Every other observation has a
+nonnegative increment, so the selected increments sum to at most the
+full telescoping log determinant. No assertion about their individual
+score quality is used.
+\end{proof}
+
+Apply this lemma with any uniform upper bound on $r$ (in particular
+$A=d$, or $A=\min\{64,d\}$ in the capped branch) to
+Theorem~\ref{v9-terminal-portfolio}, with $A=1$ to a contrast-directed
+block, or with $u=\varepsilon/2$, $A=1$ to blocks covered by a
+certified directed residual. Thus bounded mini-batching does not itself
+require a new stale-covariance theorem. What remains is to certify the
+first query of each relevant block. This is an amortized cost bound;
+it does not claim that the intervening queries are individually useful.
+
+\subsection{An unapplied empirical-anchor checkpoint with a complete guarantee}
+\label{v9-checkpoint}
+We now give a concrete mathematical safeguard which removes both the
+mixture-optimality and retained-portfolio hypotheses. It keeps the
+existing score as a query proposal, but may reject that proposal. The
+full growing extension also expands an active frontier before taking
+a new measurement block. This is stronger than the current cost-gated
+frontier behavior and may increase discovery cost.
+
+At a checkpoint choose the action $a$ containing an empirical-best
+materialized terminal $y$. For every outside terminal $z$, let $U_z$ be
+any sound current upper bound on its gap to action $a$, for example the
+objective of any feasible conic witness mixture. Replace it by
+\begin{equation}
+ \widetilde U_z=\min\{U_z,
+     m_z-m_y+\beta\|\phi_z-\phi_y\|_{V^{-1}}\}.
+ \label{v9-empirical-clamp}
+\end{equation}
+The singleton bound is already a quantity computed in the certificate
+code; the proposal here is to make its final cap an explicit invariant.
+For a frontier retain any sound envelope upper bound $U_v$. Suppose
+the current outside boundary covers all excluded terminal outcomes and
+the retained support is handled soundly. Stop if the maximum of zero and
+these bounds is at most $\varepsilon$.
+
+Otherwise select a maximizing challenger. If it is a frontier, expand
+it and recompute. If it is a terminal $z$, put
+$b_z=\phi_z-\phi_y$ and
+\[
+ R_z(x)=\frac{(b_z^\top V^{-1}\phi_x)^2}
+ {c_x(\sigma^2+\nu_x)}.
+\]
+Take the original policy's first-query proposal, including its own
+overrides. Accept it only if
+\begin{equation}
+ R_z(x)\ge\alpha\max_{q\in T}R_z(q),\qquad 0<\alpha\le1;
+ \label{v9-proposal-gate}
+\end{equation}
+otherwise use a maximizing terminal. Then take at most $b$ available
+measurements in this block, with no restriction on the later query
+choices, and return to a new checkpoint. No hidden terminal or
+unavailable experimental direction is queried.
+
+\begin{theorem}[Finite-DAG empirical-anchor checkpoint theorem]
+\label{v9-complete-checkpoint}
+Consider a finite canonical DAG in feature dimension $d\ge1$, one-time
+local expansions, at least one
+initial materialized terminal, and terminal-only measurements in a
+realizable linear model. Every materialized terminal belongs to a known
+root action. Assume a simultaneous confidence event
+\[
+ |g^\top(\widehat\theta_t-\theta^*)|
+       \le\beta_t\|g\|_{V_t^{-1}}
+ \quad\text{for all }g\text{ and all }t
+\]
+of probability at least $1-\delta$, sound frontier bounds and boundary
+coverage, query norms at most $L$, costs in $[c_{\min},c_{\max}]$, and
+$V_0\succeq\lambda I$. Run the exact mathematical checkpoint rule above
+with $\varepsilon>0$, fixed $\alpha>0$, and block length at most $b$.
+Then every certified return is correct on the confidence event, and for
+any finite prefix its measurement cost satisfies
+\begin{equation}
+ C_{\rm meas}\le
+ \frac{4b\bar\beta^2Bc_{\max}^2}
+ {\chi\alpha c_{\min}\varepsilon^2}
+ \log\frac{\det V_T}{\det V_0},
+ \qquad\bar\beta=\max_{t<T}\beta_t.
+ \label{v9-checkpoint-cost}
+\end{equation}
+Here $V_0$ and the initial materialized prefix are fixed at the start of
+the analyzed rule, and $C_{\rm meas}$ counts only subsequent measurements.
+Any observations or discovery used to obtain that prefix have their
+actual separately charged cost $C_{\rm initial}$. The total cost includes
+$C_{\rm initial}$, the displayed measurement bound, and every subsequent
+one-time expansion cost. It is at most their sum with the costs of all
+initially unexpanded expandable nodes; it can be smaller because
+certified frontier nodes need not be expanded.
+
+If $\beta_t^2\le A_0+A_1\log(1+n)$ after $n$ measurements, where
+$A_0>0$ and $A_1\ge0$ are fixed, and no external budget truncates the
+rule, it terminates after finitely many expansions and measurements.
+It is consequently uniformly $\delta$-correct on any class satisfying
+these assumptions with the stated confidence construction. A budgeted
+version must report ``uncertified'' upon exhaustion.
+\end{theorem}
+\begin{proof}
+For an outside terminal $z$, the singleton expression in
+\eqref{v9-empirical-clamp} is at least its true gap
+$\phi_z^\top\theta^*-\phi_y^\top\theta^*$ on coverage. Since $y$
+belongs to action $a$, it is a sound upper bound on that terminal's gap
+to the value of $a$. The other bound $U_z$ is assumed sound, so their
+minimum is sound. Sound frontier bounds and coverage of the excluded
+outcomes then justify stopping at tolerance. This argument needs a
+feasible conic upper bound, not its optimality.
+
+At every measurement checkpoint the active challenger is a terminal,
+and $\widetilde U_z>\varepsilon$. Both terms in its minimum must
+exceed $\varepsilon$. Empirical leadership gives $m_z-m_y\le0$,
+so $\beta\|b_z\|_{V^{-1}}>\varepsilon$.
+The contrast $b_z$ is the difference of two available terminal features,
+hence $q=b_z^\top V^{-1}b_z>\varepsilon^2/\beta^2$ and
+\[
+ \max_xR_z(x)\ge\frac{q^2}{4Bc_{\max}}.
+\]
+The gate or fallback gives $r_{b_z}(x)/c_x\ge\alpha q^2/(4Bc_{\max})$.
+Dividing by $q$ and using $r_{b_z}(x)/q\le I(x)$ proves actual first
+increment at least
+$\chi\alpha c_x\varepsilon^2/(4\beta^2Bc_{\max})$.
+Lemma~\ref{v9-batch-charge}, with $A=1/\alpha$ and $u=\varepsilon$,
+proves \eqref{v9-checkpoint-cost}. Every query in the proof is already
+materialized. Every subsequent frontier expansion is performed once,
+and the work preceding the declared initial prefix is not part of the
+telescoping argument; adding its actual cost $C_{\rm initial}$ gives
+the claimed total charge.
+
+For termination, there cannot be infinitely many expansions in a finite
+canonical DAG. If measurements were infinite, for each finite prefix
+with $n$ measurements the trace bound would give
+\[
+ \log\frac{\det V_T}{\det V_0}
+ \le d\log\left(\frac{\operatorname{tr}V_0+nL^2}{d}\right)
+          -\log\det V_0=O(\log(1+n)).
+\]
+There is no $\sigma^2$ in this trace denominator because the actual
+update is \eqref{v9-actual-update}. The radius bound and
+\eqref{v9-checkpoint-cost}, together with $nc_{\min}\le C_{\rm meas}$,
+would give $n\le C(1+\log(1+n))^2$ for a fixed $C$, impossible as
+$n\to\infty$. The rule always stops or takes an expansion or a
+measurement block, so it terminates. In fact this termination argument
+is pathwise under the radius-growth and model-independent acquisition
+conditions; coverage is needed for the returned answer's correctness.
+\end{proof}
+
+The theorem is a complete guarantee for the \emph{specified unapplied
+rule}, not for all current production branches. Its statistical bound
+does not involve the number of terminals, a top-$M$ factor, the mixture's
+empirical loss, or its optimization residual. Its expansion charge can
+be large: V8's constant-dimensional obstruction still applies.
+Action-relative relevance refinements from V8 can be used when their
+additional envelope and witness-quality hypotheses are established.
+We do not claim the new rule is instance-optimal or preserves the
+production policy's empirical discovery efficiency.
+
+\paragraph{Computational accounting.}
+The empirical leader and singleton caps use current terminal means and
+contrasts only. An explicit scan over $N$ terminal queries evaluates the
+gate and its maximizing fallback using one matrix--vector product
+$V^{-1}b_z$ and $N$ inner products; with stored $V^{-1}$ and cached
+$\nu_x$, this costs $O(d^2+Nd)$ arithmetic operations per checkpoint.
+The same query features are already scanned by the source contrast
+selector. Singleton caps can be evaluated while processing the outside
+boundary; a direct implementation costs $O(d^2)$ per uncached contrast.
+Conic solving and frontier enumeration retain their own existing costs;
+the theorem does not assert that those costs are independent of graph
+size. No unseen features or generic optimization oracle are hidden in
+the proposed measurement safeguard.
+
+\clearpage
+\subsection{Verification and exact scope of the advance}
+\label{v9-verification}
+The companion \path{program_B_proof_checks_V9.py} contains small exact
+deterministic algebra diagnostics for the geometric omission example,
+directed residual identity, subset-score averaging, and batch charges.
+Its report is \path{program_B_proof_checks_V9.json}. It executes no
+production policies, random reward draws, simulations, or benchmarks.
+The universal claims are established by the proofs, not by these finite
+checks. Source hashes and cumulative-version preservation are recorded
+separately in \path{program_B_version_integrity_V9.json}.
+
+The substantive bridge to the original policy is now sharper than V8:
+an observable terminal-portfolio condition, automatically satisfied by a
+single-witness empirical leader, handles top-$64$ truncation and both
+first-query selectors without active inclusion; bounded batches cost at
+most a factor of their length. The directed-residual theorem extends
+the override guarantee to arbitrary mixtures when that residual is
+certified. It is not currently returned by the solver. Mixed portfolios
+containing frontier anchors, large mixture empirical loss without a
+directed-residual certificate, and the existing frontier cost gates
+remain outside this production bridge. The empirical-anchor checkpoint
+theorem resolves these statistical proof gaps for an explicitly changed
+mathematical rule and pays honestly for its more aggressive frontier
+expansion. No change has been applied to production code.
+
+
+% Appended iteration V10; all prior text preserved.
+\clearpage
+\section{V10: a reachable production stall and a mixed-portfolio information certificate}
+\label{v10-scope}
+This iteration studies the remaining mixed terminal/frontier and
+expansion-gate questions at the unchanged source baseline
+\href{https://github.com/AI-MathPhys/dag-cert/tree/82674f8f96eb533b93964c03730a0bc2e333e176}{\texttt{82674f8}}.
+It is mathematical development only. No production policy, simulation,
+reward campaign, or benchmark was executed. Earlier versions remain
+immutable, including V9's conditional production-branch results and its
+explicitly unapplied checkpoint rule.
+
+The principal new result is a reachable absorbing state of the existing
+joint-cost policy: with positive Gaussian probability after its actual
+warmup, the policy repeatedly measures a zero feature while an informative
+query and an expandable frontier are available. The phenomenon concerns
+failure to certify and terminate, not an incorrect certified answer.
+It occurs on simultaneous confidence coverage. The proof identifies the
+interaction between the expensive-expansion alignment gate and the
+post-gate contrast override, rather than merely constructing arbitrary
+score numbers.
+
+We then give a concise mixed-portfolio extension of V9's spectral
+argument, an exact information bound obtainable from the existing cost
+gate, and a proposed score-retention check. The new bounds distinguish
+the proposed aggregate query from the query actually executed. No
+unconditional production complexity claim is made.
+
+\subsection{A positive-probability absorbing state after actual warmup}
+\label{v10-stall}
+Write $e_1=(1,0)$ and $e_2=(0,1)$. Consider the following finite tree,
+which is also a canonical DAG. Root actions are ordered $A,B$.
+Action $A$ is itself a terminal $z_0$ with feature $0$. Action $B$ is
+an internal node whose ordered children are a terminal $x$ with feature
+$e_1$ and a nonterminal frontier $v$; $v$ has a single terminal child
+$z$ with feature $2e_2$. The frontier envelope of $v$ is the exact point
+envelope $\{2e_2\}$. An ordinary box containing $e_1$ and $2e_2$
+is a sound envelope for $B$. All residual bounds are zero and scalar
+payoff upper bounds are $+\infty$. Measurements are permitted only at
+materialized terminals. Thus knowing the point feature of $v$ does
+not authorize a query at its hidden terminal child.
+
+Let all leaf costs be one, and select the following available source
+parameters:
+\begin{equation}
+ d=k=2,\quad\lambda=\sigma=c_{\rm meas}=1,\quad c_{\rm exp}=3,
+ \quad\theta^*=\theta_0=0,\quad B_\theta=1,\quad\delta=1/4.
+ \label{v10-stall-parameters}
+\end{equation}
+Use \texttt{ellipsoid\_mode=abbasi\_yadkori} and define
+\begin{equation}
+ \beta_*:=1+\sqrt{\log32},\qquad \varepsilon=\beta_*/8.
+ \label{v10-stall-tolerance}
+\end{equation}
+Take an evaluation budget $N\ge3$ and an expansion budget at least two,
+so expansion of $v$ remains available after warmup. Observations have
+independent Gaussian noise of variance one.
+This is an exact-real-arithmetic analysis of a permissible implicit DAG
+and the source control flow, not a bit-level verification or a claim
+about a particular seeded benchmark campaign. The zero-feature terminal
+and the declared terminal registration order are explicit parts of the
+construction, not properties asserted for typical benchmarks.
+
+\begin{theorem}[Reachable absorbing measurement loop in the current rule]
+\label{v10-absorbing-theorem}
+For the graph and parameters above, the current mathematical source
+decision rules of \texttt{joint\_cost\_cd\_joint} have an event of
+probability
+\begin{equation}
+ p_*=\Phi(\beta_*/8)-\tfrac12>0
+ \label{v10-stall-probability}
+\end{equation}
+on which all of the following hold:
+\begin{enumerate}
+\item Warmup leaves $v$ unexpanded and materialized terminal order
+$(z_0,x)$.
+\item Every subsequent measured terminal is $z_0$, whose feature is
+zero. Neither the posterior matrix, posterior mean, confidence radius,
+certificate values, nor acquisition scores change.
+\item The algorithm exhausts its evaluation budget without certifying,
+although an informative terminal $x$ and the expansion of $v$ remain
+available. It performs no further expansion after warmup.
+\item The true parameter belongs to the confidence ellipsoid before,
+during, and after warmup and at every subsequent observation.
+\end{enumerate}
+In particular, continuing these decision rules without an evaluation
+cutoff has positive probability of never terminating. There is no
+uniformly positive per-measurement information-progress bound or finite
+certification-time guarantee on confidence coverage for all current
+mixed-portfolio branches.
+\end{theorem}
+\begin{proof}
+The prefix constructor registers the terminal action $A$ first. Warmup
+queries it, then expands $B$. The actual
+\texttt{greedy\_descent\_to\_leaf} routine selects an immediate
+terminal child whenever one exists, so it selects $x$ and leaves $v$
+unexpanded. It queries $x$ once. The initial $z_0$ observation is arbitrary
+and has no effect on the posterior because its feature is zero.
+If $Y$ denotes the warmup observation at $x$, the actual unweighted
+posterior update gives
+\[
+ V=\begin{pmatrix}2&0\\0&1\end{pmatrix},\qquad
+ \widehat\theta=(m,0),\quad m=Y/2,\qquad
+ \log(\det V/\det V_0)=\log2.
+\]
+The source radius is therefore the deterministic number
+$\sqrt{\log2+2\log4}+1=\beta_*$. Define
+\[
+ E=\{-\beta_*/16<m<0\}=
+       \{-\beta_*/8<Y<0\}.
+\]
+As $Y\sim N(0,1)$ under $\theta^*=0$, this event has probability
+\eqref{v10-stall-probability}. No restriction is placed on any observation
+at the zero feature.
+
+On $E$, $A$ is the strict empirical-leading action: its witness mean
+is $0$, while $B$'s only materialized witness mean is $m<0$.
+The source's acquisition target remains the certificate of $A$.
+Its witness is uniquely $z_0$, so there is no numerical mixture
+optimization issue. The two outside challenger bounds are
+\[
+ D_v=2\beta_*,\qquad D_x=m+\beta_*/\sqrt2.
+\]
+The active challenger is $v$, with contrast $2e_2$, statistical radius
+$2\beta_*$, and structural slack, residual, and floor bound all zero.
+The exact singleton bound for the other action $B$ against its outside
+terminal $z_0$ is $-m+\beta_*/\sqrt2>\varepsilon$.
+The implementation's early rejection can instead return $+\infty$
+for this competing root; either return prevents certification and
+does not replace the empirical acquisition target.
+
+The aggregate portfolio contains $x$ and $v$. The contrast of $v$
+has zero projection on both available query features. The contrast of
+$x$ is $e_1$. Its deficit and its width drop on querying $x$ obey
+\[
+ d_x=m+\frac{\beta_*}{\sqrt2}-\frac{\beta_*}{8}
+ >\beta_*\left(\frac1{\sqrt2}-\frac3{16}\right)>\frac{\beta_*}{2},
+\]
+\[
+ \Delta_x(x)=\beta_*\left(\frac1{\sqrt2}-\frac1{\sqrt3}\right)
+ >\frac{\beta_*}{10}.
+\]
+For the last strict comparisons it suffices that
+$1/\sqrt2>7/10$ and $1/\sqrt3<3/5$.
+Thus the aggregate proposal is $x$, with
+$\alpha_{\rm meas}=d_x\Delta_x(x)>\beta_*^2/20>1/20$.
+There are only two unresolved rows, so neither top-$64$ truncation nor
+the unresolved-count normalization changes this calculation.
+All cost and nonzero projection denominator floors are inactive.
+
+Warmup is satisfied since $n_{\rm obs}=2=\max\{d,k\}$. The active
+point envelope has predicted slack decrease zero, hence
+$\alpha_{\rm exp}=0$, irrespective of the depth predictor or its EMA.
+The floor-based mandatory expansion is false. The available queries
+have zero cosine alignment with $2e_2$. Nevertheless the alignment
+descent predicate is false: its additional disjunction requires either
+$\alpha_{\rm meas}\le10^{-9}$ or $c_{\rm exp}\le2c_{\rm meas}$,
+and neither holds. The ordinary expansion comparison also fails because
+$0=\alpha_{\rm exp}<\alpha_{\rm meas}$ and the statistical radius
+is positive. There is no inside frontier for action $A$ to refresh.
+
+After that gate has selected measurement, the source applies its
+``not aligned'' override. Every contrast-reduction numerator for
+$g=2e_2$ is exactly zero. The selector uses the first argmax, namely
+the first materialized terminal $z_0$. Any later query in the same
+batch again uses that contrast selector and again selects $z_0$.
+Indeed the competing action either returns $+\infty$, leaving the
+best bound $2\beta_*$, or returns a bound at least
+$\beta_*/\sqrt2>5\varepsilon$; so the usual large-deficit batch can
+contain up to six of these queries. Its length is immaterial to the
+argument.
+
+For every finite real response $y$ at $z_0$, the updates add
+$0\cdot0^\top$ to $V$, add zero to the regression right side, and
+add $\log1=0$ to the log determinant. The residual inflation also
+remains zero. Therefore $V$, $\widehat\theta$, and $\beta_*$ are
+unchanged. Only the observation counter increases. All branch
+conditions just verified remain true. Induction proves the same
+zero-feature queries until the evaluation cutoff. The source iteration
+cap is at least $4N$, so it does not force an earlier escape from this
+loop; each nonstopping iteration makes at least one observation and the
+batch is clipped to the remaining evaluation budget. Expansion capacity
+remains available but unused.
+
+Finally, before warmup and after the first zero-feature query the true
+parameter equals the estimate. After the $x$ query, on $E$,
+$\|\widehat\theta-\theta^*\|_V=\sqrt2|m|
+<\beta_*\sqrt2/16<\beta_*$.
+This remains true forever because the estimate and matrix are unchanged.
+This proves the claimed simultaneous coverage directly, without
+conditioning a probability guarantee on a selected prefix.
+\end{proof}
+
+The theorem states failure to obtain a certificate, not an unsound
+certificate. At the selected true parameter both actions happen to have
+zero regret; a uniform certifier must still account for the alternatives
+in its uncertainty set. The construction uses terminal-only access and
+sound envelopes. It cannot be repaired analytically by treating the
+known feature of the unexpanded point frontier as an available query.
+The initial observation and expansion costs are real, separately charged
+costs; the subsequent cost on $E$ grows with every chosen budget $N$.
+Because the absorbing state has zero actual determinant growth, neither
+the V9 terminal-portfolio theorem nor a gate bound for the proposed
+aggregate query can be assigned to its executed override.
+
+\subsection{An observable part of a mixed portfolio}
+\label{v10-visible-portfolio}
+At a fixed checkpoint retain the exact score notation
+of V9: $V\succeq\lambda I$, $\|\phi_x\|_2\le L$,
+$\beta,\sigma,\lambda>0$, and $0<c_{\min}\le c_x\le c_{\max}$.
+Use the actual nonnegative weights of the retained, non-skipped score
+rows, so that
+\[
+ G(x)=\frac1{c_x}\sum_i a_i\Delta_i(x).
+\]
+In the vectorized augmented branch these weights are
+\[
+ a_i=d_i\left(1+\frac{s_i}{2\max\{10^{-9},w_i\}}\right)\ge0,
+\]
+with $g_i$ the current anchor-minus-witness contrasts,
+$w_i=\beta\|V^{-1/2}g_i\|_2$, and $\Delta_i$ the virtual contraction
+using denominator $\sigma^2+\nu_x$. The guarded aggregate denominator
+is covered by taking $B=\sigma^2+\max\{10^{-18},L^2/\lambda\}$,
+as in \eqref{v9-roundoff-B}. The primary-only helper instead uses its
+single weight $a_0=d_0$ without the augmented factor; any row skipped
+by its tiny-norm guard is absent from the effective score. The results
+below apply to either effective nonnegative score, not to rows the
+source has discarded.
+Rows with $w_i=0$ have zero contraction and can be omitted. Let
+\[
+ v_i=V^{-1/2}g_i,\qquad \psi_x=V^{-1/2}\phi_x,
+ \qquad\Pi=\text{orthogonal projection onto }
+                   \operatorname{span}\{\psi_x:x\in T\},
+\]
+and define the visible score mass
+\begin{equation}
+ W_{\rm vis}=\sum_i a_iw_i\zeta_i,
+ \qquad\zeta_i=\frac{\|\Pi v_i\|_2^2}{\|v_i\|_2^2}\in[0,1].
+ \label{v10-visible-mass}
+\end{equation}
+All these quantities use only currently materialized features, current
+envelope anchors, and the current posterior. Invisible frontier
+directions can carry large deficits without contributing to
+$W_{\rm vis}$ or to any measurement score.
+
+\begin{lemma}[Visibility-aware score upper bound]
+\label{v10-visible-upper}
+For $I(x)=\log(1+\nu_x/\sigma^2)$,
+\begin{equation}
+ \Delta_i(x)\le\tfrac12 w_i\zeta_i I(x),\qquad
+ G(x)\le\frac{W_{\rm vis}}{2c_x}I(x).
+ \label{v10-visible-score-upper}
+\end{equation}
+If $W_{\rm vis}=0$, all available measurement scores are zero.
+\end{lemma}
+\begin{proof}
+Because $\psi_x$ is in the projected span, Cauchy--Schwarz gives
+$|v_i^\top\psi_x|^2\le\|\Pi v_i\|_2^2\|\psi_x\|_2^2$.
+The normalized variance decrease is at most
+$\zeta_i(1-e^{-I(x)})$. For $0\le t\le1$ and $0\le a<1$, convexity
+of $f(t)=1-\sqrt{1-at}$ and $f(0)=0$ give $f(t)\le t f(1)$.
+Apply this with $t=\zeta_i$, $a=1-e^{-I(x)}$ to obtain
+\[
+ \Delta_i(x)/w_i
+ \le\zeta_i(1-e^{-I(x)/2})\le\zeta_i I(x)/2.
+\]
+Sum with nonnegative weights. A larger guarded score denominator only
+decreases the left side. The zero-mass conclusion follows immediately.
+\end{proof}
+
+\begin{theorem}[Mixed-portfolio spectral information certificate]
+\label{v10-mixed-spectral}
+Suppose $J$ is a nonempty subset of positively weighted scored rows
+such that $w_i\ge u>0$ and
+\[
+ g_i=\sum_{x\in T}\alpha_{i,x}\phi_x,\qquad
+ \sum_x|\alpha_{i,x}|\le K
+ \quad(i\in J),
+\]
+where $K>0$. Put
+\[
+ W_J=\sum_{i\in J}a_iw_i,\quad
+ \pi_J=W_J/W_{\rm vis},\quad
+ H_J=\sum_{i\in J}\frac{a_i}{\|v_i\|_2}v_iv_i^\top,
+ \quad 1\le r=\operatorname{rank}H_J\le d.
+\]
+Then $W_{\rm vis}\ge W_J>0$ and $0<\pi_J\le1$.
+If the \emph{executed first query} satisfies
+$G(x)\ge\gamma\max_{q\in T}G(q)$, $0<\gamma\le1$, its actual
+unweighted-posterior information increment obeys
+\begin{equation}
+ \log\frac{\det V^+}{\det V}
+ \ge\frac{\chi\gamma c_x\pi_Ju^2}
+ {K^2r\beta^2Bc_{\max}},\qquad
+ \chi=\min\{1,\sigma^2\}.
+ \label{v10-mixed-progress}
+\end{equation}
+No other scored row need be observable or statistically wide.
+\end{theorem}
+\begin{proof}
+The representation implies $v_i$ lies in the query span for $i\in J$,
+so $\zeta_i=1$ there and $W_{\rm vis}\ge W_J$.
+The spectral averaging proof of Lemma~\ref{v9-spectral-average}, with
+atomic coefficient bound $K$ instead of $2$, gives
+\[
+ \max_x\psi_x^\top H_J\psi_x
+ \ge\frac{u^2\operatorname{tr}H_J}{K^2r\beta^2}.
+\]
+For completeness, its two inequalities are
+$\operatorname{tr}(H_J^2)\le K^2 Q\sum_{i\in J}a_i/\|v_i\|_2$
+with $Q=\max_x\psi_x^\top H_J\psi_x$, and
+$\sum a_i/\|v_i\|_2\le\beta^2\operatorname{tr}H_J/u^2$;
+combine them with
+$\operatorname{tr}(H_J^2)\ge(\operatorname{tr}H_J)^2/r$.
+Rationalizing the virtual width decreases gives
+\[
+ \max_xG(x)\ge\frac{\beta}{2Bc_{\max}}Q
+ \ge\frac{W_Ju^2}{2K^2r\beta^2Bc_{\max}}.
+\]
+Apply the retention factor $\gamma$ and
+Lemma~\ref{v10-visible-upper}, cancel $W_{\rm vis}$, and transport
+the virtual increment to the actual update using
+Lemma~\ref{v9-noise-factor}.
+\end{proof}
+
+This is an explicitly checkable extension of V9, not an assertion that
+every mixed portfolio contains a useful $J$. For example, every scored
+terminal-minus-mixture row has $K=2$. A frontier row can qualify only
+if its revealed anchor also has the stated available-query representation.
+The width test $w_i\ge u$ is directly observable. Projection onto the
+materialized span is a finite linear-algebra operation; no hidden query
+is used. One may replace $r$ by $d$ to avoid a thresholded numerical
+rank. Any cost-floor modifications must be handled as in V9.
+
+\paragraph{Residual-sensitive sufficient width condition.}
+For nonzero residual metadata $\xi_z$, the source ranks terminals by
+the lower empirical means $\ell_z=m_z-\xi_z$, not by $m_z$.
+Let $y$ maximize $\ell$ over available terminals and belong to the
+target action. Set $\bar\ell=\sum_wp_w(m_w-\xi_w)$ and
+$h=\ell_y-\bar\ell\ge0$. For a scored terminal $z$, the source's
+common-mixture value is exactly
+\[
+ m_z-\bar m+w_z+\xi_z+\bar\xi
+ =\ell_z-\bar\ell+w_z+2\xi_z
+ \le h+w_z+2\xi_z.
+\]
+Thus positive deficit and $h+2\xi_z\le\varepsilon-u$ imply
+$w_z>u$. The witness residual cancels in this identity; replacing lower
+mean leadership by raw mean leadership would be incorrect.
+For a frontier, its optimistic center mean can exceed every terminal
+mean, and its additional structural slack must also be included in
+any such test. There is no corresponding automatic frontier inequality.
+
+\subsection{What the actual cost gate proves, and what an override can destroy}
+\label{v10-gate}
+Let $\nu_{\rm norm}=\max\{1,\sqrt{n_{\rm unres}/4}\}$ be the
+source's unresolved-count normalization; it counts all unresolved rows,
+even after a top-$64$ truncation. Let $P\ge0$ denote the actual computed
+\texttt{pred\_drop}, including its pruning discount and any floor
+boost. Let $d_0=\max\{10^{-9},D_0-\varepsilon\}$ be its actual
+primary deficit factor, and write
+\[
+ \alpha_{\rm exp}=d_0P/c_e,\qquad
+ \alpha_{\rm meas}=G(x^*)/\nu_{\rm norm},\qquad
+ x^*\in\arg\max_xG(x).
+\]
+Assume the relevant cost floors are inactive, or use the corresponding
+effective $c_e$ and query costs consistently.
+
+\begin{proposition}[The source gate is an information bound for its proposal]
+\label{v10-gate-certificate}
+At a post-warmup block with an active frontier and remaining expansion
+capacity, if the source proceeds to measurement rather than any forced
+expansion, it necessarily satisfies
+$G(x^*)\ge\nu_{\rm norm}\alpha_{\rm exp}$.
+If $W_{\rm vis}>0$ and the actually executed query retains fraction
+$\gamma>0$ of this maximum, then
+\begin{equation}
+ \log\frac{\det V^+}{\det V}
+ \ge\frac{2\chi\gamma c_x\nu_{\rm norm}d_0P}
+ {c_eW_{\rm vis}}.
+ \label{v10-gate-progress}
+\end{equation}
+The score prediction $P$ need not be a valid lower bound on the actual
+structural improvement for this implication. Conversely, the comparison
+alone gives no positive lower bound when $P=0$ or when the override
+retains zero score.
+\end{proposition}
+\begin{proof}
+In the stated eligible branch, the source expands whenever
+$\alpha_{\rm exp}>\alpha_{\rm meas}$. Executed measurement therefore
+implies the opposite weak inequality, regardless of the other forced
+expansion tests. Retention gives
+$G(x)\ge\gamma\nu_{\rm norm}d_0P/c_e$.
+Combine with \eqref{v10-visible-score-upper} and then multiply the
+virtual information bound by $\chi$. The proof uses the prediction
+only as a number in the decision rule; it never substitutes it for an
+observed decrease. If either relevant factor is zero, the displayed
+lower bound is zero, as it must be.
+\end{proof}
+
+If both Theorem~\ref{v10-mixed-spectral} and
+Proposition~\ref{v10-gate-certificate} apply, one may use the larger
+of their two information bounds. For example, if the actual first-query
+increment is at least $c_x\eta$ for a uniform $\eta>0$, then blocks
+of length at most $b$ cost at most
+\[
+ \frac{bc_{\max}}{c_{\min}\eta}
+          \log\frac{\det V_T}{\det V_0}.
+\]
+This follows from the same first-query charging proof as V9. More
+generally, retaining the distinct observed bounds $\eta_j$ yields the
+honest weighted statement
+$\sum_jc_{j,1}\eta_j\le\log(\det V_T/\det V_0)$.
+It is not a uniform cost theorem when some $\eta_j$ vanish or become
+arbitrarily small. In Theorem~\ref{v10-absorbing-theorem}, $P=0$ and
+the actual override has $\gamma=0$, although the aggregate proposal
+itself would have positive information gain.
+
+\subsection{Predicted slack is not a realized contraction, and a minimal check}
+\label{v10-repair}
+\begin{proposition}[A positive depth prediction can accompany zero improvement]
+\label{v10-prediction-obstruction}
+No positive uniform fraction of structural-slack decrease follows merely
+from the source's positive \texttt{rho\_pred}, or from its clipped
+empirical slack-decrease EMA.
+\end{proposition}
+\begin{proof}
+In one feature dimension give a frontier the box envelope $[-1,1]$,
+and let expansion reveal one nonterminal child with the identical
+envelope. Repeat this for an arbitrarily long finite chain, ending in
+a terminal with feature $0$. These envelopes are sound. At fixed
+$\widehat\theta=0$, $V=1$, and radius $\beta>0$, the box routine uses
+anchor $1$ and slack $s=2\beta$. Every nonfinal expansion leaves both
+the anchor and slack unchanged, so its realized slack decrease is zero.
+But the source's ``remaining depth'' for this box is one active
+coordinate, not the hidden chain length, and it sets
+$\rho_{\rm pred}=1$. Also its observed fractional decrease is clipped
+below by $0.05$ before updating the EMA. Neither quantity certifies a
+positive contraction for this expansion. The chain can have any finite
+length without changing the feature dimension or envelope calculation.
+\end{proof}
+
+A minimal \emph{unapplied} check directly addresses the gate/override
+failure: after all query overrides, evaluate the proposed query in the
+same frozen aggregate score used at the gate. If $G(x^*)>0$, accept the
+override only when $G(x)\ge\gamma_0G(x^*)$ for a declared
+$0<\gamma_0\le1$; otherwise execute $x^*$. The vectorized source
+already computes a score for every materialized terminal, so this
+retention test is a lookup and comparison after query selection.
+It does not require a new conic solve, a prediction about hidden
+children, or an inaccessible experiment. V9's bounded-batch accounting
+allows the check to be applied only to the first query of each block.
+
+\begin{corollary}[What the retention check guarantees]
+\label{v10-retention-repair}
+The stated check ensures $\gamma\ge\gamma_0$ in
+Theorem~\ref{v10-mixed-spectral} and
+Proposition~\ref{v10-gate-certificate} at every positive-score first
+query. On the absorbing state of Theorem~\ref{v10-absorbing-theorem},
+it rejects $z_0$ and executes $x$, causing the strictly positive actual
+log determinant increment $\log(3/2)$. Thus that state is no longer
+absorbing under this check.
+\end{corollary}
+\begin{proof}
+An accepted query has the stipulated fraction; a rejected query is
+replaced by the maximizer, which has fraction one. In the constructed
+state $G(z_0)=0<G(x)$, so $x$ is executed. Its feature is $e_1$ and
+$V=\operatorname{diag}(2,1)$, giving
+$\log(\det(V+e_1e_1^\top)/\det V)=\log(3/2)>0$.
+\end{proof}
+
+This is deliberately a local guarantee, not a proof of global termination
+for the modified policy. The useful visible mass, width thresholds,
+and gate efficiency may still be inadequate later. If the active
+contrast is not in the span of available queries, the stronger
+discovery checks of V8 or V9 provide explicit alternative mathematical
+rules; their discovery costs must be paid. The present source does
+not implement those checks. The reachable stall proves that removing
+this distinction by a blanket production theorem would be false.
+
+\clearpage
+\subsection{Verification and scope}
+\label{v10-verification}
+The source control-flow proof above is accompanied only by small exact
+deterministic algebra diagnostics in
+\path{program_B_proof_checks_V10.py}, reported in
+\path{program_B_proof_checks_V10.json}. They verify the strict margins,
+orthogonality, zero-feature update identity, and spectral/gate
+algebra; they do not call a production policy or sample an observation.
+The positive-probability statement is proved analytically from a single
+Gaussian warmup observation. Source hashes, predecessor preservation,
+and compilation are recorded in
+\path{program_B_version_integrity_V10.json}.
+
+The main advance is an actual, reachable obstruction to the current
+mixed-portfolio policy's certification-time guarantee, together with
+precise information certificates that identify why the aggregate
+proposal would progress and why the executed override does not.
+The visible-mass extension allows irrelevant invisible frontier rows
+without charging their entire weight as information dilution. The cost
+gate contributes a valid bound only in its declared eligible branch
+and only after retention of the scored query is justified. No claim of
+an unconditional repaired production theorem, improved experiments,
+or changed deployed behavior is made.
+
+
+% Appended iteration V11; all prior text preserved.
+\clearpage
+\section{V11: completing score retention with information and discovery checks}
+\label{v11-scope}
+The user requested a termination proof for the proposed safeguard.
+The answer has two parts: V10's post-override score-retention check
+\emph{alone} does not guarantee termination, even when it retains the
+entire aggregate score; a strengthened, explicit safeguard does.
+The new rule preserves informative production proposals and permits
+measurements while the active challenger is a frontier. It forces
+discovery of that frontier only after every available query fails a
+quantitative information test; legal production expansion proposals may
+still be accepted earlier. This differs from V9's rule which always expanded
+an active frontier before measuring.
+
+The remote repository advanced to
+\href{https://github.com/AI-MathPhys/dag-cert/tree/692789be6329b276417d2c051314de9f5d674e6e}{\texttt{692789b}}.
+Read-only snapshots in \path{source_snapshot_V11} confirm that the two
+core files \path{dagcert/growing.py} and
+\path{dagcert/joint_cost_growing.py} are byte-identical to the local
+\texttt{82674f8} baseline used in V10. No production changes are made.
+The new theorem concerns the explicitly specified mathematical wrapper,
+not an already deployed behavior. This iteration contains proofs and
+small exact deterministic diagnostics only, with no policy runs or
+sampled rewards.
+
+\subsection{Retention alone can preserve an infinite uninformative-direction loop}
+\label{v11-retention-limit}
+Consider a finite tree with ordered actions $A,B$. Action $A$ is a
+terminal $y$ with feature $e_1$. Action $B$ has an immediate terminal
+child $z_0$ with feature $0$, followed by two nonterminal children $u,v$.
+Each frontier has one terminal descendant and an exact point envelope:
+\[
+ \phi_u=\tfrac32e_1,\qquad \phi_v=e_1+2e_2.
+\]
+Their descendants have those same features. Coarse boxes for the parent
+nodes are sound. All residuals are zero, scalar upper bounds are infinite,
+and all leaf costs are one. Query access is terminal-only. Use
+\begin{equation}
+ \lambda=16,\quad\sigma=c_{\rm meas}=1,\quad c_{\rm exp}=3,
+ \quad\theta^*=\theta_0=e_1,\quad B_\theta=1,
+ \quad\delta=1/4,\quad\varepsilon=1/4,
+ \label{v11-counter-parameters}
+\end{equation}
+with the source's Abbasi--Yadkori radius. Keep expansion capacity after
+warmup and consider exact-real-arithmetic source control flow augmented
+only by V10's score-retention check, for any retention fraction in $(0,1]$.
+An infinite IEEE floating-point execution is not claimed: extremely
+small positive width differences can eventually round to zero.
+
+\begin{theorem}[A Gaussian counterexample to retention-only termination]
+\label{v11-retention-counterexample}
+In this model there is an event of probability at least
+\begin{equation}
+ \frac34-2e^{-2}>0
+ \label{v11-counter-probability}
+\end{equation}
+on which the source rules plus score retention measure $y$ forever after
+warmup, never expand $u$ or $v$, never obtain a certificate, and retain
+fraction one of the aggregate score at every first query. The true
+parameter remains in the confidence ellipsoid throughout. With any
+finite evaluation budget, the same event leads to an uncertified budget
+exhaustion. Every subsequent observation has positive determinant gain;
+the obstruction is not a zero-feature tie.
+\end{theorem}
+\begin{proof}
+Warmup queries the first registered terminal $y$, expands $B$, and selects
+its immediate terminal child $z_0$, leaving $u,v$ undiscovered. The
+materialized terminal order is $(y,z_0)$. Preassign an independent
+Gaussian noise stream $\xi_1,\xi_2,\ldots$ for repeated queries of $y$,
+and put $S_n=\sum_{j=1}^n\xi_j$. After $n\ge1$ such queries and any
+number of zero-feature queries,
+\begin{equation}
+ V_n=\operatorname{diag}(16+n,16),\quad
+ \widehat\theta_n=(\mu_n,0),\quad
+ \mu_n=1+\frac{S_n}{16+n},\quad
+ \beta_n=4+\sqrt{\log\frac{16+n}{16}+2\log4}.
+ \label{v11-counter-state}
+\end{equation}
+The stream is defined independently of later selection; the following
+induction shows which of its entries the policy uses.
+
+Let $E=\{\forall n\ge1:\ |S_n|<(16+n)/4\}$. The processes
+$\exp(\pm S_n/2-n/8)$ are nonnegative mean-one martingales.
+At a crossing of either boundary in $E^c$, the corresponding process
+is at least $e^2$. For a finite horizon, stopping at the first crossing
+and taking expectations gives crossing probability at most $e^{-2}$;
+then let the horizon increase. The union bound proves
+$\PP(E)\ge1-2e^{-2}$. On $E$, $3/4<\mu_n<5/4$ for all $n$.
+
+For completeness, simultaneous coverage can also be proved without
+appealing to the source label. Integrating the Gaussian exponential
+martingale against a $N(0,1/16)$ mixing distribution gives the
+nonnegative mean-one martingale
+\[
+ M_n=\sqrt{\frac{16}{16+n}}
+              \exp\left(\frac{S_n^2}{2(16+n)}\right).
+\]
+The same finite-horizon stopping argument implies that, with probability
+at least $3/4$, for every $n$,
+\[
+ \frac{|S_n|}{\sqrt{16+n}}
+ \le\sqrt{\log\frac{16+n}{16}+2\log4}\le\beta_n.
+\]
+Call this event $C$. It is exactly sufficient for coverage of
+$\theta^*=e_1$ in \eqref{v11-counter-state}; zero-feature observations
+do not change it, and the prior center already equals the truth.
+Hence $\PP(E\cap C)\ge3/4-2e^{-2}>0$.
+
+Now work on $E$. Action $A$ strictly leads empirically because its
+witness mean is $\mu_n>3/4$, while $B$'s only materialized witness
+has mean zero. For target $A$, the bounds of $v,u,z_0$ respectively are
+\[
+ D_v=\beta_n/2,\qquad
+ D_u=\mu_n/2+\frac{\beta_n}{2\sqrt{16+n}},\qquad
+ D_{z_0}=-\mu_n+\frac{\beta_n}{\sqrt{16+n}}.
+\]
+Because $\beta_n\ge4$ and $\sqrt{16+n}\ge4$,
+\[
+ D_u<5/8+\beta_n/8<\beta_n/2,
+ \qquad D_{z_0}<-3/4+\beta_n/4<\beta_n/2.
+\]
+Thus $v$ is always the active challenger. Its contrast is $2e_2$;
+its floor, residual, and structural slack are all zero. The competing
+action $B$ cannot certify: its singleton upper bound against $y$ is
+$\mu_n+\beta_n/\sqrt{16+n}>\varepsilon$, and the source's early
+rejection may instead return infinity.
+
+The auxiliary frontier $u$ has deficit
+\[
+ D_u-\varepsilon>\tfrac38-\tfrac14=\tfrac18.
+\]
+It therefore survives the explicit $10^{-9}$ row filter at every step.
+Its contrast is $e_1/2$, so the aggregate score at $y$ is strictly
+positive for every finite $n$; its score at $z_0$ is zero. There are
+at most three unresolved rows, so truncation and unresolved-count
+normalization do not change the argmax. The active frontier's score
+contribution is zero because both available features are orthogonal to
+$2e_2$ in $V_n^{-1}$.
+
+Its expansion score is zero. The mandatory floor rule and the ordinary
+score comparison do not expand it. Alignment is zero and
+$c_{\rm exp}>2c_{\rm meas}$. If the positive aggregate score is above
+$10^{-9}$, the alignment-descent predicate fails immediately. If it
+falls below that threshold, the subsequent test
+$\alpha_{\rm exp}\ge\alpha_{\rm meas}/4$ still fails, since its
+left side is zero and its right side is strictly positive. There is
+no inside frontier for $A$ to refresh.
+
+The contrast override then has zero scores for both available terminals
+and chooses the first, namely $y$. This is also the aggregate maximizer,
+so V10's retention test accepts it even with required fraction one.
+The same is true of later queries in a batch. Querying $y$ changes
+$V_n$ to $V_{n+1}$ and the mean according to the next preassigned noise
+entry, preserving all the conditions on $E$. Induction proves the claim.
+Every such query has determinant gain
+$\log(1+1/(16+n))>0$, but it supplies no information in direction $e_2$.
+The source's budget and iteration accounting is the same as in V10:
+for finite budgets it reaches the observation cap without certification;
+unbudgeted continuation never stops on $E$. Intersect with $C$ to obtain
+the claimed coverage and probability.
+\end{proof}
+
+This is a failure of completeness, not an unsound certified return.
+It also explains why a merely positive score or a positive information
+increment is insufficient: the increments can decrease like $1/n$ while
+the undiscovered decision direction remains unresolved. No experiment
+is used to establish the counterexample.
+
+\subsection{A sharp available-query information floor at a terminal certificate}
+\label{v11-floor}
+Use the actual stored update $V^+=V+\phi_x\phi_x^\top$, and define
+\begin{equation}
+ J_t(x)=\frac{\log(1+\phi_x^\top V_t^{-1}\phi_x)}{c_x}.
+ \label{v11-information-rate}
+\end{equation}
+This is the actual log determinant increase per cost, not the virtual
+noise-scaled contraction used by the production score. The noise level
+still enters the confidence radius $\beta_t$. There is no extra
+$\min\{1,\sigma^2\}$ conversion factor when the guard tests
+\eqref{v11-information-rate} directly.
+
+At a checkpoint choose a root action $a$ containing a global
+empirical-best materialized terminal $y$. For every outside terminal
+$z$, cap any sound upper bound $U_t(z,a)$ by the feasible singleton bound:
+\begin{equation}
+ \widetilde U_t(z,a)=\min\left\{U_t(z,a),\,
+ m_t(z)-m_t(y)+\beta_t\|\phi_z-\phi_y\|_{V_t^{-1}}\right\}.
+ \label{v11-singleton-clamp}
+\end{equation}
+Frontier bounds remain any sound envelope bounds. This inexpensive
+clamp is part of the proposed rule; a loose or infinite numerical
+conic bound does not replace it. Let $c_{\max,t}$ be the largest cost
+among the currently available terminal queries.
+
+\begin{lemma}[Observable information floor]
+\label{v11-terminal-floor}
+If $\beta_t>0$, $\varepsilon>0$, and a terminal $z$ has
+$\widetilde U_t(z,a)>\varepsilon$, then
+\begin{equation}
+ \max_{x\in T_t}J_t(x)>
+ F_t:=\frac{1}{c_{\max,t}}
+           \log\left(1+\frac{\varepsilon^2}{4\beta_t^2}\right)>0.
+ \label{v11-terminal-floor-value}
+\end{equation}
+One of $y,z$ already attains a value exceeding $F_t$.
+\end{lemma}
+\begin{proof}
+Both entries of the minimum in \eqref{v11-singleton-clamp} exceed
+$\varepsilon$. Empirical leadership gives $m_t(z)\le m_t(y)$, hence
+$q=\|\phi_z-\phi_y\|_{V_t^{-1}}^2>\varepsilon^2/\beta_t^2$.
+The triangle inequality gives
+\[
+ q\le\bigl(\|\phi_z\|_{V_t^{-1}}+
+               \|\phi_y\|_{V_t^{-1}}\bigr)^2
+ \le4\max\{\phi_z^\top V_t^{-1}\phi_z,
+                 \phi_y^\top V_t^{-1}\phi_y\}.
+\]
+For the terminal attaining this maximum, divide its strict log
+determinant bound by $c_x\le c_{\max,t}$.
+\end{proof}
+
+The factor $4$ in this geometry cannot be decreased uniformly.
+In one dimension take $V=1$, estimate zero, equal query costs $c$,
+witness feature $-h/2$ and outside terminal feature $h/2$.
+Their singleton certificate is $\beta h$ and both query rates are
+$\log(1+h^2/4)/c$. As $h\downarrow\varepsilon/\beta$ from above,
+these rates approach the right side of
+\eqref{v11-terminal-floor-value}. This is a statement about the available
+geometry, not an instance-optimal cost claim.
+
+\subsection{The proposed observable completeness wrapper}
+\label{v11-wrapper}
+Fix $0<\vartheta\le1$ and maximum block length $b<\infty$.
+Every checkpoint uses the empirical action, singleton caps, and sound
+frontier bounds just specified. Its threshold is entirely observable:
+\begin{equation}
+ \tau_t=\vartheta F_t
+ =\frac{\vartheta}{c_{\max,t}}
+          \log\left(1+\frac{\varepsilon^2}{4\beta_t^2}\right).
+ \label{v11-threshold}
+\end{equation}
+The wrapper acts as follows.
+\begin{enumerate}
+\item If the maximum of zero and the current outside bounds is at most
+$\varepsilon$, return the certified action. Otherwise select an active
+challenger with bound above $\varepsilon$.
+\item A production proposal that performs one or more legal fresh
+one-time expansions may be executed unchanged; then recompute at a new
+checkpoint. A no-op descent, unavailable query, missing proposal, or
+other invalid action is not accepted as progress.
+\item If the production policy proposes a measurement, consider its
+\emph{actual post-override first query} $x$. Accept it whenever
+$J_t(x)\ge\tau_t$.
+\item If that proposal is absent or fails, choose an available terminal
+maximizing $J_t$. If its rate is at least $\tau_t$, measure it.
+\item If no available query passes the threshold, the wrapper forces
+expansion of the active frontier and recomputes. By Lemma~\ref{v11-terminal-floor}, an
+active terminal is impossible in this case.
+\item After an accepted first query, take any additional legal terminal
+queries so that the measurement block has length at most $b$, then
+return to a fresh checkpoint. No quality claim about these later queries
+is needed.
+\end{enumerate}
+This permits useful measurements even when the active challenger is a
+frontier, and tries an informative available query before forcing
+discovery. The actual production query is preserved whenever it passes
+the test, including a post-override query. The guarantee does not depend
+on its aggregate-score retention. One may retain the old score check as
+an additional heuristic, but it does not replace the information test.
+
+\begin{theorem}[Termination and finite cost of the complete wrapper]
+\label{v11-complete-theorem}
+Assume the following explicit model and implementation conditions.
+\begin{enumerate}
+\item The canonical DAG is finite. Each nonterminal can be expanded
+at most once; expansions reveal its immediate children and their
+features/envelopes. There is at least one materialized terminal in the
+declared initial prefix, and every materialized terminal is known to
+belong to at least one root action.
+\item The feature dimension is $d\ge1$. Features are fixed and satisfy
+$\|\phi_x\|_2\le L<\infty$.
+The stored information update is $V^+=V+\phi_x\phi_x^\top$ with
+$V_0\succeq\lambda I\succ0$. Terminal query costs satisfy
+$0<c_{\min}\le c_x\le c_{\max}<\infty$. All one-time expansion
+costs are finite.
+\item The model is realizable and residual-free, $\beta_t>0$, and
+the current terminal/frontier bounds and outside-boundary coverage
+are sound on an event $\mathcal C$ of probability at least $1-\delta$,
+simultaneously over all adaptive histories. In particular the linear
+ellipsoid covers $\theta^*$ on $\mathcal C$.
+\item Every checkpoint's finite-dimensional bound, proposal, and query
+computations finish in finite time. Invalid or no-op proposals are
+handled as specified above. External budgets do not truncate the rule.
+\end{enumerate}
+Run the wrapper with $\varepsilon>0$, $\vartheta>0$, and finite $b$.
+For every finite run prefix, with
+$\bar\beta=\max\beta_t$ over its measurement checkpoints, the total
+measurement cost after the initial prefix satisfies the following
+bound whenever there is at least one measurement checkpoint. If there
+is none, $C_{\rm meas}=0$ and no maximum radius is needed.
+\begin{equation}
+ C_{\rm meas}\le
+ \frac{bc_{\max}^2}
+ {\vartheta c_{\min}
+       \log(1+\varepsilon^2/(4\bar\beta^2))}
+       \log\frac{\det V_T}{\det V_0}.
+ \label{v11-cost}
+\end{equation}
+Total oracle cost additionally includes the actual initialization oracle cost
+$C_{\rm initial}$ and the cost of each subsequently expanded canonical
+node once. The algorithm does not need to know the hidden graph's $L$,
+$c_{\max}$, or size to compute its threshold.
+
+If, after $n$ measurements following initialization,
+\begin{equation}
+ \beta_t^2\le A_0+A_1\log(1+n)
+ \qquad(A_0>0,\ A_1\ge0),
+ \label{v11-radius-growth}
+\end{equation}
+for fixed finite constants, then the rule terminates after finitely many
+expansions and observations on every path satisfying these conditions.
+Consequently its returned action is uniformly $\delta$-correct on the
+declared model class. A version with an external budget must return
+``uncertified'' on exhaustion; the theorem does not manufacture a
+certificate at a prescribed insufficient budget.
+\end{theorem}
+\begin{proof}
+The singleton cap is sound on $\mathcal C$: its expression bounds the
+true gap from outside terminal $z$ to retained terminal $y$, hence to
+the value of action $a$. The minimum of two sound upper bounds remains
+sound. Frontier bounds and coverage of all excluded outcomes therefore
+justify any certified return. No conic optimizer need be exact; only
+its claimed upper bound must be sound.
+
+The wrapper can always take a valid next step. If it does not stop and
+there is no accepted fresh expansion, either an available query passes
+the threshold or no query does. In the latter case, an active terminal
+would contradict Lemma~\ref{v11-terminal-floor}, since
+$\vartheta\le1$. Thus the active challenger is a currently expandable
+frontier. Its expansion is a permitted local oracle action, not a
+request for a hidden feature measurement.
+
+For each measurement block let $x_j$ be its first query and $c_j$ its
+cost. The accepted or fallback query satisfies
+\[
+ \log\frac{\det V_j^+}{\det V_j}
+ \ge c_j\tau_j
+ \ge \frac{\vartheta c_j}{c_{\max}}
+           \log\left(1+\frac{\varepsilon^2}{4\bar\beta^2}\right).
+\]
+The whole block costs at most $bc_{\max}$, which is at most
+$(bc_{\max}/c_{\min})c_j$. Charge this cost to its first information
+increment. The first queries belong to disjoint blocks, all other
+information increments are nonnegative, and expansion does not change
+$V$. Telescoping proves \eqref{v11-cost}. Initialization is outside
+this telescope and is charged as $C_{\rm initial}$. One-time expansions
+are charged separately and cannot repeat a canonical node.
+
+To prove termination, the actual update and the eigenvalue
+arithmetic--geometric mean inequality give, after $n$ measurements,
+\begin{equation}
+ \log\frac{\det V_T}{\det V_0}
+ \le d\log\left(\frac{\operatorname{tr}V_0+nL^2}{d}\right)
+                   -\log\det V_0=O(\log(1+n)).
+ \label{v11-trace-bound}
+\end{equation}
+We take $d\ge1$ here; the zero-dimensional residual-free case has no
+statistical uncertainty and terminates by finite structural refinement.
+For $z>0$, $\log(1+z)\ge z/(1+z)$, so
+\[
+ \frac1{\log(1+\varepsilon^2/(4\bar\beta^2))}
+ \le1+\frac{4\bar\beta^2}{\varepsilon^2}.
+\]
+Under \eqref{v11-radius-growth}, \eqref{v11-cost} and
+$nc_{\min}\le C_{\rm meas}$ would imply
+$n\le C(1+\log(1+n))^2$ for a fixed constant $C$ at every finite
+prefix. This cannot hold along $n\to\infty$. Thus observations are
+finite. Expansions are finite because the DAG is finite and they are
+fresh. Each checkpoint finishes and either stops or takes one of these
+actions, so the entire procedure terminates. This part of the argument
+is pathwise; the coverage event is needed for correctness of the final
+answer. Almost-sure finite termination together with
+$\PP(\mathcal C)\ge1-\delta$ proves the stated correctness guarantee.
+\end{proof}
+
+The observability/completeness step in this proof uses neither a
+perpetual query-span hypothesis nor a predicted slack contraction.
+It also does not rely on the mean loss, rank, or visible mass of the
+current score portfolio. Those quantities can improve a proposal's
+efficiency, but the gate tests the actual update. The expansion cost
+can still be large; the theorem makes no instance-optimal discovery
+claim. Its improvement over V9's complete rule is that a frontier
+challenger does not automatically force expansion when a sufficiently
+informative available query exists.
+
+\subsection{Radius growth, numerical contracts, and computational accounting}
+\label{v11-accounting}
+The source's residual-free unweighted ridge radius has the form
+\[
+ \beta_n=\sigma\sqrt{\log(\det V_n/\lambda^d)+2\log(1/\delta)}
+                     +\sqrt\lambda B_\theta.
+\]
+With fixed initialization and bounded features, the trace argument
+\eqref{v11-trace-bound} and $(a+b)^2\le2a^2+2b^2$ show
+\eqref{v11-radius-growth}. For example one may take
+\[
+ A_1=2\sigma^2d,\qquad
+ A_0=2\lambda B_\theta^2+
+ 2\sigma^2\left[d\log\frac{\operatorname{tr}V_0+L^2}{d\lambda}
+                       +2\log(1/\delta)\right],
+\]
+enlarging $A_0$ if necessary to make it strictly positive. This uses a
+valid bound on the regularization bias relative to the prior center.
+An unrestricted residual inflation of order $\sqrt n$ does not meet
+this hypothesis; termination in that misspecified regime is not proved.
+
+Only current quantities enter the implementation of the mathematical
+gate: $\varepsilon$, $\beta_t$, available costs, and
+$\phi_x^\top V_t^{-1}\phi_x$. With a stored inverse and $N_t$
+materialized queries, a direct scan of these quadratic forms costs
+$O(N_td^2)$ arithmetic operations, or $O(N_t)$ when the current forms
+are cached. The production acquisition already forms these values.
+The retained empirical singleton caps require only known terminal
+features and means. Global bounds $L,c_{\min},c_{\max}$ are for the
+analysis; there is no hidden-graph optimization oracle in the rule.
+Conic bound computation, frontier enumeration, and all initialization
+work retain their real, separately acknowledged computational costs.
+Those CPU costs are not part of the displayed oracle-cost inequality.
+
+The theorem is an exact mathematical statement. A numerical realization
+must validate the accepted information inequality and the terminal
+singleton upper bounds, for example with certified error margins. A
+floating-point comparison close to threshold is not by itself a proof
+of the required inequality. The sound-upper-bound interface can accept
+approximate feasible conic solutions or infinity; it does not require
+an unverified optimizer tolerance to imply an optimality residual.
+
+\clearpage
+\subsection{Verification and conclusion of this iteration}
+\label{v11-verification}
+The companion \path{program_B_proof_checks_V11.py} performs only small
+exact algebra checks of the strengthened Gaussian-tube margins, the
+terminal information floor, and block-cost accounting. It reads source
+and snapshot hashes without importing or running a policy, and writes
+\path{program_B_proof_checks_V11.json}. The cumulative-prefix and
+compile record is \path{program_B_version_integrity_V11.json}.
+
+The requested termination question is settled for a precise strengthened
+rule. Score retention alone fails, by an explicit positive-probability
+Gaussian construction. The actual-information floor, available-query
+fallback, and frontier escape together give finite termination with
+the displayed cost bound in the finite, realizable, residual-free model.
+The guard preserves passing production proposals and accepts informative
+measurements at frontier checkpoints; it is not a renamed version of
+always expanding the active frontier. It remains an unapplied
+mathematical safeguard, and no new experiments or production edits
+were performed.
+
+
+% Appended iteration V12; all prior text preserved.
+\clearpage
+\section{V12: a certified finite-precision completeness safeguard}
+\label{v12-scope}
+V11 proved termination for a mathematical information-and-discovery
+wrapper. This iteration makes its numerical comparisons constructive.
+An interval containing a threshold need not ever reveal on which side
+the exact value lies. We therefore introduce explicit reserves in the
+empirical leader, terminal upper cap, and query acceptance test, rather
+than assume that arbitrary refinement resolves equality.
+
+The result is an implementable mathematical protocol with finite
+precision at each checkpoint, a finite observation bound, and a clear
+statistical input contract. It is not a validation of ordinary machine
+double arithmetic in the production code. The source reference remains
+remote \texttt{692789b}, whose core files in \path{source_snapshot_V11}
+are byte-identical to local \texttt{82674f8}. No source files are edited
+and no policy, simulation, reward campaign, or benchmark is executed.
+
+\subsection{Why exact-comparison refinement is not a termination argument}
+\label{v12-comparison-limit}
+\begin{proposition}[An unresolved equality can survive every finite enclosure]
+\label{v12-equality}
+Suppose a numerical routine only receives certified rational intervals
+$I_p$ of width tending to zero for a real number $x$. A rule that accepts
+only after $\inf I_p\ge t$ and rejects only after $\sup I_p<t$ need
+not terminate, even when $x=t$ is rational. Likewise, interval refinement
+alone need not certify an exact empirical argmax in the presence of ties.
+\end{proposition}
+\begin{proof}
+For rational $t$, take $I_p=[t-2^{-p},t+2^{-p}]$ and $x=t$.
+Neither comparison succeeds for any finite $p$. For two equal empirical
+means use this same interval for each; a demand to prove one strictly
+larger than the other never succeeds. These are failures of the stated
+comparison contracts, not assertions that a known rational equality
+cannot be decided by other means.
+\end{proof}
+
+The construction below never requests such a decision. It asks for
+fixed absolute enclosure widths, compares rational endpoints, and treats
+an uncertified proposal conservatively. The resulting reserve still
+guarantees an acceptable terminal query whenever a terminal challenger
+remains unresolved.
+
+\subsection{Validated statistical state and recorded observations}
+\label{v12-statistical-contract}
+The reference model is a finite, realizable, residual-free DAG with
+fixed rational terminal features, positive rational costs, and
+terminal-only measurement access. A declared initial prefix has at
+least one materialized terminal. The reference matrix and center are
+computed from recorded data, with actual update
+$V^+=V+\phi_x\phi_x^\top$ and $V_0\succeq\lambda I\succ0$.
+We require a simultaneous confidence event of probability at least
+$1-\delta$ for that reference center and matrix. The numerical theorem
+does not create this statistical guarantee by enclosing a stored
+floating-point snapshot.
+
+Two legitimate input contracts are: recorded rational data with a
+confidence construction already valid for their observation model; or
+certified recording errors relative to ideal observations, incorporated
+as follows. Neither contract assumes that irreversibly rounded data can
+later be recovered at arbitrary precision.
+Recording is nonanticipating: it may use the current observation and
+auxiliary randomness, but not future ideal noise; the ideal confidence
+event must be valid for the filtration including that randomness.
+
+\begin{lemma}[A confidence allowance for certified recording error]
+\label{v12-recording}
+Let ideal observations be $Y_s$ and recorded rational observations
+$\widetilde Y_s=Y_s+e_s$, where $|e_s|\le r_s$ is a certified bound.
+Use the same features and prior center for the two ridge estimates,
+with $V=\lambda I+\sum_s\phi_s\phi_s^\top$. If the ideal estimate
+has simultaneous $V$-norm error at most $\beta_t^{\rm ideal}$, then
+the recorded-data estimate has simultaneous error at most
+\begin{equation}
+ \beta_t=\beta_t^{\rm ideal}+\sqrt{\sum_{s\le t}r_s^2}.
+ \label{v12-recording-radius}
+\end{equation}
+This is pathwise in the recording errors; they may depend on the current
+observation. If $\sum_{s\le t}r_s^2=O(\log(1+t))$ and
+$(\beta_t^{\rm ideal})^2=O(\log(1+t))$, then the inflated squared
+radius has the same logarithmic growth order.
+\end{lemma}
+\begin{proof}
+Stack the features as the rows of $\Phi$. The difference of the two
+estimates is $V^{-1}\Phi^\top e$. Since $\Phi^\top\Phi\preceq V$,
+the matrix $V^{-1/2}\Phi^\top$ has operator norm at most one. Hence
+\[
+ \|V^{-1}\Phi^\top e\|_V
+ =\|V^{-1/2}\Phi^\top e\|_2
+ \le\|e\|_2\le\sqrt{\sum_s r_s^2}.
+\]
+Apply the triangle inequality on the ideal simultaneous coverage event.
+No independence of the recording errors is used. Predictable query
+selection based on previously recorded observations is also adaptive
+selection from the ideal observation history, so an ideal anytime
+confidence theorem for adaptive queries remains applicable.
+Finally use $(a+b)^2\le2a^2+2b^2$.
+\end{proof}
+
+For example, an instrument or observation interface guaranteeing
+$r_s\le r/s$ gives $\sum_s r_s^2\le2r^2$, by comparison with
+$1+\int_1^\infty x^{-2}\,dx$. A known interval of width at most
+$2r/s$ can be recorded at its rational midpoint; no exact rounding-tie
+decision is needed. This is an explicit recording capability, not a
+property assumed of an arbitrary instrument. A fixed absolute error
+bound instead permits $\sqrt t$ confidence inflation and does not
+meet our termination hypothesis. Roundoff in the reference state itself
+also needs a validated allowance; the concrete construction below
+avoids that issue by using exact rational reference statistics.
+
+At each checkpoint obtain a rational upper radius $b_t$ satisfying
+\begin{equation}
+ \max\{1,\beta_t\}\le b_t\le\beta_t+1.
+ \label{v12-upper-radius}
+\end{equation}
+For example enclose $\beta_t$ in an interval of width at most one and
+take the maximum of one and its upper endpoint. This is sound for the
+reference statistical state. If $\beta_t^2\le A_0+A_1\log(1+n)$,
+then $b_t^2\le B_0+B_1\log(1+n)$ with
+$B_0=2A_0+2$ and $B_1=2A_1$.
+
+\subsection{Finite-error leader and singleton contracts}
+\label{v12-bound-contracts}
+Fix the desired tolerance $\varepsilon>0$, rational for definiteness,
+and let $m_x=\phi_x^\top\widehat\theta$ denote the reference mean.
+The current terminal set is finite. Compute certified intervals
+$[l_x,u_x]\ni m_x$ of width at most $\varepsilon/8$, and choose a
+terminal $y$ maximizing $l_x$, using a deterministic index rule for
+rational ties. Choose a root action $a$ known to contain $y$. Then
+\begin{equation}
+ m_z-m_y\le\varepsilon/8\qquad(z\in T).
+ \label{v12-approx-leader}
+\end{equation}
+Indeed $m_z\le l_z+\varepsilon/8\le l_y+\varepsilon/8\le
+m_y+\varepsilon/8$. Thus exact empirical ties are harmless.
+
+For each outside terminal $z$, form a rational singleton upper bound
+$S_z^+$ such that
+\begin{equation}
+ S_z\le S_z^+\le S_z+\varepsilon/8,
+ \qquad S_z=m_z-m_y+b_t\|\phi_z-\phi_y\|_{V^{-1}}.
+ \label{v12-singleton-error}
+\end{equation}
+It is a sound gap upper bound on the confidence event. An optional
+validated conic or other bound $U_z^+$ may tighten it; set
+$\widehat U_z=\min\{U_z^+,S_z^+\}$. If no additional bound is
+validated within a chosen finite computation budget, use $U_z^+=+\infty$.
+For each frontier use any validated one-sided upper bound, also allowing
+$+\infty$. Such upper bounds need not be accurate to a prescribed
+additive tolerance. Their soundness and finite availability are enough;
+$+\infty$ is an immediate conservative fallback.
+
+Stop if the maximum of zero and these rational or infinite outside
+bounds is at most $\varepsilon$. Otherwise choose any bound attaining
+the maximum, with deterministic tie-breaking, as the active challenger.
+No refinement is requested merely because a bound might equal
+$\varepsilon$.
+
+\begin{lemma}[An unresolved terminal retains a fixed geometric reserve]
+\label{v12-reserve}
+If the active challenger is a terminal $z$ with
+$\widehat U_z>\varepsilon$, then, putting $a_*=3\varepsilon/4$,
+\begin{equation}
+ b_t\|\phi_z-\phi_y\|_{V^{-1}}>a_*.
+ \label{v12-reserve-width}
+\end{equation}
+Let $c_{\max,t}=\max_{x\in T}c_x$ and
+\begin{equation}
+ T_t=\frac{a_*^2}{c_{\max,t}(4b_t^2+a_*^2)}>0.
+ \label{v12-rational-floor}
+\end{equation}
+At least one available terminal has actual information rate
+$J_t(x)=\log(1+\phi_x^\top V^{-1}\phi_x)/c_x$ strictly larger
+than $T_t$.
+\end{lemma}
+\begin{proof}
+The minimum defining $\widehat U_z$ is at most $S_z^+$, so
+$S_z^+>\varepsilon$. Therefore $S_z>7\varepsilon/8$ by
+\eqref{v12-singleton-error}; subtracting
+\eqref{v12-approx-leader} proves \eqref{v12-reserve-width}.
+As in V11, the triangle inequality gives
+\[
+ \max\{\phi_y^\top V^{-1}\phi_y,
+            \phi_z^\top V^{-1}\phi_z\}
+ >\frac{a_*^2}{4b_t^2}.
+\]
+For a terminal achieving this maximum, monotonicity and
+$\log(1+x)\ge x/(1+x)$ imply
+\[
+ J_t(x)>
+ \frac1{c_{\max,t}}\log\left(1+\frac{a_*^2}{4b_t^2}\right)
+ \ge T_t.
+\]
+\end{proof}
+
+The proof used only an upper cap with controlled excess. It does not
+require two-sided enclosures of the conic optimum, an exact maximizer
+of true means, or a computed optimality gap. The constants explicitly
+pay for both finite-error contracts.
+
+\subsection{A query test that terminates without deciding equality}
+\label{v12-query-test}
+For every available query compute a certified rational interval
+$[L_x,U_x]\ni J_t(x)$ of width at most $T_t/8$. A negative lower
+endpoint can be replaced by zero. Apply the following finite rule.
+\begin{enumerate}
+\item Preserve any legal production proposal that performs fresh
+one-time expansions, then recompute. Do not accept no-op or invalid
+proposals as progress.
+\item For a production measurement proposal, inspect its actual
+post-override first query. Accept it if $L_x\ge T_t/2$.
+\item Otherwise select a query maximizing $L_x$; accept it if that
+maximum is at least $T_t/2$.
+\item If none passes, expand the active frontier and recompute. A
+terminal active challenger is impossible in this branch.
+\item After an accepted first query, permit at most $H-1$ further
+legal measurements before the next checkpoint, for a fixed integer
+$H\ge1$.
+\end{enumerate}
+The stopping check and active selection preceding this rule use the
+upper bounds above. All comparisons in this finite rule are rational
+comparisons. The symbols $b_t$ and $H$ denote respectively the confidence
+upper radius and maximum measurement-block length.
+Production-proposal computation also has a finite computation budget;
+an unfinished, missing, or invalid proposal is skipped in favor of the
+finite query fallback. No completeness assertion relies on a proposal
+routine eventually returning.
+
+\begin{lemma}[Finite comparison margin and proposal retention]
+\label{v12-query-margin}
+Every accepted query has $J_t(x)\ge T_t/2$. Every legal measurement
+proposal returned within budget with true rate $J_t(x)\ge5T_t/8$
+is accepted. If the active challenger
+is a terminal, an available query has $L_x>7T_t/8$, so the fallback
+passes. If no query passes, all available rates are strictly below
+$5T_t/8$, and forced expansion of the active frontier is legal.
+\end{lemma}
+\begin{proof}
+The first assertion follows from $J_t(x)\ge L_x$. For the second,
+$L_x\ge J_t(x)-T_t/8\ge T_t/2$.
+An active terminal has an available query with $J_t(x)>T_t$ by
+Lemma~\ref{v12-reserve}, hence $L_x>7T_t/8$.
+If every lower endpoint is below $T_t/2$, then
+$J_t(x)\le U_x\le L_x+T_t/8<5T_t/8$ for every query.
+This contradicts the active-terminal conclusion, so the active
+challenger is an expandable frontier.
+\end{proof}
+
+An exact equality at either rational endpoint is decidable. Equality
+of an unknown true rate with a threshold causes no loop: the protocol
+has already fixed a finite interval width and either accepts the
+certified lower endpoint or takes its finite fallback. Proposals in
+the narrow uncertainty band can be rejected conservatively; the theorem
+does not claim to reproduce all decisions of the exact V11 rule.
+Useful frontier measurements remain allowed whenever they pass, and
+wrapper-forced discovery occurs only when none of the available
+intervals passes. Legal production expansion proposals may still be
+accepted earlier.
+
+\subsection{A concrete finite arithmetic realization}
+\label{v12-arithmetic}
+The enclosure contracts can be realized with rational arithmetic and
+finite bisection/series truncations. We describe one construction to
+make the numerical assumptions reviewable. It is not an assertion
+that the production code currently implements these routines.
+
+With exact rational features, costs, prior parameters, and recorded
+observations, the reference matrix $V$ and ridge center are rational.
+Since $V\succ0$, rational Gaussian elimination computes its inverse
+or required linear solves in finitely many field operations.
+Intermediate bit lengths can grow with the data; fixed machine-word
+arithmetic is not assumed. Rational means can be enclosed at any
+prescribed absolute width by directed dyadic truncation. This already
+provides the leader intervals, without an exact empirical argmax test.
+
+For a terminal cap, refine both mean intervals to width
+$\varepsilon/32$, let $q=(\phi_z-\phi_y)^\top V^{-1}
+(\phi_z-\phi_y)$, and enclose $\sqrt q$ with width
+$\varepsilon/(16b_t)$. Use the upper mean endpoint for $z$, lower
+mean endpoint for $y$, and upper square-root endpoint. Its excess over
+$S_z$ is at most
+$2\varepsilon/32+b_t\varepsilon/(16b_t)=\varepsilon/8$.
+For rational $q\ge0$, handle $q=0$ exactly. Otherwise choose a rational
+$M>0$ with $M^2\ge q$ and bisect $[0,M]$, comparing each rational
+midpoint squared with $q$. At most
+\begin{equation}
+ P=\max\left\{0,\left\lceil
+             \log_2\frac{16b_tM}{\varepsilon}\right\rceil\right\}
+ \label{v12-sqrt-steps}
+\end{equation}
+bisections achieve the cap precision. The logarithm in this work bound
+need not be evaluated to control the algorithm: stop when the rational
+interval width meets its target.
+
+For actual information, let $z=1+\phi_x^\top V^{-1}\phi_x\ge1$
+be rational. Handle $z=1$ by the exact interval $[0,0]$ for $\log z$.
+Otherwise determine an integer $k\ge0$ and rational $u$ with
+$z=2^ku$, $1\le u<2$, by rational comparisons. Put
+$t=(u-1)/(u+1)\in[0,1/3)$. The expansion
+\begin{equation}
+ \log u=2\sum_{j=0}^{N-1}\frac{t^{2j+1}}{2j+1}+R_N(t),
+ \quad
+ 0\le R_N(t)\le\frac{2t^{2N+1}}{(2N+1)(1-t^2)}
+ \le\tfrac34\,9^{-N}
+ \label{v12-log-series}
+\end{equation}
+follows by integrating the geometric series for $2/(1-t^2)$.
+Use the same expansion with $t=1/3$ for $\log2$. Summing these
+rational lower sums gives an enclosure of
+$\log z=k\log2+\log u$ of width at most
+$\tfrac34(k+1)9^{-N}$. Therefore
+\begin{equation}
+ N\ge\max\left\{0,\left\lceil
+             \log_9\frac{6(k+1)}{c_xT_t}\right\rceil\right\}
+ \label{v12-log-steps}
+\end{equation}
+suffices for a log interval of width at most $c_xT_t/8$ and thus a
+rate interval of width at most $T_t/8$. An implementation can simply
+multiply its rational remainder bound by $1/9$ until it passes the
+rational target. There is no unproved transcendental comparison oracle.
+
+The usual ridge confidence formula and the recording allowance in
+\eqref{v12-recording-radius} use these logarithms, square roots, and
+rational operations. Their upper radius can be enclosed to width one
+in finite work: square-root continuity can be controlled explicitly
+by $|\sqrt a-\sqrt b|\le\sqrt{|a-b|}$, so an input enclosure of
+width at most $\eta^2$ causes at most $\eta$ square-root variation,
+including at zero. Allocate the desired final width across the finite
+number of operations and refine their inputs accordingly. This proves
+finite availability of \eqref{v12-upper-radius} for that formula.
+
+Optional conic or frontier bounds are used only if their upper validity
+is certified within a finite computation budget. Returning infinity
+otherwise is always permissible. Thus the finite-refinement argument
+does not silently assume termination of an approximate conic optimizer.
+This concrete construction requires a correctly validated rational
+arithmetic layer and the stated observation representation. It neither
+validates an existing floating-point library nor supplies precision lost
+at data capture.
+
+\subsection{Termination and explicit oracle-cost bounds}
+\label{v12-termination}
+\begin{theorem}[Certified inexact completeness]
+\label{v12-complete-theorem}
+Assume a finite canonical DAG in dimension $d\ge1$, sound outside
+boundary coverage, the validated statistical-state and arithmetic
+contracts above, fresh one-time expansions, and finite oracle response
+times. Let $\|\phi_x\|_2\le L$, $V_0\succeq\lambda I\succ0$,
+and $0<c_{\min}\le c_x\le c_{\max}<\infty$. All expansion costs
+are finite. Run the finite-interval protocol with tolerance
+$\varepsilon>0$, block bound $H$, and no external budget cutoff.
+Every checkpoint finishes in finite arithmetic work, and every
+certified return is correct on the simultaneous coverage event.
+
+For a finite prefix with at least one measurement checkpoint, set
+$\bar b=\max_t b_t$ over those checkpoints and $a_*=3\varepsilon/4$.
+The post-initialization measurement oracle cost satisfies
+\begin{equation}
+ C_{\rm meas}\le
+ \frac{2Hc_{\max}^2}{c_{\min}}
+       \left(1+\frac{4\bar b^2}{a_*^2}\right)
+       \log\frac{\det V_T}{\det V_0}.
+ \label{v12-cost}
+\end{equation}
+If there are no measurements, $C_{\rm meas}=0$ and no maximum radius
+is needed. Total oracle cost also includes the actual initialization
+oracle cost and each subsequently expanded canonical node's cost once;
+CPU work is accounted for separately.
+
+If $b_t^2\le B_0+B_1\log(1+n)$ after $n$ post-initialization
+measurements, with finite $B_0>0$, $B_1\ge0$, the protocol terminates.
+More explicitly define
+\begin{align}
+ D_0&=d\log\frac{\operatorname{tr}V_0+L^2}{d}
+                      -\log\det V_0\ge0,\notag\\
+ K&=\frac{2Hc_{\max}^2}{c_{\min}^2}
+       \left(1+\frac{4(B_0+B_1)}{a_*^2}\right)(D_0+d).
+ \label{v12-explicit-K}
+\end{align}
+The number $n$ of subsequent measurements is less than $256K^2$
+whenever $n\ge1$. Thus a conservative integer cap is
+$\lceil256\max\{1,K\}^2\rceil$, and measurement cost is at most
+$c_{\max}$ times that cap. This bound is deliberately coarse; the
+sharper finite-prefix inequality is \eqref{v12-cost}.
+\end{theorem}
+\begin{proof}
+All leader and cap computations have prescribed positive enclosure
+widths and finite constructions. The query target $T_t/8$ is a positive
+rational number. The finite log construction therefore produces all
+query intervals; their endpoint comparisons and the finite argmax
+finish. None of these loops is conditioned on resolving equality of
+unknown reals. Sound terminal and frontier upper bounds justify the
+stopping check on coverage. If stopping fails, the rule either performs
+a legal fresh expansion, accepts a query, or forces a frontier expansion.
+The last action is legal by Lemma~\ref{v12-query-margin}.
+
+Every first query of a measurement block has actual information rate
+at least $T_t/2$. Hence its determinant increment is at least
+\[
+ \frac{c_xa_*^2}
+ {2c_{\max}(4\bar b^2+a_*^2)}.
+\]
+The entire block costs at most $Hc_{\max}$, at most
+$(Hc_{\max}/c_{\min})c_x$. Charge it to that first increment.
+All other increments are nonnegative, so telescoping proves
+\eqref{v12-cost}. This is first-query charging, not a claim that
+the later queries individually satisfy the numerical gate.
+
+After $n$ measurements, the actual update and the eigenvalue
+arithmetic--geometric mean inequality give
+\[
+ \log\frac{\det V_T}{\det V_0}
+ \le d\log\frac{\operatorname{tr}V_0+nL^2}{d}
+               -\log\det V_0
+ \le D_0+d\log(1+n).
+\]
+The nonnegativity of $D_0$ follows from the same eigenvalue inequality
+at $V_0$. Use $nc_{\min}\le C_{\rm meas}$,
+$\bar b^2\le B_0+B_1\log(1+n)$, and
+$D_0+d\log(1+n)\le(D_0+d)(1+\log(1+n))$ in
+\eqref{v12-cost} to obtain
+\begin{equation}
+ n\le K(1+\log(1+n))^2.
+ \label{v12-n-inequality}
+\end{equation}
+For $n\ge1$, $\log(1+n)\le\log2+\log n$, and integration of
+$t^{-1}\le t^{-3/4}$ on $[1,n]$ gives
+$\log n\le4(n^{1/4}-1)$. Therefore
+$1+\log(1+n)<4n^{1/4}$. Substitution in
+\eqref{v12-n-inequality} gives $n<16K\sqrt n$, hence $n<256K^2$.
+There can be no infinite observation sequence. There are only finitely
+many fresh expansions, and every checkpoint finishes and either stops
+or takes one of these actions. Termination follows. On the simultaneous
+coverage event the final answer is correct; with coverage probability
+at least $1-\delta$, the unbudgeted protocol is uniformly
+$\delta$-correct on its declared model class.
+\end{proof}
+
+The algorithm need not know $L$, global $c_{\min},c_{\max}$, $K$, or
+the hidden DAG size. Its tests use the current query costs, certified
+means, radius, and matrix. The constants above supply an explicit
+analysis, not a hidden optimization oracle. A budgeted implementation
+returns ``uncertified'' if the budget is exhausted. The result does not
+resolve unrestricted model misspecification, whose confidence inflation
+may violate the radius-growth assumption.
+
+\subsection{What has and has not been made finite}
+\label{v12-computational-scope}
+Each current finite data record leads to finitely many rational matrix
+operations, square-root bisections, and log-series terms, with explicit
+precision targets and bounds \eqref{v12-sqrt-steps}--\eqref{v12-log-steps}.
+The complete run has finitely many checkpoints and oracle calls under
+the theorem. This is a variable finite-bit construction, not a fixed
+64-bit theorem. Bit lengths and arithmetic work depend on the recorded
+data magnitudes and matrix representations; Gaussian observations have
+no deterministic magnitude bound. The oracle-cost bound does not hide
+those CPU costs or assert a data-independent fixed-word implementation.
+
+The reserve explicitly preserves every legal production first-query
+proposal returned within budget whose true actual information rate is
+at least $5T_t/8$. Frontier
+measurements are therefore still possible. Numerical ambiguity near
+the gate may cause a conservative fallback or an earlier legal frontier
+expansion; no claim of identical decisions to the exact policy is made.
+Optional validated tighter bounds can improve efficiency, while the
+finite singleton cap and infinity fallback ensure that completeness
+does not depend on their optimization accuracy.
+
+\subsection{Verification record}
+\label{v12-verification}
+The companion \path{program_B_proof_checks_V12.py} contains exact
+rational diagnostics for the reserve margins, log remainder construction,
+finite query comparison, and recording-error geometry. Its report is
+\path{program_B_proof_checks_V12.json}. It runs no production policy,
+stochastic experiment, or benchmark. The cumulative preservation and
+compile record is \path{program_B_version_integrity_V12.json}.
+
+V12 establishes finite numerical refinement and termination for a
+precisely validated, inexact version of the proposed safeguard. It
+separates statistical recording validity from arithmetic validity,
+avoids exact-threshold and exact-argmax deadlocks, and gives an explicit
+finite oracle bound. It does not claim that existing floating-point
+production code already satisfies these contracts.
+
 \end{document}

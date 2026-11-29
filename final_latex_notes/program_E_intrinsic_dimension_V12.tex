@@ -3956,4 +3956,2389 @@ preserved byte-for-byte. The V7 integrity record verifies
 that exact append relation and records all prior hashes.
 \end{sloppypar}
 
+
+% Appended iteration V8; all prior text preserved.
+\clearpage
+\section{V8: local residual regularity for implicit decision certification}
+\label{v8-e-scope}
+\paragraph{Scope and correction of course.}
+The new instructions freeze the paper's scope and request mathematical
+development, rather than additional campaigns. This appendix addresses
+the proposed E2--E3 problem: propagate justified residual regularity to
+unobserved outcomes, without replacing uncertain shared parameters by
+fitted values, and characterize a restricted discovery transition.
+All V1--V7 source bodies are preserved. The working baseline is now
+\href{https://github.com/AI-MathPhys/dag-cert/commit/82674f8f96eb533b93964c03730a0bc2e333e176}
+{\texttt{82674f8}}. The posterior, certificate, kernel, and benchmark
+interfaces used in the preceding notes are unchanged from their
+earlier baseline; this appendix does not modify production code.
+
+A finite-model robustness campaign was frozen and started before the
+clarification arrived. It was interrupted immediately; three completed
+records are preserved, and the remaining batch is incomplete.
+\path{program_E_campaign_status_V8.json} records the interruption.
+Those partial outcomes are excluded from all results and conclusions
+here. The finite-model extension is deferred. Only small deterministic
+checks of the mathematics below are newly completed.
+
+The extension formulas are classical real-valued Lipschitz extension
+constructions, originating with
+\href{https://doi.org/10.1090/S0002-9904-1934-05978-0}
+{E.~J. McShane, \emph{Extension of range of functions} (1934)}.
+The contribution of this appendix is their precise use with shared
+nuisance parameters, retained flexibility, sound excluded-region
+screening, and explicitly charged access. No novelty claim is made
+for Lipschitz extension, covering arguments, or indistinguishability.
+
+\subsection{A joint plausible set, not fitted residual observations}
+Let $(X,d)$ be a metric space of possible terminal outcomes. A finite
+space is sufficient; an implicit representation need not enumerate it.
+Features $\phi:X\to\R^p$ are fixed, and the true reward is
+\[
+ f(x)=\phi(x)^\top\theta+b(x),\qquad
+ |b(x)-b(y)|\le Ld(x,y), \quad L\ge0.                 \tag{E8.1}
+\]
+The constant $L$ is an assumed, externally justified bound on the whole
+relevant space. Observed finite differences cannot establish it for
+undiscovered points. A nonempty finite anchor set $A\subset X$ has
+valid intervals $[\ell_a,u_a]$ for the \emph{total means} $f(a)$.
+Let $\Theta\subseteq\R^p$ be a nonempty compact convex parameter set.
+Define
+\[
+ \mathcal C=\{(\theta,b):\theta\in\Theta,\ b\text{ satisfies (E8.1)},
+       \ \ell_a\le\phi(a)^\top\theta+b(a)\le u_a\ (a\in A)\}.
+                                                               \tag{E8.2}
+\]
+All quantities may depend on the observed history; choices and events
+in statistical statements are assumed measurable. The deterministic
+claims below hold for every realized nonempty $\mathcal C$.
+An empty set is reported as inconsistent information, not used to
+certify vacuously. Compactness is used for finite attained bounds;
+without it the same inequalities use suprema, possibly $+\infty$.
+
+For fixed $\theta$, write
+\[
+ l_a(\theta)=\ell_a-\phi(a)^\top\theta,\qquad
+ u_a(\theta)=u_a-\phi(a)^\top\theta,
+\]
+where the interval endpoint $u_a$ on the right is fixed
+data and $u_a(\theta)$ is the residual upper endpoint.
+Set
+\[
+ \Theta_A=\{\theta\in\Theta:
+       l_a(\theta)-u_c(\theta)\le Ld(a,c)\quad(a,c\in A)\}. \tag{E8.3}
+\]
+These are joint parameter--residual compatibility constraints. In
+particular they retain the feature difference
+$(\phi(c)-\phi(a))^\top\theta$.
+
+\begin{theorem}[Exact interval extension with shared nuisance]
+\label{v8-e-extension}
+A parameter $\theta\in\Theta$ admits a residual in (E8.2) if and only
+if $\theta\in\Theta_A$. For such a parameter, define
+\[
+ \begin{split}
+ b^-_\theta(x)&=\max_{a\in A}\{l_a(\theta)-Ld(x,a)\},\\
+ b^+_\theta(x)&=\min_{a\in A}\{u_a(\theta)+Ld(x,a)\}.
+ \end{split}                                                   \tag{E8.4}
+\]
+Both are globally feasible residual functions. Every feasible residual
+satisfies $b^-_\theta\le b\le b^+_\theta$ pointwise. At each fixed $x$,
+the exact set of possible residual values is the entire interval
+$[b^-_\theta(x),b^+_\theta(x)]$. Consequently the exact pointwise
+reward envelopes are
+\[
+ \begin{split}
+ F^-(x)&=\min_{\theta\in\Theta_A}
+       \{\phi(x)^\top\theta+b^-_\theta(x)\},\\
+ F^+(x)&=\max_{\theta\in\Theta_A}
+       \{\phi(x)^\top\theta+b^+_\theta(x)\}.
+ \end{split}                                                   \tag{E8.5}
+\]
+The extrema are attained when $\mathcal C\ne\varnothing$.
+\end{theorem}
+\begin{proof}
+If $b$ is feasible, then
+$l_a(\theta)\le b(a)\le b(c)+Ld(a,c)\le u_c(\theta)+Ld(a,c)$,
+proving necessity. Conversely assume (E8.3). For any $a,c\in A$,
+the triangle inequality gives
+\[
+ l_a(\theta)-Ld(x,a)
+ \le u_c(\theta)+Ld(a,c)-Ld(x,a)
+ \le u_c(\theta)+Ld(x,c).
+\]
+Taking the maximum and minimum shows $b^-_\theta(x)\le b^+_\theta(x)$.
+Each cone is $L$-Lipschitz; the finite maximum or minimum of functions
+with the same Lipschitz bound has that bound, by comparing the values
+at any two points and then reversing their roles. At an anchor $a$,
+$b^-_\theta(a)\ge l_a(\theta)$ and
+$b^+_\theta(a)\le u_a(\theta)$. Their ordering supplies the other
+two anchor inequalities, so both functions are feasible globally.
+Every other feasible residual lies between the cones by its anchor
+constraints and Lipschitz inequalities. Convex combinations of the
+two feasible functions attain every value between their endpoints at
+the chosen point. Finally $\Theta_A$ is a closed subset of compact
+$\Theta$, and the finite max/min expressions in (E8.4) are continuous
+in $\theta$. This proves attainment and (E8.5).
+\end{proof}
+
+\paragraph{Why a fitted residual can be invalid even when $L=0$.}
+Take one observed anchor $a$ with $\phi(a)=1$ and exact total mean
+$f(a)=0$, and one unobserved point $x$ with $\phi(x)=2$.
+For every $\theta$, the constant residual $b\equiv-\theta$ is
+$0$-Lipschitz and agrees with the anchor, while $f(x)=\theta$.
+With $\Theta=[-B,B]$, the exact upper envelope at $x$ is $B$;
+with unrestricted $\Theta$ it is infinite. Subtracting the fitted
+value $\widehat\theta=0$ and treating the residual observation as
+exact zero would instead assert $f(x)=0$. The error is nuisance
+identification, not a lack of residual smoothness. A separately
+calibrated parameter set must remain inside (E8.2).
+
+\subsection{Finite common-environment problems and valid anchor data}
+Fix a nonempty finite retained witness set $Y\subseteq S(a)$, where
+$S(a)$ is the outcome set retained by a commitment. For a candidate
+point $x$, define
+\[
+ H_Y(x)=\sup_{(\theta,b)\in\mathcal C}
+             \{f(x)-\max_{y\in Y}f(y)\}.                        \tag{E8.6}
+\]
+This keeps a common $\theta$ and a common residual function. Replacing
+it by $F^+(x)-\max_yF^-(y)$ is a sound upper bound but can lose
+common-environment cancellation.
+
+\begin{proposition}[Exact finite projection and mixture witnesses]
+\label{v8-e-finite}
+Let $D=A\cup Y\cup\{x\}$. The projection of $\mathcal C$ onto
+$(\theta,(b(v))_{v\in D})$ is exactly
+\[
+ \begin{split}
+ \mathcal K_D=\{(\theta,(r_v)):\ &\theta\in\Theta,\quad
+ |r_v-r_w|\le Ld(v,w)\ (v,w\in D),\\
+ &\ell_a\le\phi(a)^\top\theta+r_a\le u_a\ (a\in A)\}.
+ \end{split}                                                   \tag{E8.7}
+\]
+It is nonempty, convex and compact. Thus $H_Y(x)$ is the attained
+maximum of $h$ subject to (E8.7) and
+\[
+ h\le(\phi(x)-\phi(y))^\top\theta+r_x-r_y
+                    \quad(y\in Y).                            \tag{E8.8}
+\]
+Moreover
+\[
+ H_Y(x)=\min_{p\in\Delta(Y)}\sup_{\mathcal C}
+ \left[(\phi(x)-\sum_yp_y\phi(y))^\top\theta
+               +b(x)-\sum_yp_yb(y)\right].                    \tag{E8.9}
+\]
+Any feasible $p$ gives a valid upper bound even if its optimization
+is stopped early. If $\Theta$ is a rational polytope and the displayed
+features, distances and endpoints are rational, (E8.7)--(E8.8) is a
+rational linear program. An exact solve or certified upper enclosure,
+not an unchecked floating objective, is required for an arithmetic
+certificate.
+\end{proposition}
+\begin{proof}
+Restriction of a feasible residual gives (E8.7). Conversely apply
+Theorem~\ref{v8-e-extension} to the finite set $D$ with exact residual
+intervals $[r_v,r_v]$. Its pairwise compatibility is exactly (E8.7),
+so these values have a global $L$-Lipschitz extension. This proves
+equality of the projections. Convexity and closedness are immediate.
+Fix an anchor $a_0$. Its residual is bounded because its total-mean
+interval is finite and $\Theta$ is compact. Every other $r_v$ is then
+bounded by $|r_v-r_{a_0}|\le Ld(v,a_0)$, proving compactness.
+Maximizing the minimum of the finitely many contrasts is exactly
+(E8.8), whose maximum is attained on $\mathcal K_D$.
+
+For completeness, let $V\subset\R^{|Y|}$ be the compact convex
+image consisting of all contrast vectors $(f(x)-f(y))_{y\in Y}$.
+The left side of (E8.9) is $h_*:=\max_{v\in V}\min_yv_y$.
+For every simplex vector $p$, $h_*\le\max_{v\in V}p^\top v$.
+If $c>h_*$, then $V$ and the closed orthant $[c,\infty)^{|Y|}$
+are disjoint. Strict separation of the compact and closed convex
+sets gives a separating normal with nonnegative coordinates;
+otherwise its infimum on that orthant would be $-\infty$.
+Normalize the nonzero normal to sum to one. It then satisfies
+$\max_{v\in V}p^\top v<c$. Letting $c\downarrow h_*$ proves the
+reverse inequality. The support function of compact $V$ is continuous
+in $p$, so the simplex minimum is attained. Rational linearity proves
+the final statement.
+\end{proof}
+
+\paragraph{Statistical contract.}
+For a fixed true $(\theta,b)$ obeying (E8.1), suppose the construction
+at every checked time $t$ satisfies the single joint event
+\[
+ \Prb_{\theta,b}\{\theta\in\Theta_t\text{ and }
+        \ell_{t,a}\le f(a)\le u_{t,a}
+        \text{ for every used anchor and every }t\}\ge1-\alpha.
+                                                               \tag{E8.10}
+\]
+Then $(\theta,b)\in\mathcal C_t$ simultaneously on that event.
+The parameter and anchor sets may use the same data: their joint
+coverage must be established, and is not supplied by independence
+that does not exist. If separate valid constructions spend
+$\alpha_\theta$ and $\alpha_A$, their union bound gives (E8.10)
+with $\alpha_\theta+\alpha_A\le\alpha$.
+
+One explicit anchor construction needs no fitted feature model.
+Before fresh validation epoch $k$, choose finitely many anchors and
+positive counts $n_{k,a}$ from the earlier history. Take independent
+fresh observations $N(f(a),\sigma_a^2)$ with known variances, and
+use their sample means and radii
+\[
+ r_{k,a}=\frac{\sigma_a}{\sqrt{n_{k,a}}}
+       \Phi^{-1}(1-\alpha_{k,a}/2),\qquad
+ \sum_a\alpha_{k,a}\le\alpha_k,\quad
+ \sum_k\alpha_k\le\alpha_A.                                   \tag{E8.11}
+\]
+Here each allocation is fixed before that epoch's responses and
+$\alpha_k$ can be deterministic. Conditional on the earlier history,
+each standardized error is $N(0,1)$; its two-sided failure probability
+is $\alpha_{k,a}$. A conditional union bound, expectation, and then
+the countable union bound over epochs prove simultaneous anchor
+coverage. Existing valid mean confidence sequences are another option.
+Ordinary fixed-time intervals cannot be reused after arbitrary
+adaptive sampling without their own validity argument.
+
+\subsection{Cover only the excluded region that has not been screened}
+For nonempty $\Theta_A$, define the data-dependent extended modulus
+\[
+ \rho(x,c)=Ld(x,c)+
+       \sup_{\theta\in\Theta_A}|(\phi(x)-\phi(c))^\top\theta|.
+                                                               \tag{E8.12}
+\]
+It is a pseudometric and satisfies $|f(x)-f(c)|\le\rho(x,c)$ for
+every environment in $\mathcal C$. Symmetry and the triangle
+inequality follow from those of $d$ and of each absolute linear
+functional, followed by a supremum. It can be zero for distinct
+points. If a structural norm bound gives $\|\theta\|\le B$ and
+$\|\phi(x)-\phi(c)\|_*\le Kd(x,c)$, then
+$\rho(x,c)\le(L+BK)d(x,c)$; ignoring the $BK$ term is unjustified.
+
+Let $O=X\setminus S(a)$. A sound screening record identifies a set
+$D\subseteq O$ with
+\[
+ \sup_{\mathcal C}\{f(x)-\max_{y\in Y}f(y)\}\le\varepsilon
+                         \quad(x\in D).                       \tag{E8.13}
+\]
+For example, (E8.5) supplies the sufficient test
+$F^+(x)-\max_{y\in Y}F^-(y)\le\varepsilon$.
+A growing-DAG frontier cell can be screened at once only when a
+sound structural oracle bounds this expression for \emph{every}
+completion represented by that cell. Merely failing to discover a
+challenger does not screen it. Define $B_a=O\setminus D$.
+
+\begin{theorem}[Decision-local cover certificate]
+\label{v8-e-cover}
+Suppose finitely many cells $B_1,\ldots,B_m$ cover $B_a$, with
+known centers $c_j\in X$ and certified radii
+$\sup_{x\in B_j}\rho(x,c_j)\le r_j$.
+If valid upper bounds $\widehat H_j\ge H_Y(c_j)$ satisfy
+\[
+                  \widehat H_j+r_j\le\varepsilon
+                          \quad(j=1,\ldots,m),                 \tag{E8.14}
+\]
+then
+\[
+ \sup_{(\theta,b)\in\mathcal C}
+       \{\sup_{x\in X}f(x)-\sup_{y\in S(a)}f(y)\}
+       \le\varepsilon.                                       \tag{E8.15}
+\]
+Suprema are understood for spaces with finite reward suprema;
+finite search spaces automatically satisfy this. Under (E8.10),
+returning only on such certificates has error probability at most
+$\alpha$ at any selected checked time, including with censoring.
+This frequentist statement is unconditional; it does not claim
+error at most $\alpha$ conditional on returning.
+\end{theorem}
+\begin{proof}
+Fix any environment in $\mathcal C$. Retained points contribute no
+positive regret. A screened excluded point satisfies the required
+bound by (E8.13) and $Y\subseteq S(a)$. For any remaining $x$, choose
+a covering cell $B_j$; then
+\[
+ f(x)-\sup_{y\in S(a)}f(y)
+ \le f(c_j)-\max_{y\in Y}f(y)+r_j
+ \le H_Y(c_j)+r_j\le\varepsilon.
+\]
+Taking the supremum over points and environments proves (E8.15).
+On the simultaneous coverage event (E8.10), every data-selected
+certificate is correct, so an erroneous return is contained in its
+complement. Its probability is therefore at most $\alpha$.
+\end{proof}
+
+For a uniform radius $r$, let $N(B_a,\rho,r)$ denote the minimum
+number of radius-$r$ balls with permitted known centers needed to
+cover $B_a$. Given such a cover and the margins in (E8.14), only
+that many center certificates are required; the covering number of
+the whole retained or already-screened search space is absent.
+This is a certificate-size statement, not a guarantee that the
+minimum cover is cheaply computable or that an arbitrary query policy
+finds it. With $s=|A|+|Y|+1$, each center problem has at most $p+s+1$
+variables, $O(s^2)$ Lipschitz constraints and the description of
+$\Theta$. Writing the description length of $\Theta$ as $d_\Theta$,
+constructing the $m$ problems costs $O(m(s^2+sp+d_\Theta))$
+arithmetic and copying operations after distances and features
+are available, plus optimization cost and numeric bit lengths.
+Cover construction, global screening, and discovery of $A,Y,c_j$
+are separately charged. If obtaining center $c$ costs $e(c)$ graph
+expansions, their total is at most $\sum_c e(c)$ for those specified
+paths, with possible savings from shared paths; the covering number
+alone does not bound these costs. A verified approximate cover may
+be used by increasing its radii.
+
+Pruning records remain valid if later plausible sets are nested
+subsets and the recorded geometric regions and reward model remain
+the same. Otherwise (E8.13) must be rechecked or the original sound
+record retained under its own simultaneous validity event. The
+current stochastic estimate of $L$ is never a substitute for the
+assumed global bound.
+
+\subsection{Connection to localized posterior tails, with a separate contract}
+The preceding theorem is set-based and does not assume Gaussian
+posteriors. The following proposition explains exactly when the
+earlier summed-tail mechanism can replace the center support bounds.
+
+\begin{proposition}[Posterior cover transfer]
+\label{v8-e-posterior}
+At a realized history $\mathcal F_t$, let $G_t$ be an event under
+the \emph{actual} posterior on the environment such that
+\[
+ \Prb(G_t^c\mid\mathcal F_t)\le\eta_t.                         \tag{E8.16}
+\]
+On $G_t$, suppose all screened excluded points are safe and every
+remaining excluded point belongs to a cell with
+$f(x)\le f(c_j)+r_j$. Choose any data-measurable feasible retained
+mixture $p_j\in\Delta(Y)$ for each center and put
+$Z_j=f(c_j)-\sum_y p_{j,y}f(y)$. Then the conditional probability
+of an incorrect commitment is at most
+\[
+ \eta_t+\sum_{j=1}^m
+       \Prb(Z_j>\varepsilon-r_j\mid\mathcal F_t).              \tag{E8.17}
+\]
+If each $Z_j$ has its exact Gaussian conditional law $N(c_j',v_j)$,
+its summand is
+\[
+ \begin{cases}
+ \overline\Phi((\varepsilon-r_j-c_j')/\sqrt{v_j}),&v_j>0,\\
+ \mathbf1_{\{c_j'>\varepsilon-r_j\}},&v_j=0.
+ \end{cases}                                                   \tag{E8.18}
+\]
+Stopping only when (E8.17) is at most $\delta$ gives, for any cap,
+$\Prb(\text{wrong and return})\le\delta\Prb(\text{return})$
+under that posterior-generating model.
+\end{proposition}
+\begin{proof}
+On $G_t$, an incorrect decision cannot be caused by a screened
+point. Some remaining point $x$ has
+$f(x)-\max_{y\in S(a)}f(y)>\varepsilon$. Its cell implies
+$Z_j>\varepsilon-r_j$, because the retained mixture is no larger
+than the retained maximum. Thus the error event is contained in
+$G_t^c\cup\bigcup_j\{Z_j>\varepsilon-r_j\}$.
+Conditioning fixes the selected cells and mixtures. The union bound
+proves (E8.17), and the Gaussian strict-tail formula proves (E8.18).
+Multiply the conditional bound at each successful time by the
+history-measurable indicator of stopping there, take expectations,
+and sum the disjoint stop events, exactly as in V7.
+\end{proof}
+
+The event (E8.10) is not automatically an event satisfying (E8.16)
+for every history. A prior supported on a Lipschitz residual class
+need not yield Gaussian contrast posteriors, and truncating a Gaussian
+prior to enforce a hard Lipschitz condition generally changes those
+laws. Consequently (E8.18) may only be used when its stated conditional
+law is actually available. No robustness follows by adding a fitted
+Lipschitz slack to V7's Gaussian formula. When a justified $\eta_t$
+and exact center tails are available, only the finite local cover
+enters the sum, rather than every undiscovered terminal.
+
+\subsection{A sharp hidden-spike obstruction and a regularity transition}
+The following restricted local-access family makes all costs and
+tolerances explicit. It does not claim an optimality theorem for
+the production growing-DAG algorithm.
+
+Let $Z$ be a known nonempty finite metric space of excluded terminal
+labels. One root action has known payoff $\Delta$; another retains
+all of $Z$ and has value $\max_{z\in Z}b(z)$. There is no feature
+uncertainty. Regularity is imposed on $Z$; the known retained reward
+is supplied separately, rather than imposing a residual relation
+between it and $Z$. Fix
+\[
+                 0\le\varepsilon<\Delta,\qquad 0\le\delta<1/2.
+                                                               \tag{E8.19}
+\]
+A unit-cost local revelation of a label $z$ returns $b(z)$ exactly.
+No other observation or expansion gives information about that value.
+Repeated revelations need not be charged again, so the cost is the
+number of distinct labels revealed. Policies terminate almost surely
+and are $\delta$-correct in every specified environment. The baseline
+is $b_0\equiv0$, with unique $\varepsilon$-correct action the known one.
+Let $P(Z,s)$ be the maximum size of a subset with pairwise distances
+at least $s>0$.
+
+\begin{theorem}[Packing obstruction under known regularity]
+\label{v8-e-packing}
+For $L>0$, uniform correctness over all $L$-Lipschitz residuals implies
+\[
+       \E_0 N_{\rm revealed}\ \ge
+              (1-2\delta)P(Z,4\Delta/L).                       \tag{E8.20}
+\]
+Without any residual regularity or envelope, the exact infimum
+baseline expected cost is
+\[
+                  |Z|(1-2\delta).                             \tag{E8.21}
+\]
+The lower bound permits arbitrary adaptive randomization.
+\end{theorem}
+\begin{proof}
+Set $r=2\Delta/L$ and select centers $z_1,\ldots,z_M$ with distances
+at least $2r$, where $M=P(Z,2r)$. Consider
+\[
+       b_i(z)=(2\Delta-Ld(z,z_i))_+ .                          \tag{E8.22}
+\]
+Distance to a fixed point is $1$-Lipschitz, and positive-part
+truncation cannot increase the Lipschitz constant, so $b_i$ is
+$L$-Lipschitz. Its maximum is $2\Delta$, giving the other root a
+gap $\Delta>\varepsilon$. Hence its unique correct action is
+opposite the baseline's. Its positive support is the open ball
+$B(z_i,r)$, and these open balls are disjoint by the triangle
+inequality and the $2r$ center separation.
+
+Couple the policy randomness in the baseline and environment $i$.
+Until the first revelation in $B(z_i,r)$, the histories agree
+exactly. Write $q_i$ for the baseline probability of hitting that
+ball before termination. The event ``return the known action without
+hitting the ball'' has the same probability in both environments.
+Under the baseline it is at least $1-\delta-q_i$; under environment
+$i$ it is an error event, of probability at most $\delta$.
+Therefore $q_i\ge1-2\delta$. Pathwise the number of hit balls is at
+most the number of distinct revealed labels, because the balls are
+disjoint. Sum their baseline hitting probabilities to obtain (E8.20).
+
+Without regularity, use one alternative of height $2\Delta$ at
+each label, with zero elsewhere. The same proof gives (E8.21) as a
+lower bound. To attain it, with probability $2\delta$ reveal nothing
+and select either root by an independent fair coin; otherwise reveal
+all labels and choose the truly best root. The error is at most
+$\delta$ for every residual vector, and the baseline cost is exactly
+$|Z|(1-2\delta)$. This also explains why a marginal PAC guarantee
+cannot be converted into a requirement to reveal every label on every
+realized path.
+\end{proof}
+
+\begin{proposition}[Cover upper bound on the same baseline]
+\label{v8-e-cover-cost}
+For $L>0$, let $h=(\Delta+\varepsilon)/L$ and let $C\subseteq Z$
+be any known radius-$h$ cover of $Z$. A uniformly zero-error policy
+has baseline cost at most $|C|$. Thus the optimal baseline expected
+cost over uniformly $\delta$-correct policies obeys
+\[
+ (1-2\delta)P(Z,4\Delta/L)
+   \le C_0^*\le N(Z,(\Delta+\varepsilon)/L),                  \tag{E8.23}
+\]
+where the covering centers are restricted to $Z$. For $L=0$, one
+revelation determines the constant residual and suffices.
+\end{proposition}
+\begin{proof}
+Reveal $C$. Every $L$-Lipschitz residual obeys
+$\max_Zb\le\max_Cb+Lh$. If this upper bound is at most
+$\Delta+\varepsilon$, return the known action. Otherwise reveal
+all remaining labels and compare the exact root values. Both branches
+are correct. On the baseline the first upper bound equals
+$Lh=\Delta+\varepsilon$, so only $|C|$ labels are revealed.
+Take a minimum-cardinality cover for the existence bound. This
+argument does not assert that finding such a cover is easy.
+\end{proof}
+
+The lower and upper radii differ by a constant factor with a stated
+tolerance restriction: spike height $2\Delta$ gives support radius
+$2\Delta/L$, while certification of the flat baseline allows radius
+$(\Delta+\varepsilon)/L\in[\Delta/L,2\Delta/L)$.
+They are not asserted to be identical for every metric space.
+As anchors with observed value zero accumulate, the exact upper
+envelope is $L\,d(z,A)$, so only points with
+$Ld(z,A)>\Delta+\varepsilon$ remain potentially invalidating.
+This is a concrete sound local screen of the form (E8.13).
+
+\begin{corollary}[Explicit one-dimensional transition]
+\label{v8-e-line}
+For $Z=\{i/(n-1):0\le i<n\}$, $n\ge2$, with ordinary distance,
+and $L>0$, put $q=L/\Delta$. Then
+\[
+ \frac{1-2\delta}{16}\min\{n,1+q\}
+          \le C_0^*\le \min\{n,1+q\}.                        \tag{E8.24}
+\]
+Thus, for fixed $\delta<1/2$, the baseline cost has order
+$\min\{n,1+L/\Delta\}$ in this restricted family. Without regularity
+it has the exact linear cost (E8.21).
+\end{corollary}
+\begin{proof}
+A maximal subset with pairwise distances strictly greater than $h$
+is an $h$-cover, since otherwise another point could be added.
+If it has $k$ points, ordering them gives $(k-1)h<1$, and hence
+$k\le1+1/h\le1+q$. Also $k\le n$, proving the upper bound.
+For the lower bound, choose every $k$th grid point, with
+$k=\max\{1,\lceil4(n-1)/q\rceil\}$. Consecutive chosen points
+are separated by at least $4/q$. If $k=1$ there are $n$ points.
+If $k\ge2$, then $4(n-1)/q>1$ and
+$k<8(n-1)/q$, so the number chosen,
+$\lfloor(n-1)/k\rfloor+1$, exceeds $q/8$ and is at least one.
+For $q\ge1$, this is at least $(1+q)/16$; for $q<1$, one is
+also at least $(1+q)/16$. Thus the packing is at least
+$\min\{n,1+q\}/16$. Apply (E8.20).
+\end{proof}
+
+\paragraph{What this does and does not settle.}
+The theorem identifies a precise route from local regularity to fewer
+decision-relevant revelations. Its lower bound already assumes the
+easier setting of noiseless local observations and known labels;
+observation noise or a restricted discovery interface cannot remove
+that obstruction. Conversely, its upper bound needs access to the
+cover centers. A search graph that hides even their labels can require
+additional expansion costs not controlled by the metric covering
+number. No fitted constant, empirical calibration conclusion, or
+general optimality claim for Adaptive LMA-CD is supplied.
+
+The immediate main-paper addition is the joint plausible-set and
+screened-cover certificate, with the hidden-spike family as its
+explicit limit. It preserves the original distinction between
+certifying a retained decision and identifying its best outcome.
+The proof-verification artifacts are
+\path{program_E_math_checks_V8.py} and
+\path{program_E_math_checks_V8.json}; they perform finite deterministic
+checks and contain no campaign or calibration estimates. They check
+24 interval-extension cases, 12 full-versus-projected linear programs
+and mixture-duality cases, 49 exact finite local-cover environments,
+280 rational grid packing/cover cases, and 28 exact arithmetic checks
+of the unrestricted attaining policy. Rational cone, cover and spike
+checks use fractions; the independent small linear-program comparisons
+use floating arithmetic and are diagnostics, not proof substitutes.
+
+
+% Appended iteration V9; all prior text preserved.
+\clearpage
+\section{V9: transport certificates for frontier cells and finite refinement}
+\label{v9-e-scope}
+\paragraph{Purpose and scope.}
+V8 established a joint plausible set for the feature parameter and a
+Lipschitz residual, and a certificate based on a supplied local cover.
+This iteration gives a more constructive frontier certificate: a retained
+mixture, signed anchor coefficients, and a finite residual flow jointly
+certify one entire frontier cell. It then quantifies the certificate's
+approximation error when an actual descendant representative is made
+available, and proves a conditional finite-refinement theorem with
+explicit discovery charges. No experiment, simulation, campaign, or
+random reward generation is performed. All V1--V8 artifacts remain
+unchanged, including the excluded, interrupted V8 campaign records.
+
+The source baseline remains
+\href{https://github.com/AI-MathPhys/dag-cert/commit/82674f8f96eb533b93964c03730a0bc2e333e176}
+{\texttt{82674f8}}. The production interface has feature envelopes but
+does not implement the residual-flow certificate proved here. Finite
+linear-programming duality and potential/transport duality are classical;
+see
+\href{https://doi.org/10.1287/mnsc.5.1.1}
+{Kantorovich, \emph{On the Translocation of Masses} (1942; translated 1958)}.
+The new application is the joint treatment of retained flexibility,
+anchor means, and implicit-cell bounds, not a claim to invent those
+duality principles.
+
+\subsection{A finite cell relaxation with a verifiable envelope contract}
+Retain V8's model $F(x)=\phi(x)^\top\theta+b(x)$ on a metric space
+$(X,d)$, with known justified bound $\operatorname{Lip}(b)\le L$.
+Fix a nonempty compact convex set $\Theta$ and nonempty finite anchor
+set $A$ with total-mean intervals $[\ell_a,u_a]$. Write $\mathcal C$
+for the nonempty global joint plausible set (E8.2). A fixed commitment
+retains $S$, and a fixed nonempty finite witness set satisfies $Y\subset S$.
+Neither a fitted parameter nor a fitted residual replaces these sets.
+
+Let $C_v\subset X$ be a nonempty frontier cell. Its reference feature
+$\psi_v$ need not correspond to an actual descendant. The first required
+oracle contract is a certified number $s_v\ge0$ such that
+\[
+ (\phi(x)-\psi_v)^\top\theta\le s_v
+       \quad(x\in C_v,\ \theta\in\Theta).                    \tag{E9.1}
+\]
+The second is a finite connected undirected graph on
+$D=D_0\cup\{v\}$, where $D_0\subset X$ is a known finite set containing
+$A\cup Y$ and $v$ is a distinct virtual vertex. An edge between known
+points $i,j$ carries a finite nonnegative number $a_{ij}\ge d(i,j)$.
+An edge from $v$ to a known point $i$ carries
+\[
+                 a_{vi}\ge\sup_{x\in C_v}d(x,i).               \tag{E9.2}
+\]
+Missing edges impose no constraint. These bounds are upper bounds;
+nearest-descendant distances or unverified estimates cannot be substituted.
+All distances and features used by the certificate must be accessible
+or supplied by a sound structural oracle.
+
+Orient the edges arbitrarily. Let $B$ be their incidence matrix, with
+column $e_i-e_j$ for an edge oriented $i\to j$, and write $a_e$ for
+its bound. Define the finite relaxation
+\[
+ \mathcal K_v=\{(\theta,r):\theta\in\Theta,\quad
+ |(B^\top r)_e|\le La_e,\quad
+ \ell_a\le\phi(a)^\top\theta+r_a\le u_a\ (a\in A)\}.
+                                                               \tag{E9.3}
+\]
+At the virtual point use reward $\psi_v^\top\theta+r_v$; known points
+use their actual features. Define
+\[
+ J_v=\max_{\mathcal K_v}
+   \left\{\psi_v^\top\theta+r_v-
+                   \max_{y\in Y}(\phi(y)^\top\theta+r_y)\right\},
+ \qquad U_v=s_v+J_v.                                          \tag{E9.4}
+\]
+
+\begin{lemma}[Compact cell relaxation and its exact scope]
+\label{v9-e-cell-sound}
+The set $\mathcal K_v$ is nonempty, convex, and compact. For the robust
+cell regret
+\[
+ R(C_v)=\sup_{(\theta,b)\in\mathcal C}\sup_{x\in C_v}
+             \{F(x)-\max_{y\in Y}F(y)\},                       \tag{E9.5}
+\]
+one has $R(C_v)\le U_v$. This is an upper relaxation of a whole cell,
+not an assertion of exactness for its unknown feature set.
+\end{lemma}
+\begin{proof}
+For any global feasible $(\theta,b)$ and any $x\in C_v$, set
+$r_i=b(i)$ at known vertices and $r_v=b(x)$. The anchor constraints
+hold, and every edge inequality follows from its certified distance
+upper bound. This proves nonemptiness and supplies a feasible image
+of every actual challenger. Inequality (E9.1) then bounds its regret
+by the corresponding virtual objective plus $s_v$, proving soundness.
+Convexity and closedness are immediate. An anchor residual is bounded
+by its finite mean interval and compact parameter set. Connectedness
+and the finite edge bounds bound every other residual coordinate by
+the sum along a path to that anchor. Thus the set is compact and its
+continuous objective attains a finite maximum.
+\end{proof}
+
+\subsection{An exact retained-mixture and residual-flow dual}
+For $p\in\Delta(Y)$, let $Pp\in\R^D$ place its mass at the retained
+vertices; for $\lambda\in\R^A$, let $E_A\lambda$ place its signed
+coefficients at the anchors. Overlap between $A$ and $Y$ uses the same
+vertex, not two independent residual copies. Write
+\[
+ h_\Theta(q)=\max_{\theta\in\Theta}q^\top\theta,\qquad
+ h_I(\lambda)=\sum_{a\in A}
+       \bigl(u_a\lambda_a^+-\ell_a\lambda_a^-\bigr),
+                                                               \tag{E9.6}
+\]
+where $\lambda_a^+=\max(\lambda_a,0)$ and
+$\lambda_a^-=\max(-\lambda_a,0)$. A dual witness consists of
+$p,\lambda$, and a signed oriented-edge flow $f$ satisfying
+\[
+              Bf+Pp+E_A\lambda=e_v.                           \tag{E9.7}
+\]
+Its value is
+\[
+ \mathcal D_v(p,\lambda,f)=
+ h_\Theta\!\left(\psi_v-\sum_yp_y\phi(y)
+                           -\sum_a\lambda_a\phi(a)\right)
+       +h_I(\lambda)+L\sum_e a_e|f_e|.                         \tag{E9.8}
+\]
+
+\begin{theorem}[Flow certificate and polyhedral exactness]
+\label{v9-e-flow-dual}
+For every compact convex $\Theta$, every feasible dual witness gives
+$J_v\le\mathcal D_v(p,\lambda,f)$. In particular,
+$s_v+\mathcal D_v\le\varepsilon$ certifies the cell even when its
+optimization is unfinished. If $\Theta$ is a nonempty compact polytope,
+then
+\[
+       J_v=\min_{p,\lambda,f:\,\text{(E9.7)}}
+                         \mathcal D_v(p,\lambda,f),             \tag{E9.9}
+\]
+and the minimum is attained. Rational inputs give rational primal and
+dual optimizers. No additional dual-attainment assertion is made here
+for a general curved parameter set.
+\end{theorem}
+\begin{proof}
+For any $(\theta,r)\in\mathcal K_v$, a retained mixture is at most
+the retained maximum. Using (E9.7), the corresponding contrast equals
+\[
+ \begin{split}
+ &\left(\psi_v-\sum_yp_y\phi(y)\right)^\top\theta
+                         +(e_v-Pp)^\top r\\
+ &=\left(\psi_v-\sum_yp_y\phi(y)-\sum_a\lambda_a\phi(a)\right)^\top\theta
+       +\sum_a\lambda_a\bigl(\phi(a)^\top\theta+r_a\bigr)
+       +\sum_e f_e(B^\top r)_e.
+ \end{split}                                                   \tag{E9.10}
+\]
+The three terms are bounded by the three terms in (E9.8), respectively.
+Maximizing proves weak duality without a regularity qualification.
+
+For exactness, write $\Theta=\{\theta:G\theta\le h\}$.
+The primal is the finite linear program maximizing $t$ subject to
+(E9.3) and
+\[
+ t\le(\psi_v-\phi(y))^\top\theta+r_v-r_y\quad(y\in Y).
+\]
+Associate nonnegative multipliers $p_y$ with these inequalities,
+$\alpha_a^+,\alpha_a^-$ with the upper/lower anchor inequalities,
+$\zeta_e^+,\zeta_e^-$ with the two edge inequalities, and $z\ge0$
+with $G\theta\le h$. Finiteness of the Lagrangian supremum in the
+free variables $t,r,\theta$ requires
+\[
+ \begin{split}
+ &\sum_y p_y=1,\qquad
+ B(\zeta^+-\zeta^-)+Pp+E_A(\alpha^+-\alpha^-)=e_v,\\
+ &G^\top z=\psi_v-\sum_y p_y\phi(y)
+                         -\sum_a(\alpha_a^+-\alpha_a^-)\phi(a).
+ \end{split}                                                   \tag{E9.11}
+\]
+Its objective is
+$h^\top z+\sum_a(u_a\alpha_a^+-\ell_a\alpha_a^-)
+                   +L\sum_ea_e(\zeta_e^++\zeta_e^-)$.
+The nonempty primal has a finite attained optimum by the lemma.
+Finite linear-programming strong duality therefore gives an attained
+dual optimum. Set $\lambda=\alpha^+-\alpha^-$ and
+$f=\zeta^+-\zeta^-$. Removing a common positive amount from the two
+anchor multipliers changes no equality and decreases cost by
+$(u_a-\ell_a)$ times that amount; the analogous edge cancellation
+decreases cost by $2La_e$ times that amount. The remaining coefficients
+can thus be their positive/negative parts. Finally the minimum of
+$h^\top z$ subject to $z\ge0,G^\top z=q$ is exactly $h_\Theta(q)$,
+again by finite LP duality for the compact polytope. This eliminates
+$z$ and proves (E9.9) with attainment. Rational LP optimal faces contain
+rational feasible optimizers, proving the last claim.
+\end{proof}
+
+Summing (E9.7) over vertices gives $\sum_a\lambda_a=0$. Thus anchor
+information enters through contrasts of \emph{total means}; a common
+unknown residual offset cancels. Signed anchor coefficients need not
+be probabilities. Treating them as independent residual measurements
+would lose the parameter correction inside $h_\Theta$.
+Edge costs may be zero, including when $L=0$; the proof does not divide
+by them. Connectedness, rather than a positive edge lower bound,
+is what ensures bounded residual differences.
+
+\paragraph{A strict gain from joint anchor information.}
+Take actual positions $0,1,2$ with scalar feature $\phi(x)=x$,
+$\Theta=[-10,10]$, $L=1$, $Y=\{0\}$, and anchor intervals
+$[-1/4,1/4]$ at $0$ and $1$. The point challenger is $2$.
+Ignoring anchor information gives the bound $20+2=22$.
+Instead choose $\lambda_0=-2$, $\lambda_1=2$, and unit flows
+$2\to1$ and $0\to1$. Equation (E9.7) holds, the parameter support
+argument is zero, the anchor term is $1$, and the residual transport
+term is $2$. The value is $3$. It is attained by
+$\theta=3/2$ and residuals $(-1/4,-5/4,-1/4)$ at the three positions:
+their adjacent differences have magnitude one, the two anchor means
+are $-1/4,1/4$, and $F(2)-F(0)=3$. Hence this is an exact strict
+improvement, not a numerical optimizer comparison.
+
+With just one anchor and no residual amplitude restriction, the anchor
+coefficient must be zero. If the known-point graph is complete with
+true metric distances, a point contrast $e_x-Pp$ has residual support
+exactly $L\sum_y p_y d(x,y)$: transport directly from $x$ to each $y$
+gives the upper bound, and $b(z)=-Ld(x,z)$ attains it after adding a
+constant to satisfy the one anchor. Thus residual cancellation can be
+complete for $L=0$, although parameter uncertainty remains. This does
+not contradict V8's one-anchor nuisance obstruction.
+
+\begin{corollary}[Exact cancellation and finite partial identification]
+\label{v9-e-unbounded}
+For this corollary only, replace the compact parameter set in the
+finite point/virtual problem by $\Theta=\R^p$. Keep a connected graph,
+nonempty finite anchors, finite edge bounds and intervals, and assume
+the primal constraints are feasible. Let
+\[
+ W_A=\operatorname{span}\{\phi(a)-\phi(a_0):a\in A\},
+                    \quad a_0\in A.
+\]
+The optimum $J_v$ is finite if and only if
+\[
+                    \psi_v\in\operatorname{conv}\phi(Y)+W_A.
+                                                               \tag{E9.9a}
+\]
+Equivalently there exist $p\in\Delta(Y)$ and $\lambda\in\R^A$
+with $\sum_a\lambda_a=0$ and
+$\psi_v-\sum_yp_y\phi(y)-\sum_a\lambda_a\phi(a)=0$.
+In that case the dual minimum is attained with the parameter-support
+term zero; its value is the anchor cost plus residual transport cost.
+Otherwise $J_v=+\infty$.
+\end{corollary}
+\begin{proof}
+The equivalence of the two geometric formulations follows by writing
+each anchor difference relative to $a_0$. Given such $p,\lambda$,
+the right side of $Bf=e_v-Pp-E_A\lambda$ has sum zero. A connected
+graph routes any such vector: choose a spanning tree and successively
+send each leaf's imbalance to its parent. Thus a finite flow exists.
+The decomposition (E9.10) has no parameter term, giving a finite upper
+bound. The resulting nonempty finite-dimensional linear program has
+finite optimum, so LP duality gives attainment and the stated minimum.
+
+For necessity, the set $\operatorname{conv}\phi(Y)+W_A$ is a closed
+convex polyhedron (a finite convex hull plus a linear subspace).
+If it does not contain $\psi_v$, strict separation supplies $q$ with
+$q\perp W_A$ and
+$q^\top\psi_v>\max_{y\in Y}q^\top\phi(y)$.
+Orthogonality is necessary because any nonzero value on $W_A$ would
+make its support in direction $q$ infinite. Put
+$c=q^\top\phi(a_0)$, so $q^\top\phi(a)=c$ at every anchor.
+Starting from any feasible $(\theta,r)$, replace it by
+$(\theta+tq,r-tc\boldsymbol1)$ for $t\ge0$.
+Every anchor total mean and every residual edge difference is unchanged.
+Every virtual-minus-retained contrast increases by at least
+$t(q^\top\psi_v-\max_yq^\top\phi(y))$, which tends to infinity.
+This proves unboundedness.
+\end{proof}
+
+This criterion concerns the finite point/virtual problem. A whole cell
+still needs a finite, valid feature slack in (E9.1); for unrestricted
+$\theta$, arbitrary unknown feature variation generally has no such
+slack. The corollary is a sharp cancellation/identifiability test,
+not permission to use a pointwise mixture as a common whole-cell mixture.
+
+\paragraph{Checking a returned certificate.}
+For rational polyhedral input, one can verify a feasible $p$, signed
+anchor coefficients, flow conservation, and the objective exactly.
+If $\Theta=\{G\theta\le h\}$, a nonnegative $z$ satisfying
+$G^\top z=q$ supplies $h^\top z\ge h_\Theta(q)$ without solving
+the support problem again. A feasible primal point supplies a lower
+bound; the primal--dual gap then bounds optimization error. This avoids
+assuming that a floating solver's objective is certified. For a general
+compact convex $\Theta$, any rigorously enclosed support value in
+(E9.8) remains sound even without equality (E9.9).
+
+\subsection{Why exact pointwise duality is not exact whole-cell duality}
+\begin{proposition}[A common mixture can lose whole-cell cancellation]
+\label{v9-e-quantifiers}
+Even without residual error, it need not be valid to interchange a
+whole-cell maximization with minimization over one retained mixture.
+Let $\theta\in[-1,1]$, let $Y$ have features $+1,-1$, and let a cell
+contain two distinct excluded labels with these same two features.
+Its exact robust regret relative to $Y$ is zero, whereas
+\[
+ \min_{p\in\Delta(Y)}\sup_{x\in C_v,\ \theta\in[-1,1]}
+       (\phi(x)-\textstyle\sum_yp_y\phi(y))\theta=1.             \tag{E9.12}
+\]
+\end{proposition}
+\begin{proof}
+Both the excluded maximum and retained maximum equal $|\theta|$,
+so their difference is zero. A retained mixture feature is any
+$m\in[-1,1]$. Its worst contrast is
+$\max\{|1-m|,|-1-m|\}=1+|m|$, whose minimum is one.
+For each point separately, however, the matching retained feature gives
+zero contrast. Partitioning the cell permits those different witnesses.
+\end{proof}
+
+The point or virtual LP is exact for its stated convex relaxation.
+Unknown feature choice in a whole cell multiplies the shared parameter;
+it is not automatically a convex uncertainty variable to which the same
+minimax interchange applies. An envelope upper bound must remain
+labeled an upper bound until this additional gap is controlled.
+
+\subsection{An actual representative gives an explicit approximation bound}
+Assume now that an actual descendant $c_v\in C_v$ has been materialized,
+with known feature and metric location. Use $\psi_v=\phi(c_v)$,
+include $c_v$ in $D_0$, and retain the complete exact-distance graph
+on $D_0$. No observation at $c_v$ is required merely to include it;
+its residual remains an unknown coordinate unless it has an anchor
+interval. Add an edge from $v$ to $c_v$ with certified radius
+\[
+ r_v\ge\sup_{x\in C_v}d(x,c_v),\qquad
+ a_{v c_v}=r_v.                                                \tag{E9.13}
+\]
+Other virtual edges are optional but must satisfy (E9.2). Let $s_v$
+satisfy (E9.1) using this actual feature. Write $H_Y(c_v)$ for V8's
+exact pointwise robust regret under the \emph{same global set}
+$\mathcal C$ used in (E9.5).
+
+\begin{theorem}[Certified local approximation error]
+\label{v9-e-approximation}
+Under these contracts,
+\[
+ H_Y(c_v)\le R(C_v)\le U_v
+       \le H_Y(c_v)+Lr_v+s_v
+       \le R(C_v)+Lr_v+s_v.                                   \tag{E9.14}
+\]
+For polyhedral $\Theta$, suppose a verified dual certificate has value
+$\widehat U_v$ with $0\le\widehat U_v-U_v\le\eta_v$.
+Then
+\[
+           R(C_v)\le\widehat U_v
+             \le R(C_v)+\omega_v,\qquad
+           \omega_v=Lr_v+s_v+\eta_v.                          \tag{E9.15}
+\]
+An arbitrary feasible dual is still safe, but finite refinement below
+also requires a controlled optimization gap.
+\end{theorem}
+\begin{proof}
+The first inequality uses the essential fact $c_v\in C_v$.
+Soundness already proves the second. Restrict any feasible virtual
+vector to $D_0$. Its exact pairwise Lipschitz constraints and anchor
+intervals have a global extension by Theorem~\ref{v8-e-extension},
+with the same $\theta$. Therefore its value at the actual center
+minus the retained maximum is at most $H_Y(c_v)$.
+The explicit edge gives $r_v^{\rm coord}-r_{c_v}^{\rm coord}\le Lr_v$,
+where superscripts distinguish residual coordinates from the radius.
+Adding this inequality bounds the virtual objective by
+$H_Y(c_v)+Lr_v$. Add $s_v$ and use the first inequality again.
+The verified optimization gap gives (E9.15).
+\end{proof}
+
+This theorem does not apply by replacing $c_v$ with the most optimistic
+feature in a box when that feature need not be realized by a descendant.
+It also fails to justify the upper approximation estimate if the
+known-point graph is only a sparse relaxation whose residual vectors
+need not extend globally. Such a sparse graph still gives a sound
+upper certificate; exact known-point metric constraints are the
+additional approximation contract here.
+
+\subsection{Safe refinement records and an explicit branch-cost theorem}
+In this subsection, assume that $\Theta$ is a nonempty compact polyhedron,
+so the exact finite-point optimizations are linear programs.
+Fix the retained action and witness set $Y$. Suppose the unresolved
+excluded region is covered by finitely many initial canonical cells
+$\mathcal V_0$. Each nonterminal cell has finitely many children,
+revealed by its permitted one-time expansion, whose cells cover the
+parent's region and are subsets of it. Children may overlap.
+Cells have exposed nonnegative
+integer levels strictly increasing along edges. A representative-access
+procedure materializes an actual $c_v\in C_v$ in finite paid work;
+all envelope and metric contracts above must then be supplied.
+Neither labels, features, nor future transpositions are assumed visible
+before the required access operations. A known canonical node is
+processed once and its valid record can be reused.
+
+At a processed cell, obtain a verified $\widehat U_v$ as in (E9.15).
+The stored upper bound may be the minimum of this value and all
+already-valid ancestor bounds for that cell. Prune if it is at most
+$\varepsilon$; otherwise activate the nonterminal cell's children,
+expanding it only if those children have not already been revealed by
+representative access. An unresolved terminal or exhausted access budget produces
+``uncertified'', not a certified answer. The following theorem concerns
+the mathematical refinement procedure without such premature budget
+exhaustion. Terminal cells use their actual singleton and an exact LP,
+so their geometric and optimization errors are zero.
+
+\begin{theorem}[Finite refinement under a strict robust margin]
+\label{v9-e-refinement}
+First hold $\mathcal C$ fixed. Suppose
+\[
+ \sup_{v\in\mathcal V_0}R(C_v)\le\varepsilon-\gamma,
+                  \qquad\gamma>0,                            \tag{E9.16}
+\]
+and a deterministic sequence $\bar\omega_h\to0$ bounds
+$\omega_v$ for every processed nonterminal cell of level $h$.
+Choose $H$ so that $\bar\omega_h\le\gamma$ for all $h\ge H$.
+Then every processed cell of level at least $H$ is pruned, all terminal
+cells are pruned, and the procedure certifies after finitely many
+cell expansions and finite representative-access work.
+
+Every cell whose failed pruning test activates its children necessarily belongs to
+\[
+ \mathcal Q=\{v:R(C_v)>\varepsilon-\omega_v\}.                 \tag{E9.17}
+\]
+If $\mathcal E$ is the set of these canonical refinement requests and
+$\mathcal V$ the processed cells, then
+\[
+ \mathcal E\subseteq\mathcal Q\cap\{v:\operatorname{level}(v)<H\},
+ \qquad
+ \mathcal V\subseteq\mathcal V_0\cup
+                         \bigcup_{v\in\mathcal E}\operatorname{children}(v).
+                                                               \tag{E9.18}
+\]
+In particular, if at most $b$ children are revealed per expansion,
+$|\mathcal V|\le|\mathcal V_0|+b|\mathcal E|$. A valid total-work
+bound is
+\[
+ C_{\rm initial}+\sum_{v\in\mathcal E}c_{\rm exp}(v)
+       +\sum_{v\in\mathcal V}
+             \bigl(c_{\rm access}(v)+c_{\rm cert}(v)\bigr).    \tag{E9.19}
+\]
+Here $c_{\rm exp}(v)$ is the incremental physical expansion cost when
+children are activated; it is zero if representative access already
+revealed them. Initial anchor/inside-witness work, actual access
+operations, and certificate optimization are separately charged.
+Physical expansions made solely to obtain a representative belong to
+$c_{\rm access}$ and need not satisfy (E9.17). An actual canonical
+expansion is charged only once across these terms.
+No dimension-only or covering-number-only access bound is asserted.
+\end{theorem}
+\begin{proof}
+A child's region is a subset of its parent's, so a valid parent upper
+bound remains an upper bound on that child. The stored minimum is
+therefore sound. If the failed test triggers refinement, that minimum is greater than
+$\varepsilon$; in particular $\widehat U_v>\varepsilon$.
+Inequality (E9.15) then implies (E9.17).
+
+Every descendant region is contained in an initial region. Thus
+(E9.16) bounds all its robust regrets by $\varepsilon-\gamma$.
+At level at least $H$, (E9.15) bounds its certificate by
+$\varepsilon-\gamma+\bar\omega_h\le\varepsilon$, so it is pruned.
+A terminal has zero error and is pruned as well. Strictly increasing
+integer levels permit only finitely many expansions along any path
+before level $H$. Finite branching and finitely many roots imply only
+finitely many such paths and nodes. Every specified access and solve
+has finite cost, proving finite completion. A new processed certificate cell is
+either an initial one or an activated child of a refinement request, giving
+(E9.18) and its cardinality bound. Summing the declared costs proves
+(E9.19); canonical merging can reduce this sum, not increase it.
+\end{proof}
+
+The word \emph{robust} in (E9.16) is essential. A strict gap for the
+true environment does not imply a strict gap for a broad plausible set.
+The theorem is not a sample-complexity theorem for making that set
+small enough. It can be applied after an independently justified
+measurement procedure has produced such a set; that procedure's
+cost belongs in $C_{\rm initial}$ or a separately analyzed prefix.
+
+\begin{proposition}[Nested statistical updates and retained records]
+\label{v9-e-nesting}
+For the same fixed action and $Y$, valid stored bounds remain valid
+when the global plausible sets shrink, $\mathcal C_{t+1}\subseteq
+\mathcal C_t$, and cell regions are only restricted. Recomputed
+references, graphs, or upper bounds need not themselves be monotone;
+the minimum with retained valid bounds is monotone along a refinement
+path. At a failed-test refinement time the relevance condition is
+$R_t(C_v)>\varepsilon-\omega_{t,v}$ whenever that time's
+approximation contract holds. If after a finite history one frozen
+plausible set has the strict margin (E9.16), every later nested set
+inherits it, and the preceding finite-refinement argument applies to
+the remaining geometric work under uniform shrinking error bounds.
+\end{proposition}
+\begin{proof}
+Suprema of the same regret functional cannot increase when either its
+environment set or its point set is restricted. This preserves each
+old upper bound. The stored minimum inherits that validity, while a
+failed pruning test implies failure of the current approximate upper
+bound; (E9.15) at time $t$ gives the stated relevance condition.
+All later robust regrets are bounded by those of the frozen set, so
+the proof of Theorem~\ref{v9-e-refinement} applies with that common
+upper bound. The assertion concerns refinement work, not an additional
+measurement policy that might interleave infinitely many queries.
+\end{proof}
+
+Changing the retained action can invalidate an archived record; it is
+not authorized by this proposition. A verified domination such as
+enlarging the retained set would justify reusing an old regret upper
+bound, but hidden future sharing or an unproved dominance relation would
+not. If statistical sets are not nested, one can instead retain records
+under their original joint simultaneous-validity event; that is a
+different explicit coverage argument, not automatic nesting.
+
+\subsection{Relation to the current envelope interface and charged computation}
+The audited \texttt{SubtreeEnvelope} in \path{dagcert/growing.py} supplies
+point, coordinate-box and group-sparse feature envelopes, a residual
+amplitude field, and an optional scalar payoff upper bound.
+Its \texttt{optimistic\_vertex\_and\_slack} and
+\texttt{solve\_envelope\_challenger} routines use an optimistic feature
+reference and split feature/statistical slack. These fields alone do
+not give (E9.2), and the current residual amplitude does not imply a
+global Lipschitz constant. The new certificate is therefore a proposed
+contract, not a reported guarantee of the current implementation.
+
+A valid feature envelope $\widehat\Phi_v$ can supply (E9.1) through
+\[
+ s_v\ge\max\left\{0,\sup_{\phi\in\widehat\Phi_v,\theta\in\Theta}
+                            (\phi-\psi_v)^\top\theta\right\}.
+                                                               \tag{E9.20}
+\]
+For a box centered at $\psi_v$ with half-widths $h_i$, the safe bound
+$s_v=\sum_i h_i\sup_{\theta\in\Theta}|\theta_i|$ follows coordinatewise.
+For an ellipsoid with center $m$ and shape matrix $\Sigma$, radius
+$\beta$, one may use
+$\sup|\theta_i|=|m_i|+\beta\sqrt{\Sigma_{ii}}$.
+The resulting coordinate sum is generally an upper relaxation, not
+the exact support over an ellipsoid. A representative-based guarantee
+requires the actual feature $\phi(c_v)$ and slack relative to it.
+
+With $n$ graph vertices, $m$ edges, $k=|Y|$, $a=|A|$, parameter
+dimension $p$ and a polytope description of $q$ inequalities, the
+primal has $p+n+1$ variables and $q+2m+2a+k$ inequalities. Its dual
+uses $k$ mixture weights, $2a$ anchor multipliers, $2m$ edge
+multipliers and $q$ parameter multipliers. A sparse feasibility and
+objective check costs the size of these vectors and their feature/
+polytope matrix products, with rational bit lengths and support solves
+charged separately. Complete exact known-point metric constraints
+cost $O(|D_0|^2)$ edges; using fewer edges saves work but forfeits
+the approximation theorem unless extension exactness is proved by
+another argument. No solver call or representative discovery is free.
+
+Under V8's joint simultaneous coverage event, the true environment
+belongs to every plausible set used by the refinement. The deterministic
+certificate then implies an unconditional bound on erroneous returns
+at any selected time. No conditional-on-return guarantee is inferred
+from that event. Conversely, the exact Gaussian summed-tail theorem
+is not automatically robust to the residual model introduced here;
+its separate posterior-law contract remains necessary.
+
+The companion \path{program_E_math_checks_V9.py} and
+\path{program_E_math_checks_V9.json} contain small deterministic exact
+checks of primal/dual witnesses, the cell relaxation, quantifier
+counterexample and refinement implications. They do not sample rewards,
+measure empirical stopping, or resume any canceled campaign.
+
+
+% Appended iteration V10; all prior text preserved.
+\clearpage
+\section{V10: additive-prefix contracts and implicit retained witnesses}
+\label{v10-e-scope}
+\paragraph{Purpose and boundary.}
+V9's flow certificate is useful only when its metric, feature, and access
+contracts can actually be supplied. This iteration proves them for a
+finite additive sequence family. It also gives a separate structural
+certificate that pairs excluded and retained sequences with the same
+suffix. The latter cancels shared uncertainty without materializing an
+exponential explicit witness set. These are mathematical results, not
+an implemented or experimentally evaluated modification. No experiment,
+simulation, random reward generation, or production edit is performed.
+All V1--V9 sources and artifacts remain unchanged.
+
+The source baseline is
+\href{https://github.com/AI-MathPhys/dag-cert/commit/82674f8f96eb533b93964c03730a0bc2e333e176}
+{\texttt{82674f8}}. The required additional contracts and the narrower
+claims supported by the existing interface are distinguished below.
+
+\subsection{Public sequence metadata and exact cell contracts}
+Let
+\[
+ X=\prod_{i=1}^n\mathcal A_i,\qquad k_i=|\mathcal A_i|\ge2,
+ \quad d_w(x,z)=\sum_{i=1}^n w_i\mathbf1\{x_i\ne z_i\},
+ \quad w_i>0,                                                   \tag{E10.1}
+\]
+and let $\phi(x)=\phi_0+\sum_i g_i(x_i)\in\R^p$.
+The alphabet tables, weights, increment vectors, and length $n$ are
+public metadata. A length-$h$ prefix $v$ denotes the full cylinder
+$C_v=\{x:x_{1:h}=v\}$. The structural promise is that \emph{every}
+listed suffix is admissible. A paid expansion reveals all $k_{h+1}$
+children of a registered nonterminal prefix. The prefix tree has no
+unadvertised transposition shortcut. Terminal registration and reward
+observation are different operations; no call to an outcome oracle is
+permitted by a metadata computation.
+
+Retain the model $F(x)=\phi(x)^\top\theta+b(x)$, a justified bound
+$\operatorname{Lip}_{d_w}(b)\le L$, and a nonempty joint plausible set
+$\mathcal C$ with valid total-mean anchor intervals. For the finite
+optimization results assume the public parameter set is a compact
+polytope $\Theta=\operatorname{conv}\{\vartheta^1,\ldots,\vartheta^J\}$.
+The $J$ vertices must be supplied or their computation charged; a short
+facet description does not make vertex enumeration free. This section
+does not infer $L$ from the observed anchor values.
+
+Choose fixed default letters $d_i\in\mathcal A_i$. The actual default
+completion of $v$ is $c_v=(v,d_{h+1:n})$. Define public quantities
+\[
+ R_h=\sum_{i>h}w_i,\qquad
+ a_{jis}=g_i(s)^\top\vartheta^j,\qquad
+ s_h=\max_{1\le j\le J}\sum_{i>h}
+                  \left(\max_{s\in\mathcal A_i}a_{jis}-a_{ji d_i}\right).
+                                                               \tag{E10.2}
+\]
+\begin{proposition}[Exact additive cell bounds]
+\label{v10-e-contracts}
+For every prefix $v$ of length $h$,
+\[
+ \max_{x\in C_v}d_w(x,c_v)=R_h,\qquad
+ \max_{x\in C_v,\theta\in\Theta}
+             (\phi(x)-\phi(c_v))^\top\theta=s_h.               \tag{E10.3}
+\]
+For every known complete sequence $z$,
+\[
+ \max_{x\in C_v}d_w(x,z)
+       =\sum_{i\le h}w_i\mathbf1\{v_i\ne z_i\}+R_h.           \tag{E10.4}
+\]
+Thus (E10.2)--(E10.4) supply E9's actual representative radius,
+one-sided feature slack, and virtual-to-known distance upper edges
+without enumerating suffixes. These assertions use the product-language
+promise and $k_i\ge2$; arbitrary constrained sequence languages need
+their own bounds.
+\end{proposition}
+\begin{proof}
+Every unfixed coordinate contributes at most $w_i$ to either distance.
+It can contribute exactly $w_i$ by choosing a letter different from
+the comparison letter, independently at each site. This proves both
+distance equalities. Prefix increments cancel in the feature difference.
+For fixed $\theta$, each suffix letter can maximize its own linear term.
+Alternatively, maximize first over the finite set of suffixes: each
+resulting function is linear in $\theta$ and attains its maximum over
+$\Theta$ at some listed vertex. Interchanging these two finite maxima
+and separating the site choices gives (E10.2). Its summands are
+nonnegative because the default letter is among the choices.
+\end{proof}
+
+The table $a_{jis}$ costs $O(Jp\sum_i k_i)$ arithmetic operations.
+Per-site maxima and suffix sums then give \emph{all} $s_h$ in
+$O(J\sum_i k_i+Jn)$ work; this is independent of $|X|=\prod_i k_i$.
+The reference features can be updated along an edge in $O(p)$ work
+using the corresponding default-letter difference. Exact known-point
+distances cost $O(n)$ per pair, with prior pairs reusable. For a
+fixed finite anchor/witness set, only distances to the new center need
+be added at each certificate. Arithmetic precision, input reading,
+and any support or LP solve are still charged.
+
+Let
+\[
+ \kappa_i=\max_j\left(\max_s a_{jis}-\min_s a_{jis}\right),
+ \qquad A_h=\sum_{i>h}(Lw_i+\kappa_i),\qquad
+ e_h=LR_h+s_h.                                                 \tag{E10.5}
+\]
+Then $0\le e_h\le A_h$, $e_n=0$, and $e_h$ is nonincreasing.
+In particular the concrete local error may be smaller than a sum of
+sitewise oscillations: $s_h$ uses one common parameter vertex for all
+suffix sites. Replacing it by $\sum_{i>h}\kappa_i$ remains safe but
+can lose that coupling.
+
+\subsection{Paid completion and a decision-local prefix count}
+Fix a retained set $S$ and a nonempty \emph{explicit} finite $Y\subset S$.
+Let $\mathcal I$ be $K$ distinct, registered depth-one prefixes whose
+cylinders cover the unresolved excluded region. All other initial
+structural work, obtaining $Y$, and obtaining anchors is charged in
+$C_{\rm initial}$. Use the same fixed $\mathcal C$ throughout this
+subsection. Define
+\[
+ H_Y(x)=\sup_{(\theta,b)\in\mathcal C}
+               \{F(x)-\max_{y\in Y}F(y)\},\qquad
+ R(C_v)=\max_{x\in C_v}H_Y(x).                                 \tag{E10.6}
+\]
+The full set $X$ is finite. These maxima do not require an implementable
+enumeration oracle in the algorithm; they describe its complexity.
+
+To test a registered prefix $v$, descend its default completion path,
+expanding each previously unexpanded prefix on that path once and
+registering every emitted child. The path has $n-h$ edges and reaches
+$c_v$. Its mean is never read. Use the complete exact metric on
+$D_0=A\cup Y\cup\{c_v\}$ and (E10.4) for the virtual edges.
+Theorem~\ref{v9-e-approximation} and a verified optimization gap
+$\eta_h\ge0$ give a certificate satisfying
+\[
+ R(C_v)\le\widehat U_v\le R(C_v)+e_h+\eta_h.                   \tag{E10.7}
+\]
+The gap bound is uniform over processed prefixes at depth $h$.
+At depth $n$ use an exact singleton LP, with $e_n=\eta_n=0$.
+Prune when the minimum of valid ancestor and new bounds is at most
+$\varepsilon$. Otherwise activate all children for future tests.
+The completion path has already revealed those children, so this
+activation itself needs no new physical expansion.
+
+\begin{theorem}[A charged prefix-count bound]
+\label{v10-e-count}
+Suppose $R(C_v)\le\varepsilon-\gamma$ for all $v\in\mathcal I$,
+where $\gamma>0$. Fix $H\in\{1,\ldots,n\}$ such that
+$e_H+\eta_H\le\gamma$. For $1\le h<H$ define
+\[
+ T_h=\{x\in\bigcup_{v\in\mathcal I}C_v:
+                 H_Y(x)>\varepsilon-e_h-\eta_h\},\qquad
+ N_h=\bigl|\{x_{1:h}:x\in T_h\}\bigr|.                        \tag{E10.8}
+\]
+Every failed test at depth $h<H$ belongs to a prefix counted by $N_h$.
+No certificate test at depth greater than $H$ is required. If $V_h$ is the number
+of certificate-tested prefixes at depth $h$, then
+\[
+ V_1\le K,\qquad V_{h+1}\le k_{h+1}N_h\ (1\le h<H),\qquad
+ \sum_hV_h\le K+\sum_{h=1}^{H-1}k_{h+1}N_h.                   \tag{E10.9}
+\]
+Let $\mathcal P$ be the union of all nonterminal prefixes lying on
+the default-completion paths used by those tests, after removing
+prefixes already expanded during initialization. Each member of
+$\mathcal P$ is physically expanded at most once, and
+\[
+ |\mathcal P|\le\sum_{h=1}^H(n-h)V_h
+ \le(n-1)K+\sum_{h=1}^{H-1}(n-h-1)k_{h+1}N_h.                \tag{E10.10}
+\]
+The number of emitted child records is at most
+\[
+ \sum_{u\in\mathcal P}k_{|u|+1}
+ \le\sum_{h=1}^HV_h\sum_{j=h}^{n-1}k_{j+1}.                  \tag{E10.11}
+\]
+Consequently a valid charge is
+\[
+ C_{\rm initial}+C_{\rm metadata}
+  +\sum_{u\in\mathcal P}c_{\rm expand}(u)
+  +\sum_{v\text{ tested}}
+       \bigl(c_{\rm navigate}(v)+c_{\rm certificate}(v)\bigr), \tag{E10.12}
+\]
+where $c_{\rm expand}$ includes emitting and registering its child
+list. Navigation along already exposed edges is also charged: with
+default-child indices stored at expansion, it uses at most $n-|v|$
+edge lookups per tested prefix. Certificate costs include all needed distance and feature
+arithmetic, optimization, and verification. The $N_h$ are analysis-only
+counts, not queries to hidden outcomes or free membership oracles.
+\end{theorem}
+\begin{proof}
+A failed stored bound is greater than $\varepsilon$, hence its new
+bound is also greater than $\varepsilon$. By (E10.7),
+$R(C_v)>\varepsilon-e_h-\eta_h$. A maximizing sequence in its finite
+cylinder therefore belongs to $T_h$, proving the first assertion.
+Every descendant cylinder is contained in its initial cylinder, so
+its robust regret is at most $\varepsilon-\gamma$. Every depth-$H$
+test prunes by (E10.7). Edges increase depth by exactly one; no test
+can be activated at depth greater than $H$. This only uses the stated error bound at
+$H$, and does not assume monotonicity of the numerical gaps.
+
+Every tested depth-$(h+1)$ prefix is a child of a failed tested depth-$h$
+prefix. A prefix has a unique parent, and all children are distinct,
+giving (E10.9). A default path from depth $h$ contains $n-h$
+nonterminal prefixes. The union bound for these path sets gives the
+first inequality in (E10.10); substitute (E10.9) for the second.
+Memoization prevents a second expansion of any such prefix.
+At depth $j$, an expansion emits exactly $k_{j+1}$ children, proving
+(E10.11) and the charged decomposition. Access-only prefixes on these
+paths can lie outside the near-threshold sets: the theorem does not
+claim they are counted by $N_h$. The structural promise ensures every
+path completes in finite paid work, without a reward observation.
+\end{proof}
+
+The theorem instantiates E9 on a tree, not a commuting-subset DAG.
+Actual canonical sharing can save work after it has been exposed;
+unseen sharing is not used in this bound. A small true-parameter gap
+does not replace the required strict \emph{robust} margin. Under a
+joint simultaneous confidence event the deterministic certificates
+inherit its unconditional error guarantee, exactly as in V9; no
+conditional-on-return guarantee follows from that event alone.
+
+\subsection{A separate certificate from shared-suffix retained policies}
+The preceding theorem deliberately uses fixed explicit $Y$. There is
+another useful contract available from additive structure. It changes
+the witness class and does \emph{not} invoke that refinement theorem
+with an implicitly enlarged $Y$.
+
+At a fixed depth $h$, let $v$ be an excluded prefix and let
+$r_1,\ldots,r_M$ be known retained prefixes of the same length. Assume
+there is a nonempty suffix language $\mathcal U$ such that
+\[
+ C_v=\{v\mathbin\Vert u:u\in\mathcal U\},\qquad
+ \{r_j\mathbin\Vert u:u\in\mathcal U\}\subseteq S
+                       \quad(1\le j\le M).                   \tag{E10.13}
+\]
+Here $\Vert$ denotes concatenation. The retained inclusion and common
+suffix language must be certified by public structure. Knowing only a
+feature-envelope inclusion does not establish (E10.13).
+Write
+\[
+ f(v)=\sum_{i\le h}g_i(v_i),\qquad
+ d_h(v,r)=\sum_{i\le h}w_i\mathbf1\{v_i\ne r_i\}.
+\]
+No suffix sequence is required to be registered merely to prove the
+existence of these structural witnesses.
+
+\begin{theorem}[Shared-suffix mixture certificate]
+\label{v10-e-suffix}
+For every probability vector $p\in\Delta_M$, every environment with
+$\theta\in\Theta$ and $\operatorname{Lip}(b)\le L$ satisfies
+\[
+ \sup_{x\in C_v}\{F(x)-\max_{y\in S}F(y)\}
+ \le h_\Theta\!\left(f(v)-\sum_jp_jf(r_j)\right)
+                    +L\sum_jp_jd_h(v,r_j).                    \tag{E10.14}
+\]
+Thus any verified feasible mixture gives a valid cell certificate,
+even if mixture optimization is unfinished. The same mixture is used
+for every suffix; the resulting bound is independent of the suffix
+feature range, suffix cardinality, and residual values at individual
+suffixes. It still depends on the prefix geometry, parameter support,
+justified $L$, and cost of proving (E10.13).
+
+For compact polyhedral $\Theta$, minimization of (E10.14) is an attained
+finite LP. Its optimum equals
+\[
+ \sup_{\theta\in\Theta,\,\operatorname{Lip}(b)\le L}
+ \left\{F(v\Vert u)-\max_{1\le j\le M}F(r_j\Vert u)\right\}
+                                                               \tag{E10.15}
+\]
+for any one fixed suffix $u$, when the environment class in this
+display has no additional anchor or model constraints. Equality is
+for this \emph{restricted same-suffix comparison}, not generally for
+the full retained maximum in (E10.14).
+\end{theorem}
+\begin{proof}
+Fix one environment and any $u\in\mathcal U$. All $r_j\Vert u$ are
+retained by (E10.13), so their mixture is at most the retained maximum.
+The common additive suffix and $\phi_0$ cancel exactly:
+\[
+ F(v\Vert u)-\sum_jp_jF(r_j\Vert u)
+ =\left(f(v)-\sum_jp_jf(r_j)\right)^\top\theta
+      +\sum_jp_j\{b(v\Vert u)-b(r_j\Vert u)\}.
+\]
+The two sequences in each residual difference have identical suffixes,
+so their distance is exactly $d_h(v,r_j)$. Bound the residual
+differences and then the single remaining parameter functional.
+Neither bound depends on $u$, proving (E10.14) with its quantifiers.
+In particular this is not the invalid whole-cell minimax interchange
+excluded by V9: an explicit witness policy proves it pointwise.
+
+For exactness of the stated restricted comparison, fix $x=v\Vert u$.
+The residual $b(z)=-Ld_w(x,z)$ is globally $L$-Lipschitz and gives
+$b(x)-b(r_j\Vert u)=Ld_h(v,r_j)$ simultaneously for all $j$.
+Consequently (E10.15) equals
+\[
+ \max_{\theta\in\Theta}\min_j
+          \{(f(v)-f(r_j))^\top\theta+Ld_h(v,r_j)\}.
+\]
+The epigraph formulation maximizing $t$ subject to each displayed
+affine term being at least $t$ and $\theta\in\Theta$ is a feasible
+bounded LP. Its dual chooses the nonnegative multipliers $p_j$ with
+sum one and gives precisely the support objective in (E10.14), by
+the finite LP duality argument already established in V9. Both optima
+are attained. Additional anchor constraints may exclude the residual
+just constructed; they preserve the upper bound but not this equality.
+\end{proof}
+
+If $\Theta=\operatorname{conv}\{\vartheta^1,\ldots,\vartheta^J\}$,
+the mixture LP has variables $p_1,\ldots,p_M,t$, the simplex constraints,
+and $J$ inequalities
+\[
+ t\ge\left(f(v)-\sum_jp_jf(r_j)\right)^\top\vartheta^\ell
+                +L\sum_jp_jd_h(v,r_j)\quad(1\le\ell\le J).
+                                                               \tag{E10.16}
+\]
+Assembling these costs $O(JMp+Mh)$ from the prefix vectors and
+distances, in addition to reading the public feature tables, proving
+retained membership, and the LP/verification cost. There is no
+$|\mathcal U|$ loop. A general polyhedral support formulation is also
+possible without enumerating vertices, but its support solve and
+description size must be charged. The sound part of (E10.14) remains
+valid for an unbounded $\Theta$ whenever its displayed support is
+finite; in particular a zero remaining feature vector cancels all
+shared-parameter uncertainty.
+
+\subsection{An exact exponential explicit-witness obstruction}
+\begin{proposition}[Same model, different witness representation]
+\label{v10-e-separation}
+For each $m\ge1$, let
+\[
+ X=\{\mathrm{in},\mathrm{out}\}\times\{-1,+1\}^m,
+ \quad S=\{\mathrm{in}\}\times\{-1,+1\}^m,
+ \quad\phi(a,u)=u,\quad\Theta=[-1,1]^m.                      \tag{E10.17}
+\]
+Use weighted Hamming distance with root weight $w_0>0$ and positive
+suffix weights. Let the residual class contain all globally
+$L$-Lipschitz residuals, with any anchor constraint broad enough to
+include $b=0$ for every $\theta\in\Theta$.
+The structural match $(\mathrm{out},u)\mapsto(\mathrm{in},u)$ gives
+robust root regret at most $Lw_0$ using one implicit retained policy.
+In contrast, every nonempty explicit $Y\subsetneq S$ obeys
+\[
+ \sup_{(\theta,b)\in\mathcal C}\max_{u\in\{-1,+1\}^m}
+    \{F(\mathrm{out},u)-\max_{y\in Y}F(y)\}\ge2,              \tag{E10.18}
+\]
+provided those $b=0$ environments belong to $\mathcal C$.
+If $Lw_0\le\varepsilon<2$, a sound certificate based on this exact
+fixed-$Y$ robust regret therefore needs all $2^m$ retained sequences,
+whereas the structural policy certifies from the public contract.
+\end{proposition}
+\begin{proof}
+The prefixes have identical zero feature increment, so (E10.14) with
+one retained prefix has zero parameter-support term and residual
+term $Lw_0$. For the lower bound, choose a suffix $u^*$ absent from
+$Y$ and set $\theta=u^*\in[-1,1]^m$, $b=0$. The excluded sequence
+with suffix $u^*$ has value $m$. Every suffix $u\ne u^*$ satisfies
+$(u^*)^\top u=m-2\,\operatorname{Ham}(u,u^*)\le m-2$.
+This proves (E10.18). A fixed-$Y$ certificate upper-bounding that
+robust regret cannot certify a tolerance below two.
+\end{proof}
+
+For $L=0$ the true root regret is exactly zero in every admissible
+environment: the residual is constant on the metric space, and the
+two branches have identical feature images. The obstruction persists
+even with no observational noise and no need to estimate that constant.
+More generally the upper bound $Lw_0$ is attained in the unconstrained
+residual class by $\theta=0$ and
+$b(a,u)=Lw_0\mathbf1\{a=\mathrm{out}\}$.
+A single anchor interval $[-m,m+Lw_0]$ at a retained sequence permits
+both this example and every $b=0$ environment used above.
+
+This separates witness representations and structural access costs.
+It does not establish a sample or acquisition-policy separation.
+The dimension grows with $m$, the suffix language is promised, and the
+global residual regularity is assumed. Materializing all $2^m$
+distinct retained leaves requires at least that many leaf records;
+the structural matching proof requires no such records. A system
+that permits other symbolic certificates is not subject to the
+fixed-$Y$ lower bound.
+
+\subsection{What the current interfaces do not supply}
+In \path{dagcert/growing.py}, the \texttt{ImplicitDAG} interface provides
+\texttt{expand}, \texttt{envelope}, and terminal queries.
+\texttt{GrowingPrefixDAG.expand\_node} registers every returned child
+and reuses canonical nodes already known. Its
+\texttt{greedy\_descent\_to\_leaf} has a 64-step guard and a separate
+expansion budget, so its return alone does not establish the arbitrary
+length-$n$ completion contract above. A depth exceeding the guard can
+return a nonterminal. The mathematical default-completion procedure
+here instead checks terminal status and charges every required edge.
+
+\texttt{CommutingUpgradeGrowingDAG} does have additive site vectors,
+exact-count group envelopes, and canonical sorted site/variant tuples.
+Its descendants choose unused sites in any order. This differs from
+the fixed-position prefix language proved here: two partial upgrade
+sets need not have the same allowed remaining sites, so (E10.13)
+must be proved for any proposed pairing. Random benchmark generation,
+\texttt{theta\_true}, \texttt{true\_mean}, and
+\texttt{true\_root\_values} are not metadata-access oracles in any
+certificate proved here. None was called for this iteration.
+
+\begin{proposition}[Three missing contracts cannot be inferred]
+\label{v10-e-obstructions}
+The following conclusions do not follow from sound feature envelopes
+and the bare implicit-DAG interface alone.
+\begin{enumerate}
+\item A positive residual amplitude $B$ does not justify a Lipschitz
+constant smaller than $2B/\delta$ on two points at distance $\delta$.
+\item Equal outer feature envelopes do not prove a common suffix
+language or the retained inclusion (E10.13).
+\item A terminal count, even one, gives no bound on the number of
+paid expansions needed to reach a representative.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+For the first claim give both points feature zero and residual
+amplitude $B$. Both $b=0$ and the assignment $(B,-B)$ satisfy exactly
+the same amplitude and feature bounds, but the latter has Lipschitz
+constant $2B/\delta$. With no metric scale supplied, $\delta$ can
+be arbitrarily small. If a positive minimum distance is publicly
+known, the crude amplitude bound $2B/d_{\min}$ is available; no
+smaller fitted regularity is justified by this argument.
+
+For the second claim an excluded branch can contain feature $+1$
+while a retained branch contains only feature $-1$; the identical
+outer interval $[-1,1]$ is sound for both. At $\theta=1$, $b=0$ the
+gap is two, whereas a fictitious same-suffix retained point of feature
+$+1$ would give zero. The missing point's existence cannot be inferred
+from the envelope. Finally a unary chain of arbitrary length has one
+terminal and can carry the same point envelope at every internal
+state. Its only representative requires the entire chain to be
+expanded under the reveal-only access rule. These are deterministic
+counterexamples and use no simulated rewards.
+\end{proof}
+
+The actionable mathematical distinction is therefore precise: public
+additive metadata supplies exact feature slack and metric calculations;
+the full-language promise supplies completion and matching existence;
+a justified residual model supplies regularity; and paid registration
+supplies any explicit points a finite-witness certificate requires.
+Present feature envelopes alone do not replace those contracts.
+The companion \path{program_E_math_checks_V10.py} and its JSON output
+verify small deterministic rational instances and symbolic counting
+identities only. They are not empirical performance evidence.
+
+
+% Appended iteration V11; all prior text preserved.
+\clearpage
+\section{V11: retained matching in constrained acyclic search}
+\label{v11-e-scope}
+\paragraph{Purpose and scope.}
+V10's shared-suffix certificate assumed a publicly justified common
+completion language. This iteration replaces that assumption by a
+verifiable transition-matching contract and proves a concrete symbolic
+contract for commuting exact-count upgrades, including additive resource
+constraints. The main construction replaces one upgrade, copies every
+other upgrade, and cancels their features in the same environment.
+Resource dominance makes the copied path feasible. A counterexample
+shows why that condition cannot simply be omitted.
+
+This is mathematical development only. No experiment, simulation,
+reward generation, production edit, or previous-note modification is
+performed. The local core baseline remains
+\href{https://github.com/AI-MathPhys/dag-cert/commit/82674f8f96eb533b93964c03730a0bc2e333e176}
+{\texttt{82674f8}}. The new remote snapshot
+\href{https://github.com/AI-MathPhys/dag-cert/commit/692789be6329b276417d2c051314de9f5d674e6e}
+{\texttt{692789b}} was read without checkout; its new metric module is
+distinguished from the unchanged core below. The matching proofs use
+elementary induction and support bounds, not a new general automata or
+optimization principle.
+
+\subsection{A finite transition contract with charged verification}
+Consider a finite acyclic directed graph with canonical nodes, terminals
+$X$, and node features $\phi(u)\in\R^p$ that are independent of the path
+used to reach $u$. Terminal means are
+\[
+ F(x)=\phi(x)^\top\theta+b(x),\qquad
+ \theta\in\Theta,\qquad |b(x)-b(y)|\le Ld(x,y).                \tag{E11.1}
+\]
+The metric bound must apply to the matched terminal pairs, including
+any pairs in different root actions. A nonempty joint plausible set
+may impose additional valid anchor constraints; ignoring them in an
+upper bound is safe. Let $S$ be the terminal set retained by a fixed
+root action, and let $C$ be the terminal descendants of a known node
+$u_0$. Constraints on allowed paths are part of the graph.
+
+A matching record $r$ contains a pair of nodes $(u(r),v(r))$ and may
+contain finite memory needed by its policy. A supplied finite relation
+$\mathcal R$ has an initial record $(u_0,v_0)$. Its contract is:
+\begin{enumerate}
+\item A verified path from the retained action to $v_0$ establishes
+that every terminal reachable from $v_0$ belongs to $S$.
+\item For every record and \emph{every} outgoing edge $u\to u'$,
+the record supplies a permitted retained path $v\leadsto v'$ and a
+successor record $(u',v')$. The retained path may have length zero.
+No outgoing excluded edge may be omitted.
+\item If $u$ is terminal, $v$ is terminal. A feature potential
+$q(r)\in\R^p$ obeys $q(r)=0$ at such records and, for each paired step,
+\[
+ [\phi(u')-\phi(u)]-[\phi(v')-\phi(v)]
+                         =q(r)-q(r').                         \tag{E11.2}
+\]
+\item Nonnegative numbers $D(r)$ obey $D(r)\ge D(r')$ on every
+paired step, and $d(u,v)\le D(r)$ at every terminal record.
+\end{enumerate}
+The simplest case has equal feature increments on paired paths and
+$q\equiv0$. One can compute valid $D(r)$ backwards as maxima of the
+terminal distances, but reading those terminal records has a cost.
+The relation is acyclic in its excluded projection: each transition
+advances one edge in the acyclic excluded graph.
+
+\begin{theorem}[Matching policies yield a common-environment certificate]
+\label{v11-e-relation}
+Suppose $M$ such relations start from the same $u_0$, with retained
+initial nodes $v_j$, feature differences
+$\Delta_j=\phi(u_0)-\phi(v_j)+q_j(r_{0j})$, and distance bounds
+$D_j=D_j(r_{0j})$. For every $p\in\Delta_M$,
+\[
+ \sup_{(\theta,b)\in\mathcal C}\max_{x\in C}
+       \{F(x)-\max_{y\in S}F(y)\}
+ \le h_\Theta\!\left(\sum_jp_j\Delta_j\right)
+                          +L\sum_jp_jD_j.                     \tag{E11.3}
+\]
+This is a sound structural witness policy, not an assertion that the
+right side equals the exact full retained regret.
+The mixture is fixed for the certified cell and relations. It may be
+chosen using the observed data and the plausible set, but cannot depend
+on the unknown true parameter or residual.
+\end{theorem}
+\begin{proof}
+Choose any path from $u_0$ to a terminal $x$. The universal transition
+condition inductively supplies a retained path for each relation.
+Finite acyclicity makes this induction terminate, and the terminal
+condition gives a terminal $y_j\in S$. Summing (E11.2) along the
+excluded path telescopes its feature potential, giving
+$\phi(x)-\phi(y_j)=\Delta_j$. The monotonicity and terminal condition
+for $D$ give $d(x,y_j)\le D_j$.
+
+For this one environment, the retained maximum is at least
+$\sum_jp_jF(y_j)$. Hence
+\[
+ F(x)-\max_{y\in S}F(y)
+ \le\left(\sum_jp_j\Delta_j\right)^\top\theta
+                       +\sum_jp_j\{b(x)-b(y_j)\}
+ \le h_\Theta\!\left(\sum_jp_j\Delta_j\right)+L\sum_jp_jD_j.
+\]
+The bound is uniform in the chosen path and environment. If multiple
+paths reach the same canonical $x$, they may select different retained
+terminals; existence of one feasible witness for each path suffices.
+Canonical terminal features and means are shared across those paths,
+so no independent copy of the environment has been introduced.
+\end{proof}
+
+\paragraph{Verification and access.}
+For an explicit relation, let $N$ be its number of records, $E$ the
+number of record/excluded-edge incidences, and $T$ the total number of
+listed retained-path edges, including initial membership paths.
+All complete outgoing lists at represented excluded nodes must be
+available, either by paid access or by an independently proved public
+transition rule. A direct verifier checks successor coverage, edge
+membership, ranks, terminal status, vector identities, and distance
+inequalities in $O(N+E+T)$ elementary graph operations plus
+$O(p(N+E))$ feature arithmetic and the stated metric-evaluation costs.
+Preparing feature/path sums, node identifiers, child indices, and
+distance certificates is additional charged work. Identical canonical
+lists can be reused after revelation, but their multiplicity in a
+record relation is still processed. An explicit relation can be as
+large as the explored graph product, and that graph can itself be
+exponential in a compact input. There is no general cheap verification
+claim. The next construction proves all these transition obligations
+symbolically from a polynomial-sized catalog.
+
+\subsection{Commuting upgrades with exact cardinality and resource budgets}
+There are $n$ sites. Site $i$ has variants $\mathcal A_i$ and an
+unmodified symbol $0$. A move $m=(i,\alpha)$ has public feature
+$g_m\in\R^p$ and nonnegative resource vector $c_m\in\R_+^r$.
+The public capacity is $B\in\R_+^r$. A canonical partial state $P$
+is a set of moves with distinct sites, satisfying
+\[
+ |P|\le D,\qquad c(P):=\sum_{m\in P}c_m\le B,
+                \quad 1\le D\le n.                           \tag{E11.4}
+\]
+Inequalities between resource vectors are coordinatewise. Expansion
+adds any unused-site move that preserves (E11.4). A terminal has
+exactly $D$ moves. The only feasibility constraints are (E11.4) and
+at most one variant at each site. Resource dimension $r=0$ is the
+unconstrained-resource case.
+
+Root actions are a public subset of initial moves; action $a=(s,\alpha)$
+starts with $\{a\}$. We assume it is a valid root action. Only
+terminals reachable from at least one declared action are outcomes.
+Write $S_a$ for those retained by action $a$ and $C_P$ for terminal
+completions of a reachable nonempty partial state $P$. Let
+\[
+ \phi(P)=\phi_0+\sum_{m\in P}g_m,\qquad
+ d_w(x,y)=\sum_{i=1}^n w_i\mathbf1\{x_i\ne y_i\},\quad w_i>0,
+                                                               \tag{E11.5}
+\]
+where an unselected site has symbol $0$ in a terminal. All feature
+and cost tables, weights, capacities, and transition rules here are
+public structural data, not latent rewards.
+
+\begin{lemma}[Reachability and a resource-dominating exchange]
+\label{v11-e-exchange}
+A feasible terminal $x$ belongs to $S_a$ if and only if $a\in x$.
+Suppose $b\in x$, $a\notin x$, and replacing $b$ by $a$ does not
+leave two selected moves at site $s$. If $c_a\le c_b$, then
+\[
+             T_b(x)=(x\setminus\{b\})\cup\{a\}\in S_a.     \tag{E11.6}
+\]
+Its feature difference is $g_b-g_a$. Its distance from $x$ is $w_s$
+if $b$ is a different variant at site $s$, and $w_s+w_{i(b)}$ if
+site $s$ was absent from $x$.
+\end{lemma}
+\begin{proof}
+If $x$ is reached from $a$, additions never remove $a$, so $a\in x$.
+Conversely, if a feasible terminal contains $a$, add $a$ first and
+then its other moves in any order. Every prefix has distinct sites,
+cardinality at most $D$, and resource sum at most that of $x$, because
+all costs are nonnegative. Thus the entire path is legal.
+
+The replacement has exactly $D$ moves and distinct sites by the
+hypothesis. Its resource sum is $c(x)-c_b+c_a\le c(x)\le B$.
+It contains $a$, so the first part establishes retained reachability.
+All other feature increments cancel. In the first case one site
+changes its variant; in the second, site $i(b)$ changes to $0$ and
+site $s$ changes from $0$ to $\alpha$. Formula (E11.5) gives the two
+distances exactly. These statements concern the canonical terminal
+sets and hold for every order of their construction.
+\end{proof}
+
+For a target action $a$ and a partial state not using site $s$, define
+the publicly checkable guaranteed-deletion pool
+\[
+       E_a(P)=\{b\in P:c_a\le c_b\}.                          \tag{E11.7}
+\]
+Every member is present in every completion of $P$. Choosing a cheap
+move that occurs in just one unknown future completion would not
+supply this contract. The empty root is deliberately excluded; an
+empty guaranteed-deletion pool requires another proof or an unresolved
+case, not a fictitious witness.
+
+For $\beta\ne\alpha$ at site $s$, define
+\[
+ W_\beta=h_\Theta(g_{s,\beta}-g_a)+Lw_s.                        \tag{E11.8}
+\]
+When $E_a(P)\ne\varnothing$, every $p\in\Delta(E_a(P))$ gives
+\[
+ A_a(P;p)=h_\Theta\!\left(\sum_{b\in E_a(P)}p_b g_b-g_a\right)
+                  +L\left(w_s+\sum_bp_bw_{i(b)}\right).        \tag{E11.9}
+\]
+
+\begin{theorem}[A symbolic retained certificate for constrained upgrades]
+\label{v11-e-upgrade-certificate}
+Let $P$ be a reachable nonempty partial state with $|P|=h\le D$ and
+at least one terminal completion. Define the excluded-cell regret by
+\[
+ R_a(P)=\sup_{(\theta,b)\in\mathcal C}
+       \max_{x\in C_P\setminus S_a}
+           \{F(x)-\max_{y\in S_a}F(y)\},                      \tag{E11.10}
+\]
+with empty maximum $-\infty$. Assume $S_a$ is nonempty and the
+metric/residual and parameter contracts (E11.1) hold.
+\begin{enumerate}
+\item If $a\in P$, then $R_a(P)=-\infty$.
+\item If $P$ contains $(s,\beta)$ with $\beta\ne\alpha$ and
+$c_a\le c_{s,\beta}$, then $R_a(P)\le W_\beta$.
+\item Suppose site $s$ is absent from $P$. Include a wrong-variant
+case $\beta$ when $h<D$ and $\beta\ne\alpha$, requiring
+$c_a\le c_{s,\beta}$ for every such included case. Include an
+absent-site case when $D<n$; if it is included, require
+$E_a(P)\ne\varnothing$ and choose any $p\in\Delta(E_a(P))$.
+Then $R_a(P)$ is at most the maximum of the included $W_\beta$ and
+$A_a(P;p)$, with empty maximum $-\infty$.
+\end{enumerate}
+Some included cases can be infeasible under the resource capacities;
+including them is conservative. A case can be deleted only after a
+separately paid, sound infeasibility proof. If a required dominance
+test fails, this theorem leaves that case uncertified.
+\end{theorem}
+\begin{proof}
+Part 1 follows from Lemma~\ref{v11-e-exchange}. For part 2, replace
+the specified variant in every completion. The lemma gives a retained
+terminal with feature difference $g_{s,\beta}-g_a$ and distance $w_s$.
+The same-environment support bound proves (E11.8).
+
+For part 3, partition the excluded completions according to the value
+at site $s$. A completion with value $\alpha$ is already retained and
+is not in (E11.10). A completion with another variant must add that
+site after $P$, so $h<D$, and its replacement is justified by the
+corresponding dominance condition. Finally a completion with site
+$s$ unselected can have $D$ distinct selected sites only if $D<n$.
+For this last case, each $b\in E_a(P)$ is in the completion, and
+Lemma~\ref{v11-e-exchange} gives a retained terminal $T_b(x)$.
+Taking their mixture in the same environment gives
+\[
+ F(x)-\max_{y\in S_a}F(y)
+ \le\left(\sum_bp_bg_b-g_a\right)^\top\theta
+              +\sum_bp_b\{b(x)-b(T_b(x))\}
+ \le A_a(P;p).
+\]
+Every excluded completion lies in one of the included cases, proving
+the maximum bound. In particular no additional zero term is needed
+for completions already in $S_a$. The bound need not be exact: other
+retained completions, anchor information, or more flexible exchange
+policies may improve it.
+\end{proof}
+
+\paragraph{The symbolic transition proof.}
+The certificate is more than a terminal-level existence assertion.
+In the absent-site case fix $b\in E_a(P)$ and pair
+\[
+ P\cup Q\quad\longleftrightarrow\quad
+             (P\setminus\{b\})\cup\{a\}\cup Q,              \tag{E11.11}
+\]
+for every allowed continuation $Q$ avoiding site $s$. A new move on
+the left cannot use a site in $P$ or $s$, so the same move is legal
+on the right: its resource total is smaller by $c_b-c_a\ge0$.
+Both sides have the same cardinality, copy the same feature increment,
+and reach terminals simultaneously. Their features differ by
+$g_b-g_a$ and terminal distance is $w_s+w_{i(b)}$.
+The retained starting state is reachable by adding $a$ first and
+then $P\setminus\{b\}$. In the wrong-variant case the identical
+argument replaces $(s,\beta)$ with $a$. If that variant is not
+already in $P$, condition on the symbolic family containing it and
+use $P\cup\{(s,\beta)\}$ as the starting partial state. Commutativity
+permits this order without changing its terminal family.
+
+These relations satisfy Theorem~\ref{v11-e-relation} with $q=0$ and
+constant $D(r)$ on their respective case graphs. In the absent-site
+case this is the publicly filtered graph obtained by deleting every
+addition at site $s$, not the original full graph. Every remaining
+outgoing edge is copied, and the case partition in
+Theorem~\ref{v11-e-upgrade-certificate} restores coverage of all original
+excluded completions. For a wrong variant not already in $P$, the
+starting state $P\cup\{(s,\beta)\}$ is needed only when that case has
+a feasible completion. It is then a feasible subset of that completion
+by nonnegative resource costs. An infeasible included case can retain
+its conservative numerical bound without asserting an initial record
+exists. All obligations are proved from the catalog and
+resource inequalities; the exponentially many $Q$ are not enumerated.
+Canonical merging identifies equal sets in (E11.11), so it cannot
+invalidate the pairing or create independent residual copies. The
+retained graph may allow additional moves, including the newly freed
+site $i(b)$; simulation needs only the copied continuation, not equality
+of the two full continuation languages.
+
+\subsection{Finite verification cost and a strict mixture gain}
+Suppose $\Theta=\operatorname{conv}\{\vartheta^1,\ldots,\vartheta^J\}$
+is supplied, with vertex-preparation work already charged. Let
+$M_0=\sum_i|\mathcal A_i|$ and $m=|E_a(P)|$.
+Reading the public catalog costs its full feature/resource/label size.
+For a fixed target move, all wrong-variant dominance checks cost
+$O(r|\mathcal A_s|)$; forming the eligible pool costs $O(rh)$ after
+reading $P$. Precomputing the feature coefficients
+$(g_b-g_a)^\top\vartheta^j$ for all moves costs $O(JpM_0)$.
+The absent-site mixture optimization is the attained LP
+\[
+ \begin{split}
+ \min_{p,t}\quad &t\\
+ \text{subject to}\quad&p_b\ge0,\quad\sum_bp_b=1,\\
+ &t\ge\sum_bp_b\left((g_b-g_a)^\top\vartheta^j
+                       +L(w_s+w_{i(b)})\right),\quad j=1,\ldots,J.
+ \end{split}                                                  \tag{E11.12}
+\]
+It has $m+1$ variables and $J$ support inequalities, plus the simplex
+constraints. After precomputation, assembly and a direct feasible
+objective check cost $O(Jm)$ arithmetic operations. Rational inputs
+admit rational optimizers; bit complexity and the LP solve are charged.
+A verified feasible objective, even without optimality, is safe.
+All these costs are independent of the number of terminal completions.
+
+There is also a separate structural-registration cost if an application
+requires an actual matched terminal to be materialized. For known
+terminal $x$, its exchanged terminal can be reached from root action
+$a$ in $D-1$ additions. The generic expansion interface may emit every
+legal child at each addition, so one must charge those complete lists,
+canonical registration, and path navigation, with reuse only after
+revelation. The \emph{symbolic certificate} does not require this
+registration or a mean observation; it requires the public transition
+rule and its proof. This distinction does not grant a hidden-label
+or hidden-reward query to an implementation.
+
+For a concrete strict gain, take four sites with one variant each,
+target $a$ at site 1, $D=3$, $P=\{b,c\}$ at sites 2 and 3,
+$g_a=0$, $g_b=-1$, $g_c=1$, $\Theta=[-1,1]$, unit site weights,
+and zero resource costs. The absent-site completion uses sites
+2, 3, and 4. Its two guaranteed exchanges have features $-1$ and
+$1$ relative to the target, each with distance two. Each singleton
+bound is $1+2L$, while the half/half mixture bound is exactly $2L$.
+The arbitrary feature increment at site 4 cancels. If
+$2L\le\varepsilon<1+2L$, the mixture certificate succeeds and
+neither singleton support bound does. This compares these explicit
+structural bounds, not acquisition complexity or exact full regret.
+
+\subsection{Failure of feasibility and failure of cross-action regularity}
+\begin{proposition}[Two necessary boundaries of the construction]
+\label{v11-e-failures}
+Feature cancellation alone does not justify an exchange under an
+additional resource constraint. Nor does within-action Lipschitz
+regularity justify residual transport between root actions.
+\end{proposition}
+\begin{proof}
+For the first assertion take four sites with one move each, denoted
+$a,b,c,d$, exact cardinality two, one resource with capacity two, and
+\[
+ (c_a,c_b,c_c,c_d)=(2,1,1,0),\qquad
+ (g_a,g_b,g_c,g_d)=(0,0,1,0),\qquad\theta=1,\quad b(\cdot)=0.
+                                                               \tag{E11.13}
+\]
+Declare $a$ and $b$ as root actions. The only retained completion
+of action $a$ is $\{a,d\}$, with value zero. The outside terminal
+$\{b,c\}$ is feasible and has value one. Replacing the guaranteed
+move $b$ by $a$ would give feature difference $g_b-g_a=0$, but its
+purported witness $\{a,c\}$ costs three and is infeasible. Indeed
+$c_a\nleq c_b$ and the eligible pool for $P=\{b\}$ is empty.
+The theorem correctly refuses that absent-site certificate.
+
+For the second assertion take identical feature-zero terminals in two
+root actions. Let the residual be zero throughout the retained action
+and a positive constant $C$ throughout the excluded action. Each
+action separately has Lipschitz constant zero. The regret is $C$,
+which is unbounded if cross-action offsets have no bound. Thus an
+assumed within-action $L=0$ cannot be used for matched pairs crossing
+the actions. An independent, finite cross-action bound or a global
+metric/residual model is necessary.
+\end{proof}
+
+The nonnegative-resource assumption is also substantive. It guarantees
+that feasible completed sets can be built in arbitrary orders and
+that the claimed root-membership paths exist. With negative resource
+increments, a feasible final set can have an infeasible first move;
+the reachability proof must then be replaced by an explicit legal-path
+argument. Additional incompatibilities, prerequisites, or history
+constraints similarly require a new transition proof. Coordinatewise
+resource dominance is sufficient in the stated family, not a necessary
+condition for every possible retained matching.
+
+\subsection{Current source boundary and statistical interpretation}
+The unchanged \path{dagcert/growing.py} class
+\texttt{CommutingUpgradeGrowingDAG} uses sorted site/variant sets,
+adds one unused-site move, stops at exact depth, and supplies additive
+site vectors with exact-count group envelopes. It is the $r=0$
+special case of the symbolic structural model above. The abstract
+\texttt{ImplicitDAG} interface does not itself promise a public move
+catalog, a capacity rule, or a retained-matching verifier. The theorem
+therefore supplies a concrete proposed certificate contract rather
+than asserting that the current runner already implements (E11.12).
+Benchmark construction and true-parameter or true-mean methods were
+not called. Parameter validity cannot be inferred merely because a
+benchmark constructor generated its public features.
+
+The new remote file \path{dagcert/lipschitz_growing.py} does supply an
+\texttt{ImplicitSpatialGridDAG} with spatial centers/radii and a local
+propagation routine. Its residual field varies by action, and the
+propagation loop restricts anchors to the same action. This is real
+metric support, but it does not provide the cross-action residual
+contract required by (E11.1), nor the commuting exchange relation.
+The new \path{dagcert/localized_cert.py} concerns statistical local
+certificates; it does not establish structural matching feasibility.
+These scope statements are based on the pinned read-only remote
+snapshot, not an assumption that all interfaces remained unchanged.
+
+If $\mathcal C_t$ is a simultaneous-validity joint set containing the
+true environment, every bound here holds on that event, including
+when its target, partial state, eligible mixture, or verified relation
+is selected using the data. This gives the corresponding unconditional
+error control for selected returns. No exact-posterior or conditional-
+on-return guarantee is inferred from structural cancellation alone.
+The companion \path{program_E_math_checks_V11.py} and JSON report
+contain only deterministic exact checks of exchanges, mixtures,
+feasibility obstructions, and canonical identities.
+
+
+% Appended iteration V12; all prior text preserved.
+\clearpage
+\section{V12: capacity envelopes for feasible retained exchanges}
+\label{v12-e-scope}
+\paragraph{Purpose and scope.}
+V11 required the inserted retained move to use no more of any resource
+than the removed move. This is sufficient but can reject a safe
+exchange when every relevant continuation leaves spare capacity.
+This iteration supplies verifiable capacity envelopes from the public
+catalog, relaxes the exchange test using those envelopes, and proves
+its preservation under refinement. The envelope covers \emph{all legal
+partial continuations}, including dead ends, so the result supplies
+the full transition relation required by V11 without a hidden oracle
+for productive states.
+
+Only mathematics and small deterministic proof checks are performed.
+No experiments, simulations, random rewards, policy runs, production
+changes, or edits to V1--V11 artifacts are made. Source scope remains
+the local core \texttt{82674f8} and the already pinned remote snapshot
+\texttt{692789b}; no new source fetch is used. The public-catalog and
+cross-action residual contracts of V11 remain assumptions, not facts
+inferred from outcomes or from an outer feature envelope.
+
+\subsection{Case graphs and a fractional envelope for every partial state}
+Use V11's commuting upgrade model: $n$ sites, at most one selected
+variant per site, exact terminal cardinality $D$, nonnegative resource
+vectors $c_m\in\R_+^r$, capacity $B\in\R_+^r$, and additive feature
+increments $g_m$. A state is legal when its resource sum is at most
+$B$ and its cardinality at most $D$. Root action $a=(s,\alpha)$ retains
+all feasible terminals containing $a$. Nonnegativity guarantees the
+root-first reachability proof of Lemma~\ref{v11-e-exchange}.
+For statements involving regret, assume $S_a$ is nonempty and give
+an empty excluded case maximum the value $-\infty$, as in V11.
+A legal initial move alone need not have a depth-$D$ completion;
+the partial-state exchange theorem itself does not require one.
+
+Fix a legal nonempty base state $Q$, a set $I$ of permitted unused
+sites, and $q=D-|Q|\ge0$. The case graph consists of all legal states
+\[
+ Q\cup T,\qquad i(m)\in I\ (m\in T),\qquad |T|\le q,
+                                                               \tag{E12.1}
+\]
+with one move per site. Edges add one permitted move while preserving
+the capacity. Its outcomes have $|T|=q$; a legal dead end at a smaller
+cardinality is not an outcome. We use only cases with $q\le|I|$;
+failure of this inequality proves the case has no terminal.
+Let $\mathcal M_I$ be the complete public move catalog on sites $I$.
+
+Define the compact fractional relaxation
+\[
+ \begin{split}
+ \mathcal Z(Q,I)=\{z\in\R_+^{\mathcal M_I}:&
+   \sum_{m:i(m)=i}z_m\le1\ (i\in I),\quad \sum_mz_m\le q,\\
+ &\sum_mc_m z_m\le B-c(Q)\}.
+ \end{split}                                                  \tag{E12.2}
+\]
+The zero vector is feasible because $Q$ is legal. Every $z_m\le1$,
+so the set is compact. Crucially the cardinality constraint is
+$\le q$, not an equality: indicators of \emph{every} legal partial
+continuation in (E12.1) are feasible. The relaxation is not an assertion
+that its fractional points are realizable completions.
+
+For resource coordinate $\ell$, put
+\[
+ U_\ell^*(Q,I)=c_\ell(Q)+
+                \max_{z\in\mathcal Z(Q,I)}\sum_mc_{m\ell}z_m.
+                                                               \tag{E12.3}
+\]
+The star denotes the exact fractional optimum, not the exact maximum
+over discrete completions.
+
+\begin{theorem}[Public dual certificates for capacity envelopes]
+\label{v12-e-envelope}
+For each coordinate $\ell$, suppose nonnegative multipliers
+$\lambda_i^{\ell}$, $\tau^{\ell}$, and $\nu_k^{\ell}$ satisfy
+\[
+ \lambda_{i(m)}^{\ell}+\tau^{\ell}
+             +\sum_{k=1}^r\nu_k^{\ell}c_{mk}\ \ge c_{m\ell}
+                         \quad(m\in\mathcal M_I).             \tag{E12.4}
+\]
+Then
+\[
+ \overline U_\ell=c_\ell(Q)+\sum_{i\in I}\lambda_i^{\ell}
+      +q\tau^{\ell}+
+          \sum_{k=1}^r\nu_k^{\ell}(B_k-c_k(Q))                \tag{E12.5}
+\]
+upper-bounds the $\ell$th resource total of every legal partial state
+in (E12.1). One may replace it by
+$U_\ell=\min\{B_\ell,\overline U_\ell\}$ or the minimum of any
+number of verified upper bounds. Minimizing (E12.5) over (E12.4)
+gives exactly (E12.3); both optima are attained. Rational input data
+admit rational optima. A feasible dual upper bound is valid without
+proving that it is optimal.
+\end{theorem}
+\begin{proof}
+Multiply (E12.4) by $z_m\ge0$ and sum over $m$. The site constraints,
+cardinality constraint, and resource constraints respectively bound
+the three resulting terms by
+$\sum_i\lambda_i^{\ell}$, $q\tau^{\ell}$, and
+$\sum_k\nu_k^{\ell}(B_k-c_k(Q))$. Adding $c_\ell(Q)$ proves weak
+duality and the asserted bound. Every discrete partial indicator is
+in (E12.2), as required. The independent capacity bound $B_\ell$
+holds at every legal state, so coordinatewise minima remain sound.
+
+The maximization in (E12.3) is a nonempty compact finite LP.
+(E12.4)--(E12.5) are its ordinary nonnegative-constraint dual, obtained
+by the preceding multiplier calculation. This dual is feasible, for
+example by $\nu_\ell^{\ell}=1$ and all other multipliers zero,
+which gives value $B_\ell$. Finite LP strong duality and attainment
+give equality of the two optima. The rational-optimum property is
+the finite rational LP property used in V9--V11, applied to these
+explicit matrices. No integer-completion oracle has been invoked.
+\end{proof}
+
+\paragraph{A cheaper bound with an explicit dual witness.}
+Let $d_i^{\ell}=\max_{m:i(m)=i}c_{m\ell}$, taking zero for an empty
+site catalog. A direct bound is
+\[
+ U_\ell^{\rm top}=\min\left\{B_\ell,
+                 c_\ell(Q)+\sum_{j=1}^q d_{(j)}^{\ell}\right\},
+                                                               \tag{E12.6}
+\]
+where $d_{(1)}^{\ell}\ge\cdots$ are the site maxima in decreasing
+order. At most $q$ sites can be added and costs are nonnegative, so
+this bounds partial as well as full continuations. It is also a
+dual certificate: set $\nu=0$, $\tau=d_{(q)}^{\ell}$ and
+$\lambda_i=(d_i^{\ell}-\tau)_+$ for $1\le q\le|I|$.
+The objective is exactly the sum of the top $q$ values, including
+ties. For $q=0$ take $\tau=\max_i d_i^{\ell}$ and $\lambda=0$,
+with an empty maximum zero. Clipping by $B_\ell$ uses the other
+feasible dual above. Resource coupling in (E12.2) can strictly
+improve on these separate coordinate bounds.
+
+\subsection{Slack-qualified exchange policies and complete case coverage}
+For an envelope $U\le B$ verified on a case graph, call a guaranteed
+move $b\in Q$ \emph{admissible for exchange} when
+\[
+                    U+c_a-c_b\le B.                           \tag{E12.7}
+\]
+As in V11, replacing $b$ must preserve the one-variant-per-site rule:
+either $b=(s,\beta)$ is the wrong variant at target site $s$, or site
+$s$ is excluded from the entire case and $i(b)\ne s$.
+
+\begin{theorem}[A capacity envelope validates every copied transition]
+\label{v12-e-slack-exchange}
+If (E12.7) holds, the map
+\[
+        Q\cup T\ \longmapsto\ (Q\setminus\{b\})\cup\{a\}\cup T
+                                                               \tag{E12.8}
+\]
+sends every legal partial state of the case graph to a legal retained
+partial state. Every case edge is copied to a permitted retained edge,
+and a terminal maps to a retained terminal. The terminal feature
+difference is $g_b-g_a$. The terminal distance is $w_s$ in the
+wrong-variant case and $w_s+w_{i(b)}$ in the absent-site case.
+This remains true for nonproductive legal branches of the case graph.
+\end{theorem}
+\begin{proof}
+The mapped state has the same cardinality and distinct sites by the
+case definition. Its resource vector is
+\[
+       c(Q\cup T)+c_a-c_b\le U+c_a-c_b\le B.
+\]
+This applies to every partial state, not just its terminal extensions.
+The base image is legal and contains $a$. By nonnegative resource
+costs it can be reached from root action $a$ by adding its other
+moves in any order. The same argument applies to every mapped state.
+Any original edge adds an allowed move on a site absent from both
+states; its image is legal by the displayed inequality. It is
+therefore an allowed retained edge. Terminal cardinalities agree,
+and all untouched feature increments cancel. The stated metric
+distances count exactly the one or two changed sites. This supplies
+V11's universal-edge relation on the \emph{filtered case graph},
+with zero feature potential and constant terminal-distance budget.
+\end{proof}
+
+Here is the full final-site partition for a reachable nonempty $P$.
+It prevents a missing target site in $P$ from being mistaken for an
+absent target site in every future completion.
+\begin{enumerate}
+\item If $a\in P$, all its completions are retained and there is
+no excluded case.
+\item If $P$ contains $(s,\beta)$, $\beta\ne\alpha$, take
+$Q=P$, permit all unused sites, and test the fixed deletion
+$b=(s,\beta)$ using its own envelope in (E12.7).
+\item If site $s$ is absent from $P$, the absent-site case has
+$Q=P$ and $I$ equal to the unused sites other than $s$. Its
+guaranteed eligible pool is
+\[
+       E_U(P)=\{b\in P:U+c_a-c_b\le B\}.                      \tag{E12.9}
+\]
+For each wrong variant $\beta\ne\alpha$ with $|P|<D$, there is
+also a case with $Q=P\cup\{(s,\beta)\}$, permitted sites those
+unused by $Q$, and fixed deletion $b=(s,\beta)$. It has its own
+envelope and exchange test. Completions containing $a$ are retained
+and are omitted from the excluded maximum.
+\end{enumerate}
+A base violating capacity or cardinality, or a case with $q>|I|$,
+has no terminal and is discarded with that explicit proof. Other
+possibly infeasible cases can be retained conservatively. In a
+nonempty wrong-variant case, the new base $Q$ is a feasible subset of
+a completion, so nonnegative costs justify putting that variant
+first. A failed exchange test does not prove the case empty: it
+leaves the case unresolved unless another verified bound handles it.
+
+Let the model satisfy $\theta\in\Theta$ and the global residual
+Lipschitz contract on matched pairs. In an absent-site case, every
+fixed $p\in\Delta(E_U(P))$ gives the same structural bound as V11,
+now with the larger eligible pool:
+\[
+ \sup_{(\theta,b)\in\mathcal C}\max_{x\text{ in the case}}
+       \{F(x)-\max_{y\in S_a}F(y)\}
+ \le h_\Theta\!\left(\sum_{m\in E_U(P)}p_mg_m-g_a\right)
+                   +L\left(w_s+\sum_mp_mw_{i(m)}\right).       \tag{E12.10}
+\]
+For a verified wrong-variant exchange the bound is
+$h_\Theta(g_{s,\beta}-g_a)+Lw_s$. Indeed each mapped terminal is
+retained by Theorem~\ref{v12-e-slack-exchange}; its mixture is below
+the retained maximum in the same environment. All unchanged features
+cancel, and the residual differences have the stated metric bounds.
+This proves (E12.10) without choosing witnesses using the unknown
+parameter or residual. The mixture is fixed per case, though it may
+be selected from observed data and the valid plausible set.
+Taking the maximum of the verified bounds across the excluded case
+partition certifies the original cell. An uncovered case prevents
+that certification; no extra zero term for shared retained outcomes
+is necessary.
+
+\begin{proposition}[Dominance, nested reuse, and terminal scope]
+\label{v12-e-refinement}
+Every V11 coordinatewise-dominating deletion remains eligible under
+(E12.7). Thus, for the same cases and parameter set, optimizing
+(E12.10) over the new pool cannot worsen an available V11 bound.
+
+Within one fixed filtered case, let $Q'=Q\cup\{m_0\}$ be a legal
+child and remove its site from the permitted set $I$. The exact
+fractional envelopes satisfy $U^*(Q',I\setminus\{i(m_0)\})\le
+U^*(Q,I)$. Arbitrary verified envelopes can be made nested by taking
+their coordinatewise minimum with the parent envelope. Every
+previously eligible guaranteed deletion persists along such a
+refinement if the target case and parameter set remain fixed.
+
+At a terminal base, the envelope can be exactly $U=c(Q)$. The
+exchange test then is necessary and sufficient for that specified
+one-move replacement to preserve resource feasibility. This last
+completeness statement concerns one-move exchanges only, not arbitrary
+retained matchings or the relaxation at an earlier partial state.
+\end{proposition}
+\begin{proof}
+If $c_a\le c_b$, then $U+c_a-c_b\le U\le B$, proving the first
+claim. An old feasible mixture remains feasible on an enlarged pool
+by assigning zero mass to newly eligible moves, proving nonworsening.
+
+To compare the fractional sets, embed a child vector $z'$ into the
+parent by setting $z_{m_0}=1$, every other move at its site to zero,
+and all remaining coordinates to $z'$. The total cardinality bound
+becomes $1+(D-|Q'|)=D-|Q|$, and all site and resource constraints
+remain satisfied. Its total resource vector, after adding the base,
+is unchanged. Maximizing each coordinate proves monotonicity.
+A parent upper bound is valid on every child, so the stated minimum
+is valid even with suboptimal duals. A move guaranteed by $Q$ remains
+in $Q'$, and a decreasing envelope preserves (E12.7).
+
+At a terminal $q=0$, every nonnegative feasible vector is zero, so
+(E12.3) equals $c(Q)$. Distinct sites and cardinality are already
+preserved by the case-specific replacement. Its only remaining
+resource condition is exactly $c(Q)+c_a-c_b\le B$, proving the
+claimed terminal equivalence.
+\end{proof}
+
+\subsection{Strict improvements with compact public certificates}
+\paragraph{An exponentially large family accepted by cell slack.}
+Let $n=2D$, $D\ge2$, with one variant at each site and root actions
+$a$ and $b$ at different sites. Give $a$ resource cost two, every
+other move cost one, and set capacity $D+1$. Consider $P=\{b\}$
+and its absent-target-site case. Every permitted partial state has
+resource at most
+\[
+               U=1+(D-1)=D.
+\]
+The replacement increases the resource by one, so $U+c_a-c_b=D+1$
+fits capacity. V11 rejects every deletion because $2\nleq1$.
+There are $\binom{2D-2}{D-1}$ excluded completions of this cell.
+Pairing the remaining $2D-2$ sites and choosing one from each pair
+already gives $2^{D-1}$ distinct completions, so the count is
+exponential in $D$.
+
+Take $g_a=g_b$, let all other feature vectors be arbitrary, and use
+$L=0$. The bound (E12.10) is zero for every valid $\Theta$, despite
+those exponentially many and possibly high-dimensional suffixes.
+All excluded outcomes reachable from the declared roots are in this
+case; thus it certifies action $a$ at any nonnegative tolerance.
+No terminal or mean is enumerated. With $L>0$ the same proof gives
+$L(w_{i(a)}+w_{i(b)})$. This is a strict gain in available structural
+certificates, not an observation-complexity or empirical speed claim.
+
+\paragraph{Coupled resources improve the top-site envelope.}
+Take six one-variant sites $a,b,c,d,e,f$, $D=3$, $P=\{b\}$, capacity
+$B=(4,2)$, and
+\[
+ c_a=(2,0),\quad c_b=(1,0),\quad
+ c_c=c_d=(2,2),\quad c_e=c_f=(0,0).
+                                                               \tag{E12.11}
+\]
+Every permitted move is individually legal at $P$.
+In the absent-site case the first-coordinate top-site bound is
+$\min\{4,1+2+2\}=4$,
+so it cannot absorb the increase $c_a-c_b=(1,0)$.
+In (E12.4), choose only $\nu_2^1=1$ for the first-coordinate bound:
+every remaining move's first cost is at most its second cost.
+The resulting bound is $U_1=1+2=3$. For the second coordinate,
+$\nu_2^2=1$ gives $U_2=2$. Thus $U+c_a-c_b=(4,2)\le B$.
+These two explicit dual witnesses verify the exchange without
+enumerating completions or solving an integer problem. The gain uses
+the capacity coupling between individually legal moves, not merely
+the removal of a move already infeasible at the base.
+
+\subsection{Unsafe slack tests and the price of full-edge verification}
+Current-prefix slack or one convenient completion is insufficient.
+Take $D=2$, capacity two, target $a$, $P=\{b\}$, costs
+$(c_a,c_b,c_c,c_d)=(2,1,1,0)$, and one move per site.
+The test using only $P$ passes because $c(P)+c_a-c_b=2$.
+It also passes on the convenient completion $\{b,d\}$. But
+$\{b,c\}$ is feasible while its claimed retained match $\{a,c\}$
+costs three. With features $(g_a,g_b,g_c,g_d)=(0,0,1,0)$,
+$\theta=1$ and zero residual, the only retained completion
+$\{a,d\}$ has value zero and $\{b,c\}$ has value one.
+A zero cancellation certificate from that unsafe slack test is false.
+Our all-partial envelope is two, so (E12.7) rejects the deletion.
+
+A terminal-only envelope has a different limitation: it may give a
+valid terminal matching while failing V11's universal-edge contract.
+Let $D=3$, $B=(3,1)$, $P=\{b\}$, and use moves with costs
+\[
+ c_a=(2,0),\ c_b=(1,0),\ c_c=(2,1),\quad
+                         c_d=c_e=(0,\tfrac12).                \tag{E12.12}
+\]
+For the absent-target case the only terminal extending $P$ is
+$\{b,d,e\}$, with resource $(1,1)$. Its exchange to $\{a,d,e\}$
+is feasible. Nevertheless the original case also has the legal dead
+end $\{b,c\}$, whose resource is $(3,1)$. Its exchanged partial
+state $\{a,c\}$ costs $(4,1)$ and is illegal. Therefore a terminal
+bound $(1,1)$ cannot be advertised as validating every outgoing edge.
+An all-partial envelope necessarily has first coordinate at least
+three and correctly rejects this relation. One could instead prove
+only a terminal-path matching or verify a productive subgraph, but
+its distinct proof and any access cost cannot be silently omitted.
+This example also shows that our full-edge condition is sufficient,
+not necessary for every safe terminal certificate.
+
+\subsection{Charged verification and the remaining modeling boundary}
+Let $M_I=|\mathcal M_I|$. The resource relaxation has $M_I$ variables,
+$|I|$ site inequalities, one cardinality inequality, and $r$ resource
+inequalities, besides nonnegativity. Reading the full feature/resource
+catalog costs its input size; it is a declared public object, not a
+sequence of hidden outcome queries. Computing (E12.6) for all resources
+costs $O(r(M_I+|I|\log|I|))$ arithmetic/comparison operations with
+ordinary sorting. A supplied dual for one coordinate has
+$|I|+1+r$ nonnegative multipliers. Directly checking its $M_I$
+inequalities costs $O(M_I(r+1)+|I|+r)$ arithmetic operations.
+Verifying all $r$ coordinate witnesses therefore costs
+\[
+ O\bigl(rM_I(r+1)+r|I|+r^2\bigr),                            \tag{E12.13}
+\]
+in addition to reading the coefficients, constructing the case, and
+the separate support/mixture optimization. Exact rational bit lengths
+are charged as well. Optimizing the duals is optional; every supplied
+feasible witness is safe. No completeness or fast integer-optimization
+claim is attached to the fractional relaxation.
+
+There are at most $|\mathcal A_s|-1$ wrong-variant cases and one
+absent-site case for a partial state omitting $s$. Each has its own
+base costs and permitted catalog. A resource-pool check costs $O(r|P|)$
+after the envelope is available. With a supplied $J$-vertex parameter
+polytope, the support-mixture LP is exactly V11's $|E_U(P)|+1$ variable
+LP with $J$ support inequalities; its assembly, solution and feasible
+objective verification remain charged. Resource envelopes and parameter
+supports serve different purposes and cannot substitute for each other.
+
+Canonical set identities and copied transitions are proved from the
+public exact-count/resource rule. An opaque provider exposing only
+feature envelopes does not supply that rule. If actual retained
+terminals must be registered, their paths, complete emitted child lists,
+and navigation incur the separate costs stated in V11. No label,
+feature, or residual value is obtained from a forbidden hidden-outcome
+access. Additional incompatibilities, negative costs, or path-history
+constraints lie outside this theorem unless independently verified.
+
+Finally, (E12.10) still requires the global metric bound across every
+matched pair. The remote spatial module's within-action regularity
+does not imply it across actions. A valid simultaneous joint plausible
+set transfers the deterministic guarantee to selected certificates;
+no posterior or conditional-on-return error guarantee follows merely
+from the exchange algebra. The files
+\path{program_E_math_checks_V12.py} and
+\path{program_E_math_checks_V12.json} verify only exact finite proof
+identities and counterexamples, not performance on campaigns.
+
 \end{document}

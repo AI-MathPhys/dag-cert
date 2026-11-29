@@ -3383,4 +3383,495 @@ correlated features, reducing the confidence-region dimension loss, and
 establishing broader acquisition gains remain separate tasks.
 
 
+
+% Appended iteration V8; all prior text preserved.
+\clearpage
+\section{Iteration V8: pilot-fixed contrast validation and estimable query directions}
+\label{sec:v8-validation}
+\noindent\textbf{Added 28 November 2026; mathematical development only.}
+V7 removed exponential projection work, but its validation ellipsoid still
+paid for every terminal coordinate. Here a pilot fixes both the proposed
+action and one retained mixture for each excluded terminal. An independent
+Gaussian block then validates those particular scalar contrasts. The
+intersection--union test needs no division of the epoch error budget by
+the number of excluded terminals. The main new bridge is a uniform positive
+margin supplied by the existing cheap allocation menu; this gives a fully
+explicit completion theorem without an ambient-dimensional confidence
+ellipsoid. A final result identifies exactly which contrasts admit this
+validation under a general fixed linear query model, including singular
+nuisance information. No observation campaigns were run for V8.
+
+\paragraph{Provenance and overlap.}
+The current source is repository commit
+\href{https://github.com/AI-MathPhys/dag-cert/commit/82674f8f96eb533b93964c03730a0bc2e333e176}{\texttt{82674f8}}.
+Manuscript theorem \texttt{thm:v34-action-local} proves
+unknown-variance action-local intersection--union coverage using preserved
+e-process wealth, a per-action error allocation, and no extra split over
+outside components. Its accompanying theorem \texttt{thm:v34-adaptive}
+provides a different, asymptotically sharp nuisance-KL construction. The
+intersection--union principle is classical; see Berger and Hsu (1996),
+\href{https://doi.org/10.1214/ss/1032280304}{\emph{Bioequivalence trials,
+intersection--union tests and equivalence confidence sets}}.
+We do not claim that principle or a general sharp-rate existence theorem
+as new. Below, fresh independent validation permits an epoch budget for
+one pilot-selected action; the additions are the menu-derived margin,
+known-variance rational threshold, explicit dimension dependence, and
+query-span characterization. This construction does not replace the
+manuscript's unknown-variance theorem or justify fitted posterior tails
+for a fixed unknown mean.
+
+\subsection{An independent contrast test with no outsider multiplicity factor}
+Let $\theta\in\R^K$ be fixed. A finite nonempty feasible action family has
+nonempty retained sets $S_a\subseteq\{1,\ldots,K\}$ whose union covers all
+terminals. Action $a$ is $\varepsilon$-correct when
+\[
+ \max_x\theta_x-\max_{y\in S_a}\theta_y\le\varepsilon.
+\]
+A set $S_a$ containing all terminals is universally correct and can be
+returned without observations. Henceforth every $S_a$ is proper. All
+outsiders $z\notin S_a$ are tested; no unproved screening is used.
+
+At epoch $j=0,1,\ldots$, condition on the previous history and an independent
+pilot block. Using only these data, choose one action $a_j$, mixtures
+$p_{j,z}\in\Delta(S_{a_j})$ for each outsider, and positive integer
+validation counts $N_{j,x}$. The fresh validation observations are
+independent $\mathcal N(\theta_x,\sigma_x^2)$ with known $\sigma_x>0$.
+Write $\widehat\theta_x$ for their means, and omit $j$ temporarily. Set
+\begin{equation}\label{eq:v8-contrast}
+ g_z=e_z-\sum_{y\in S_a}p_{z,y}e_y,\qquad
+ v_z=\frac{\sigma_z^2}{N_z}
+       +\sum_{y\in S_a}\frac{p_{z,y}^2\sigma_y^2}{N_y},\qquad
+ d_z=\varepsilon-g_z^\top\widehat\theta.
+\end{equation}
+Choose a rational $T_j\ge\log(1/\delta_j)$, where
+$\delta_j=\delta/[2(j+1)^2]$ and $0<\delta<1$. Return this one action if
+\begin{equation}\label{eq:v8-test}
+ d_z\ge0\quad\hbox{and}\quad d_z^2\ge2v_zT_j
+                  \qquad\text{for every }z\notin S_{a_j}.
+\end{equation}
+The sign condition is essential. All contrasts may share observations;
+independence between their errors is not required.
+
+\begin{theorem}[Independent validation safety]
+\label{thm:v8-safety}
+Under the conditional Gaussian model above, the probability that this
+policy ever returns an $\varepsilon$-incorrect action is at most $\delta$.
+The conclusion allows arbitrary pilot accuracy, predictable counts,
+overlapping supports, and any number of candidate actions. It does not
+allow trying another action or selecting new mixtures using the same
+validation data under the same unadjusted epoch budget.
+\end{theorem}
+\begin{proof}
+Fix a reached epoch and condition on its history, pilot, chosen action,
+mixtures, and counts. If the chosen action is incorrect, take the
+least-index outsider $z_*$ satisfying
+$\theta_{z_*}-\max_{y\in S_a}\theta_y>\varepsilon$.
+This index is deterministic given the conditioned action and fixed truth.
+Since $p_{z_*}$ is a probability vector,
+$g_{z_*}^\top\theta>\varepsilon$. Let
+$Z=g_{z_*}^\top(\widehat\theta-\theta)/\sqrt{v_{z_*}}$;
+conditionally $Z\sim\mathcal N(0,1)$. Acceptance implies
+$Z< -\sqrt{2T_j}$. For $t\ge0$, Markov's inequality applied to
+$e^{-tZ}$ gives $\Pr(Z\le-t)\le e^{-t^2/2}$ after optimizing the
+exponential parameter. Thus the conditional probability of an incorrect
+return is at most $e^{-T_j}\le\delta_j$. If the action is correct, it
+cannot cause an error. Averaging this bound, including the event that the
+epoch is reached, and summing gives
+$\Pr(\text{any error})\le\sum_{j\ge0}\delta_j
+=\delta\pi^2/12<\delta$.
+Only the single offending outsider was needed for validity. No union over
+all outsiders or all pilot choices occurs. Their conditional tests need
+not be independent.
+\end{proof}
+
+This is an intersection--union test: the null that the action is wrong
+contains a union of offending-outsider nulls, while acceptance requires
+rejection of each. Selection using validation would invalidate the
+conditioning argument. Unlike V7's common ellipsoid, this test does not
+authorize all-action fallback on that block. The theorem uses fixed-mean
+Gaussian sampling, not a Bayesian posterior interpretation.
+
+\begin{lemma}[A rational logarithmic upper enclosure]
+\label{lem:v8-log}
+For rational $R\ge1$, write $R=2^k y$ with integer $k\ge0$ and
+$1\le y<2$. For $u\in[1,2]$, put $t=(u-1)/(u+1)$ and
+\[
+ L_m(u)=2\sum_{r=0}^{m-1}\frac{t^{2r+1}}{2r+1},\qquad
+ U_m(u)=L_m(u)+\frac{2t^{2m+1}}{(2m+1)(1-t^2)}.
+\]
+Then $T=kU_m(2)+U_m(y)$ is rational and $\log R\le T$. Choosing $m$
+so that
+\[
+ (k+1)\frac{2(1/3)^{2m+1}}{(2m+1)(1-1/9)}\le1
+\]
+also gives $T\le\log R+1$. Such $m$ is
+$O(1+\log(k+1))$, with $O(m)$ rational operations after range reduction.
+\end{lemma}
+\begin{proof}
+The identity $\log u=2\sum_{r\ge0}t^{2r+1}/(2r+1)$ follows by
+integrating the geometric series for $2/(1-t^2)$ from zero to $t$.
+All terms are nonnegative. Bound each omitted denominator below by
+$2m+1$ and sum the remaining geometric series. Since $t\le1/3$, the
+displayed remainder bound applies to both summands of $\log R$.
+Its geometric decay gives the stated choice and operation count.
+\end{proof}
+Thus \eqref{eq:v8-test} needs rational signs, sums, products and comparisons,
+without a numerical Gaussian quantile or square root. V5's existing
+\texttt{log\_upper} routine uses the stronger remainder tolerance
+$10^{-12}$. Exact checking of supplied rational data is distinct from
+claiming that rounded sensor values or floating random generators obey
+the ideal continuous Gaussian law exactly.
+An outward implementation is safe if it has verified enclosures
+$U_z\ge g_z^\top\widehat\theta$ and $\overline v_z\ge v_z$: use
+$\underline d_z=\varepsilon-U_z$ in the sign and squared tests, and
+$\overline v_z$ on their right side. Acceptance then implies
+$d_z\ge\underline d_z\ge\sqrt{2\overline v_zT_j}
+\ge\sqrt{2v_zT_j}$, so it is a subset of the exact acceptance event.
+This transfers safety, though additional enclosure widths must also be
+charged in any claim about completion.
+
+\subsection{The cheap menu supplies a simultaneous positive witness margin}
+For this subsection assume the common known standard deviation $\sigma$,
+and $\varepsilon>0$. Given pilot center $c$, use the uniform reference
+$M_0=I/(K\sigma^2)$. For each $(a,z)$, let $J_{a,z}$ and $\alpha_{a,z}$
+be the exact projection value and nonnegative multipliers for
+\[
+ \min_{\lambda_z-\lambda_y\ge\varepsilon\ (y\in S_a)}
+       \tfrac12(\lambda-c)^\top M_0(\lambda-c).
+\]
+They are available from V7's threshold solver. If $A$ has rows
+$(e_z-e_y)^\top$, put $b=\varepsilon\boldsymbol1-Ac$ and
+$k_{a,z}=A^\top\alpha_{a,z}$. The reused feasible-dual score at a positive
+matrix $M$ is
+\[
+ L_{a,z}(M)=\alpha_{a,z}^\top b
+          -\tfrac12 k_{a,z}^\top M^{-1}k_{a,z}.
+\]
+Select an action and design by the exact V6--V7 menu: uniform together
+with $w=(1-t)\boldsymbol1/K+te_x$ for $t\in\{1/4,1/2\}$, maximizing
+$\min_zL_{a,z}(M(w))$ jointly over actions and menu candidates, where
+$M(w)=\operatorname{diag}(w_x/\sigma^2)$.
+V7's exact pruning leaves this maximum unchanged. In particular,
+every selected weight is at least $1/(2K)$.
+
+\begin{theorem}[Menu-derived mixture margins]
+\label{thm:v8-margin}
+For the selected action $a$, every projection has
+$\tau_z=\boldsymbol1^\top\alpha_{a,z}>0$. Define
+$p_{z,y}=\alpha_{a,z,y}/\tau_z$ and $g_z=e_z-\sum_y p_{z,y}e_y$.
+Then, for every outsider,
+\begin{equation}\label{eq:v8-margin-identity}
+ m_z:=\varepsilon-g_z^\top c\ge\varepsilon/2,
+ \qquad
+ J_{a,z}=\frac{m_z^2}{2K\sigma^2(1+\|p_z\|_2^2)}.
+\end{equation}
+If $\|c-\theta\|_\infty\le\varepsilon/8$, these same pilot-fixed mixtures
+satisfy $\varepsilon-g_z^\top\theta\ge\varepsilon/4$ simultaneously.
+\end{theorem}
+\begin{proof}
+Take an action retaining a global maximizer $y_*$ of $c$; such an action
+exists by the support-cover assumption. For every outside component and
+its feasible displacement $v=\lambda-c$,
+$v_z-v_{y_*}\ge\varepsilon+c_{y_*}-c_z\ge\varepsilon$.
+Cauchy--Schwarz gives $\|v\|_2^2\ge\varepsilon^2/2$. Consequently
+\begin{equation}\label{eq:v8-uniform-floor}
+ C_0(c):=\max_a\min_{z\notin S_a}J_{a,z}
+             \ge\frac{\varepsilon^2}{4K\sigma^2}.
+\end{equation}
+Projection stationarity and complementarity give
+$M_0v=A^\top\alpha$ and
+$\alpha^\top b=\alpha^\top Av=v^\top M_0v=2J$.
+Thus the score at $M_0$ is exactly $J$, while at any positive $M$ it is
+at most $\alpha^\top b=2J$. Because uniform is in the menu, its chosen
+minimum score is at least $C_0(c)$. Each selected component therefore has
+$2J\ge C_0(c)>0$, forcing $\tau_z>0$.
+
+For such a component, $A^\top\alpha=\tau_zg_z$ and
+$v=K\sigma^2\tau_zg_z$. Complementarity also gives
+$\tau_zm_z=2J=K\sigma^2\tau_z^2\|g_z\|_2^2$.
+In particular $m_z>0$. Eliminating $\tau_z$ yields
+\eqref{eq:v8-margin-identity}'s equality. Since
+$J\ge C_0(c)/2\ge\varepsilon^2/(8K\sigma^2)$ and
+$\|g_z\|_2^2=1+\|p_z\|_2^2\ge1$, it follows that
+$m_z^2\ge\varepsilon^2/4$, proving the margin bound.
+Finally, $\|g_z\|_1=2$, so
+$|g_z^\top(c-\theta)|\le\varepsilon/4$ on the stated pilot event.
+\end{proof}
+
+The normalization requires no further projection: if V7's threshold is
+$t_z$, its multipliers are
+$\alpha_{z,y}=(c_y-t_z)_+/(K\sigma^2)$. The selected action has positive
+normalizing mass by the theorem. The guarantee concerns the actual
+menu score and its resulting fixed mixtures. It does not assert that
+the finite menu solves the full information-design game or that its
+true-parameter information always dominates uniform.
+
+\subsection{A uniform nonasymptotic completion bound}
+At epoch $j$, set $n_j=2^j$. Take $\lceil n_j/K\rceil$ pilot observations
+per arm, select the above menu action/design/mixtures, and then take
+$N_{j,x}=\lceil n_jw_{j,x}\rceil$ independent validation observations.
+Use \eqref{eq:v8-test} with
+$\log(1/\delta_j)\le T_j\le\log(1/\delta_j)+1$. After failure, discard
+that epoch for future validation and start fresh; future designs may
+depend on history, but every new pilot and validation block has its
+specified independent conditional law. There is no finite cap in the
+theorem. Let $\tau$ count all pilot and validation observations through
+return, and $H$ be the number of reached epochs.
+
+\begin{theorem}[Safety, completion, observations, and reached epochs]
+\label{thm:v8-completion}
+Under the preceding assumptions this policy is $\delta$-safe and returns
+almost surely. Put
+\[
+ D=\frac{512K\sigma^2}{\varepsilon^2},\qquad
+ \gamma=\frac1{2D},\qquad A_0=\log(2/\delta)+1.
+\]
+Let $j_0\ge1$ be the first integer satisfying
+\begin{equation}\label{eq:v8-j0}
+ 2^{j_0}\ge D\max\{A_0+2j_0\log2,\ 2\log(3K)\},
+ \qquad t_0=2^{j_0},\qquad e_0=e^{-\gamma t_0/2}.
+\end{equation}
+This finite index is used only to state the bound, not by the policy.
+Then
+\begin{align}
+ \E\tau&\le4t_0+2K(j_0+1)
+       +\left(\frac8\gamma+\frac{4K}{\gamma t_0}\right)e_0,
+       \label{eq:v8-observation-bound}\\
+ \E H&\le j_0+1+\frac{2e_0}{\gamma t_0}.
+       \label{eq:v8-epoch-bound}
+\end{align}
+All these bounds are uniform over $\theta\in\R^K$ and over covered
+finite support families. The observation bound is not an instance-optimal
+coefficient claim.
+\end{theorem}
+\begin{proof}
+Safety is Theorem~\ref{thm:v8-safety}. We prove power separately.
+Condition on the history before a reached epoch. The pilot mean in each
+coordinate has variance at most $K\sigma^2/n_j$. A two-sided normal
+tail bound and union bound imply
+\[
+ \Pr(\|c-\theta\|_\infty>\varepsilon/8\mid\text{history})
+ \le2K\exp\!\left(-\frac{n_j\varepsilon^2}{128K\sigma^2}\right)
+ =2Ke^{-4n_j/D}.
+\]
+On its complement, Theorem~\ref{thm:v8-margin} gives true margins at least
+$\varepsilon/4$. Conditionally on this pilot, the validation contrast
+variance obeys
+\[
+ v_z\le\frac{2K\sigma^2}{n_j}(1+\|p_z\|_2^2)
+       \le\frac{4K\sigma^2}{n_j}.
+\]
+Each centered contrast exceeds $\varepsilon/8$ with probability at most
+$\exp[-n_j\varepsilon^2/(512K\sigma^2)]=e^{-n_j/D}$.
+There are at most $K$ outsiders. If none exceeds this value, all observed
+$d_z\ge\varepsilon/8$. Whenever $n_j\ge DT_j$,
+$2v_zT_j\le8K\sigma^2T_j/n_j\le\varepsilon^2/64$, and every test
+accepts. Hence, under this deterministic sample condition,
+\begin{equation}\label{eq:v8-failure}
+ \Pr(\text{failure at }j\mid\text{history, reached})
+       \le2Ke^{-4n_j/D}+Ke^{-n_j/D}\le3Ke^{-n_j/D}.
+\end{equation}
+The outsider union bound here controls completion, not false-return risk.
+
+For $j\ge1$, $j+1\le2^j$, so
+$T_j\le A_0+2j\log2$. Doubling $2^j$ dominates the increment
+$2\log2$ in this linear upper bound, and the second threshold in
+\eqref{eq:v8-j0} is constant. Both conditions therefore persist for all
+$j\ge j_0$. They imply $n_j\ge DT_j$ and
+$3Ke^{-n_j/D}\le e^{-\gamma n_j}$. In particular
+$\Pr(\text{reach }j+1)\le e^{-\gamma n_j}$ for $j\ge j_0$.
+No independence between the different reached-epoch events is asserted
+or needed: this follows by averaging the conditional failure bound.
+Their probabilities tend to zero, proving almost sure termination.
+
+An epoch costs at most $2n_j+2K$ observations by the count ceilings.
+The cost through $j_0$ is less than $4t_0+2K(j_0+1)$. For $u>0$,
+\[
+ \sum_{r\ge0}2^re^{-u2^r}
+ \le2\int_{1/2}^{\infty}e^{-ux}\,dx
+ =\frac2u e^{-u/2},\qquad
+ \sum_{r\ge0}e^{-u2^r}\le\frac2u e^{-u/2}.
+\]
+Indeed, on $[2^{r-1},2^r]$ the integrand is at least $e^{-u2^r}$.
+For epochs $j=j_0+1+r$, substitute $n_j=2t_0 2^r$ and
+$\Pr(\text{reach }j)\le e^{-\gamma t_0 2^r}$ in the expected cost
+sum. These two geometric-integral bounds give respectively the
+$8e_0/\gamma$ and $4Ke_0/(\gamma t_0)$ terms in
+\eqref{eq:v8-observation-bound}. The same reach-probability sum gives
+\eqref{eq:v8-epoch-bound}.
+\end{proof}
+
+\paragraph{Dimension and confidence consequences.}
+For fixed positive $\sigma,\varepsilon$ and fixed $\delta$, the sufficient
+bound above is $O(K\log(K+1))$ as $K$ grows. A sufficiently large
+constant multiple of $K\log(K+1)$ exceeds the right side of
+\eqref{eq:v8-j0} at its own dyadic index. The least satisfying dyadic
+size is therefore
+$t_0=O(K\log(K+1))$ and $j_0=O(\log(K+1))$; all remaining terms in
+\eqref{eq:v8-observation-bound} are no larger in order. For fixed
+$K,\sigma,\varepsilon$ and $\delta\downarrow0$, the same comparison gives
+$t_0=O(D\log(1/\delta))$, $\E\tau=O(D\log(1/\delta))$, and
+$\E H=O(\log\log(1/\delta))$.
+By comparison, substituting $d=K$ and the uniform information floor of
+order $1/K$ into the earlier ellipsoid-based sufficient completion bound
+produces a quadratic dimension term. These compare proved sufficient
+bounds, not necessary sample complexities or observed campaign costs.
+The constants here are deliberately conservative. No uniform completion
+assertion is made at $\varepsilon=0$.
+
+\subsection{Charged computation and exact-arithmetic scope}
+Let $s_a=|S_a|$, $q_a=K-s_a$, and let $r_z$ be the number of positive
+mixture weights for the selected action. V7's shared-prefix projection
+and pruned menu require
+\[
+ W=O\!\left(K+\sum_a\left[
+ s_a\log(s_a+1)+q_a\log(s_a+1)+q_a\right]\right)
+\]
+rational field operations and comparisons per reached epoch. Extracting
+the selected mixtures from the sorted active prefixes and normalizing
+them costs $O(q_a+\sum_zr_z)$ additional operations and emits
+$\sum_zr_z$ coordinates if they are stored explicitly. Given validation
+sufficient sums, computing all contrast means and variances in
+\eqref{eq:v8-contrast} and checking \eqref{eq:v8-test} has the same
+$O(q_a+\sum_zr_z)$ cost. There is no new candidate projection, matrix
+inverse, or optimization game. In particular, replacing $r_z$ by $s_a$
+gives a deterministic worst-case bound for these operations; multiplied
+by \eqref{eq:v8-epoch-bound}, it bounds their expected number. This
+computation statement does not count generating or collecting the
+observations as free; those are charged by \eqref{eq:v8-observation-bound}.
+
+These are field-operation counts, not unit-cost bit bounds. If input
+rationals, including counts, have at most $b$ bits, threshold and mixture
+formation on a support of size $s$ has intermediate bit lengths
+$O((s+1)b)$ under direct exact sums. A deliberately crude bound for a
+contrast variance is $O((s+1)^2b)$, obtained by summing its rational
+terms without assuming shared denominators. Thus every stated operation
+has polynomial integer-arithmetic cost in these lengths; exact division,
+gcd reduction, and comparisons must also be paid. Logarithm construction
+has its own $O(m)$ operations from Lemma~\ref{lem:v8-log}, with
+$m=O(1+\log\log(R+2))$ and rational intermediate lengths bounded
+polynomially in $m$ and the bit length of $R$. Repeating the same
+construction each epoch has no hidden solver calls. Ideal Gaussian
+observations are real-valued; an actual finite representation requires
+outward error control in the contrast means and variances to inherit
+the theorem. Exact Fraction arithmetic on rounded data alone does not
+supply that modeling step.
+
+\subsection{Correlated fixed-feature queries: estimability and nuisance coupling}
+The safety argument has a useful extension beyond coordinate queries,
+but only for estimable contrasts. Conditional on pilot and history, let
+fresh validation data satisfy
+\[
+ Y=X\theta+\xi,\qquad \xi\sim\mathcal N(0,\Omega),\qquad
+ \Omega\succ0,
+\]
+where $X$, the known covariance $\Omega$, and all proposed target
+contrasts are fixed before observing $Y$. Set $V=X^\top\Omega^{-1}X$.
+The symbol $V^+$ denotes the Moore--Penrose pseudoinverse.
+
+\begin{theorem}[Estimable contrast and minimum variance]
+\label{thm:v8-estimability}
+A contrast $h^\top\theta$ has a linear unbiased estimator for every
+$\theta\in\R^d$ if and only if
+$h\in\operatorname{range}(X^\top)=\operatorname{range}(V)$.
+When this holds, its minimum variance among linear unbiased estimators is
+$h^\top V^+h$, achieved by
+\begin{equation}\label{eq:v8-gls}
+ \widehat\ell_h=h^\top V^+X^\top\Omega^{-1}Y.
+\end{equation}
+Its centered error is exactly Gaussian with that variance. If $h$ is
+not in this range, no estimator can be unbiased for all $\theta$;
+moreover, no almost surely finite upper confidence limit can have
+uniform coverage $1-\alpha>0$ for $h^\top\theta$ over $\R^d$.
+\end{theorem}
+\begin{proof}
+An estimator $a^\top Y$ is unbiased exactly when $X^\top a=h$.
+Whiten with $Z=\Omega^{-1/2}X$ and $b=\Omega^{1/2}a$.
+This constraint becomes $Z^\top b=h$, and its variance is $\|b\|_2^2$.
+The kernels of $Z$ and $V=Z^\top Z$ coincide; orthogonal complements
+give the asserted range equality. If feasible, let $b_0=ZV^+h$.
+Then $Z^\top b_0=VV^+h=h$. Every other feasible $b$ is
+$b_0+u$ with $u\in\ker Z^\top$, orthogonal to $b_0\in\operatorname{range}Z$.
+Thus $\|b\|_2^2=\|b_0\|_2^2+\|u\|_2^2$, minimized uniquely at $b_0$.
+The minimum is $h^\top V^+VV^+h=h^\top V^+h$, and unwhitening gives
+\eqref{eq:v8-gls}. Gaussianity follows from linearity.
+
+If $h$ is not estimable, there exists $u\in\ker X$ with $h^\top u\ne0$.
+The distributions at $\theta+tu$ are identical for all $t$, while their
+contrasts vary without bound. A common integrable estimator cannot have
+all these different expectations. For an almost surely finite proposed
+upper limit $U$, choose the sign of $u$ so that $h^\top u>0$.
+Under the common distribution,
+$\Pr(U\ge h^\top\theta+t h^\top u)\to0$ as $t\to\infty$.
+This contradicts any strictly positive uniform lower coverage bound.
+\end{proof}
+
+\begin{proposition}[Singular nuisance blocks must be retained]
+\label{prop:v8-schur}
+Partition the parameter as $(\psi,\nu)$ and write
+\[
+ V=\begin{pmatrix}A&B\\B^\top&C\end{pmatrix}\succeq0,
+ \qquad S=A-BC^+B^\top.
+\]
+For a target $h=(g,0)$, estimability is equivalent to
+$g\in\operatorname{range}(S)$. When estimable,
+$h^\top V^+h=g^\top S^+g$. In particular, if $S$ and $A$ are positive
+definite, $S^{-1}\succeq A^{-1}$: discarding nuisance coupling can
+understate the variance.
+\end{proposition}
+\begin{proof}
+For $u\in\ker C$, positivity of the quadratic form at $(x,tu)$ for
+all real $t$ forces $x^\top Bu=0$ for every $x$. Hence
+$B\ker C=0$, so $BC^+C=B$. Completing the square yields $S\succeq0$
+and the invertible congruence factorization
+\[
+ V=L\begin{pmatrix}S&0\\0&C\end{pmatrix}L^\top,
+ \qquad L=\begin{pmatrix}I&BC^+\\0&I\end{pmatrix}.
+\]
+Since right multiplication by $L^\top$ does not change range,
+$h\in\operatorname{range}V$ is equivalent to
+$L^{-1}h=(g,0)$ belonging to
+$\operatorname{range}\operatorname{diag}(S,C)$, or to the stated condition.
+When feasible, one solution of $Vx=h$ is
+$x=L^{-\top}(S^+g,0)$. All solutions differ by a vector in $\ker V$,
+orthogonal to $h\in\operatorname{range}V$, so their scalar $h^\top x$
+is the same and equals $h^\top V^+h$. For the displayed solution it is
+$g^\top S^+g$. Finally $0\prec S\preceq A$ implies the inverse order
+by congruence with $A^{-1/2}$ and inversion of its positive eigenvalues.
+\end{proof}
+
+For terminal features $\phi_x$, the pilot mixture contrast is
+$h_z=\phi_z-\sum_y p_{z,y}\phi_y$. If every $h_z$ lies in the chosen
+query span, replace $g_z^\top\widehat\theta$ and $v_z$ in
+\eqref{eq:v8-test} by \eqref{eq:v8-gls} and $h_z^\top V^+h_z$.
+Theorem~\ref{thm:v8-safety} then applies verbatim: an incorrect action
+still supplies one deterministic offending contrast, and its conditional
+error is a known scalar Gaussian. A zero contrast has deterministic
+value zero and can be handled without division. Shared Gaussian errors
+are permitted because each marginal variance uses the full known
+$\Omega$. Estimated covariances, validation-selected witnesses, learned
+features and misspecified kernels are outside this claim. The saturated
+completion constants above do not automatically extend to a rank-deficient
+query design; estimability and positive margins must first be established.
+
+\subsection{Deterministic verification and remaining scope}
+The new \href{run:program_C_checks_V8.py}{proof-check script} imports the
+immutable V7 projection/menu routines read-only. Its
+\href{run:program_C_checks_V8.json}{result record} reports PASS for
+60 rational pilot fixtures, including ties and overlapping supports,
+170 exact projection--mixture identities and completion-test inequalities,
+18 rational logarithm enclosures, and four query-span, nuisance, or
+covariance examples. In particular a singular nuisance-block example
+has correct contrast variance $2/3$, whereas dropping the coupling gives
+$2/5$. These are finite algebra checks, not empirical error-rate,
+power, scalability, or runtime evidence. No Gaussian samples were
+generated and no V8 observation campaigns were started.
+
+The resolved mathematical issue is a cheap, fixed-mean validation path
+with explicit positive-tolerance completion and no ambient-dimensional
+ellipsoid in its threshold. Practical gains relative to the V7 branch
+remain unmeasured. General instance optimality, unknown-variance
+integration, post-validation witness optimization, and uniformly valid
+inference outside the stated Gaussian models remain separate problems.
+
 \end{document}
