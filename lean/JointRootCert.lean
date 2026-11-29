@@ -102,3 +102,14 @@ import JointRootCert.LiteralG2
 import JointRootCert.LiteralG3
 import JointRootCert.LiteralG4
 import JointRootCert.LiteralG5
+import JointRootCert.NewMain
+import JointRootCert.NewMA
+import JointRootCert.NewF4
+import JointRootCert.NewDF
+import JointRootCert.NewDFb
+import JointRootCert.NewC10
+import JointRootCert.NewC12
+import JointRootCert.NewST
+import JointRootCert.NewGrow
+import JointRootCert.NewV13b
+import JointRootCert.NewV13e
