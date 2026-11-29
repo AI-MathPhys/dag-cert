@@ -1,0 +1,30 @@
+{
+  "experiment": "v31_symbolic_constrained_exchange",
+  "smoke": false,
+  "elapsed_s": 628.42,
+  "python": "3.12.14",
+  "platform": "Linux-7.1.6-1rodete1-amd64-x86_64-with-glibc2.43",
+  "files": {
+    "summary.json": {
+      "sha256": "981cafc2f0bf3af24759cfb8d05c5eece8e8a3a906dcf1cae7a4da00e0e73d27",
+      "bytes": 40435
+    },
+    "v31_part_a_symbolic_records.csv": {
+      "sha256": "251f1d2e5a4c432eacf14638ef9afb61d339624dd5a5a2f98aefc83617a976cb",
+      "bytes": 197213
+    },
+    "v31_part_a_symbolic_records.parquet": {
+      "sha256": "407a34a4404439555350f2be51e68e6cd9d87eb5c2634295817387610905c1c1",
+      "bytes": 42366
+    },
+    "v31_part_b_joint_flow_records.csv": {
+      "sha256": "b5f9a52469a63e3f82943fddc9c17490febea6ba5e01cbdd52f673c84739e31b",
+      "bytes": 156813
+    },
+    "v31_part_b_joint_flow_records.parquet": {
+      "sha256": "17b800398a8ba07404959277f112c5987ac61f4252147c0f49020830fd0c2e60",
+      "bytes": 101980
+    }
+  },
+  "script": "experiment/simulated/exp_v31_symbolic_constrained_exchange.py"
+}

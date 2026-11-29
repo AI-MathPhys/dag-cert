@@ -51,9 +51,19 @@ SUITES: tuple[SuiteSpec, ...] = (
     # 1. SIMULATED EXPERIMENTS (Section 3.1 + Appendices G, J, L, M, N, O)
     # =========================================================================
     SuiteSpec(
+        "v31_symex", "simulated", "experiment/simulated/exp_v31_symbolic_constrained_exchange.py",
+        "results/bayesian_ucd_v1/v31_symbolic_constrained_exchange", "files_map", "--out-dir",
+        "Program E V9-V12 & syn:v12-composition: Dual-certified fractional capacity exchange on resource-constrained commuting DAGs & joint (theta,b) residual-flow LP (App. N.13)",
+    ),
+    SuiteSpec(
+        "v30_guard", "simulated", "experiment/simulated/exp_v30_completeness_safeguard_audit.py",
+        "results/bayesian_ucd_v1/v30_completeness_safeguard_audit", "files_map", "--out-dir",
+        "Program B V10-V12: Observable information-floor completeness safeguard curing V10/V11 live-locks + v19 zero-overhead & exact rational V12 audit (App. N.13)",
+    ),
+    SuiteSpec(
         "v29_mixsep", "simulated", "experiment/simulated/exp_v29_mixture_separation_safeguard.py",
         "results/bayesian_ucd_v1/v29_mixture_separation_safeguard", "files_map", "--out-dir",
-        "Program F V4: Bounded-feature unbounded O(1) vs. Theta(H log(eH)) mixture separation & production safeguard audit (4,800 runs; App. M)",
+        "Program F V4/V5: Proxy-enabled O(1) vs. Theta(H log(eH)) mixture separation, actual mean-margin safeguard discrepancy & terminal-only Omega(R^2) obstruction (6,600 runs; App. M)",
     ),
     SuiteSpec(
         "v28_minmax", "simulated", "experiment/simulated/exp_v28_minmax_certification.py",
@@ -495,7 +505,7 @@ def cmd_verify(_args: argparse.Namespace) -> None:
 
     print(
         f"PASS: Verified SHA-256 integrity across passive-UCT v1 ({len(v1_man['files'])} files) "
-        f"and all {len(SUITES)} experiment suites (v2--v29, zero gaps)."
+        f"and all {len(SUITES)} experiment suites (v2--v31, zero gaps)."
     )
 
 
@@ -563,8 +573,8 @@ def main() -> None:
     sub = ap.add_subparsers(dest="command", required=True)
 
     sub.add_parser("list", help="List all paper experiment suites grouped by domain")
-    sub.add_parser("verify", help="Cryptographically verify SHA-256 manifests for ALL v1--v22 suites")
-    sub.add_parser("test", help="Run full pytest verification suite (library API + v1--v22 tests)")
+    sub.add_parser("verify", help="Cryptographically verify SHA-256 manifests for ALL v1--v31 suites")
+    sub.add_parser("test", help="Run full pytest verification suite (library API + v1--v31 tests)")
 
     p_sum = sub.add_parser("summaries", help="Regenerate CSV summaries from archived JSONL logs")
     p_sum.add_argument("--domain", choices=("all", "simulated", "protein_engineering", "agentic_workflows"), default="all")

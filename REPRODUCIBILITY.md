@@ -3,7 +3,7 @@
 This document maps **every table (Tables 1–69) and every figure (Figures 1–14)** of **Certify the Decision, Not the Outcome: Bayesian Experimental Design on Search Graphs** ([`manuscript/Joint_cert_manuscript.pdf`](manuscript/Joint_cert_manuscript.pdf)) to its executable script under `experiment/`, its SHA-256-verified archive under `results/`, and its reproduction command via `experiment/run_all.py`.
 
 **Coverage status: 100% complete — zero missing experiments, logs, supplementary figures, or formalizations.**
-All 65 extension/Bayesian/protein/workflow/growing/margin-aware/localized/MIN–MAX suites (`exp1`–`exp15`, `e0`–`e6`, `v8_1`–`v8_6`, `v9_1`–`v9_4`, `v10_1`–`v10_3`, `v11_1`–`v11_3`, `v12`, `v13`, `v14`, `v15_synth`, `v15_prot`, `v15_worf`, `v16_scale`, `v16_fs`, `v16_prot`, `v16_mve`, `v16_real_prot`, `v17_phasea`, `v17_phaseb`, `v17b_phasea`, `v17b_phaseb`, `v18_adapt`, `v19_jcost`, `v20_real`, `v21_mix`, `v22_rob`, `v23_loc`, `v24_protloc`, `v25_lip`, `v26_lp`, `v27_nuis`, `v28_minmax`, `v29_mixsep`), the frozen passive-UCT v1 archive (`results/uct_v1_manifest.json`), all supplementary vector PDFs (`figures/supp_*.pdf`), and the Lean 4 formalizations (`lean/` for the 62 core results of Appendices A–L) are included and verified in this repository. (Tables 2 and 6 are conceptual validity-regime summaries requiring no experimental archive.)
+All 67 extension/Bayesian/protein/workflow/growing/margin-aware/localized/MIN–MAX/completeness/symbolic suites (`exp1`–`exp15`, `e0`–`e6`, `v8_1`–`v8_6`, `v9_1`–`v9_4`, `v10_1`–`v10_3`, `v11_1`–`v11_3`, `v12`, `v13`, `v14`, `v15_synth`, `v15_prot`, `v15_worf`, `v16_scale`, `v16_fs`, `v16_prot`, `v16_mve`, `v16_real_prot`, `v17_phasea`, `v17_phaseb`, `v17b_phasea`, `v17b_phaseb`, `v18_adapt`, `v19_jcost`, `v20_real`, `v21_mix`, `v22_rob`, `v23_loc`, `v24_protloc`, `v25_lip`, `v26_lp`, `v27_nuis`, `v28_minmax`, `v29_mixsep`, `v30_guard`, `v31_symex`), the frozen passive-UCT v1 archive (`results/uct_v1_manifest.json`), all supplementary vector PDFs (`figures/supp_*.pdf`), and the Lean 4 formalizations (`lean/` for the 62 core results of Appendices A–L) are included and verified in this repository. (Tables 2 and 6 are conceptual validity-regime summaries requiring no experimental archive.)
 
 Appendix letters follow the compiled PDF: A–F (theory & methods), **G** (simulated experiments), **H** (protein engineering), **I** (agentic workflows), **J** (extended validation & unknown variance), **K** (algorithms), **L** (computational performance & independent oracle audit), **M** (Margin-Aware CD-Joint & Mixture Separation), **N** (Growing Implicit Search DAGs, Local Lipschitz & Discovery-Oracle LP), and **O** (Decision-Local Certification, Nuisance-Aware Inference & Adversarial MIN–MAX Search).
 
@@ -26,9 +26,9 @@ python -m pip install -e ".[all]"
 
 ```bash
 python scripts/fetch_data.py --check     # Verify bundled datasets, HF cache, and C++17 compiler
-python experiment/run_all.py verify      # SHA-256 check across passive-UCT v1 (31 files) + all 65 suites (v2--v29)
+python experiment/run_all.py verify      # SHA-256 check across passive-UCT v1 (31 files) + all 67 suites (v2--v31)
 python experiment/run_all.py test        # Run all pytest unit, parity, API & oracle tests
-python experiment/run_all.py figures     # Regenerate all 24 manuscript data figures
+python experiment/run_all.py figures     # Regenerate all 26 manuscript data figures
 ```
 
 ---
@@ -49,7 +49,9 @@ Covers Section 2.3, Section 3.1, Appendix G, Appendix J, and Appendix L.
 
 | Key | Manuscript Evidence | Script (`experiment/simulated/`) | Verified Archive (`results/`) |
 |---|---|---|---|
-| `v29_mixsep` | **App. M** (Program F V4: unbounded $O(1)$ vs. $\Theta(H\log(eH))$ mixture-acquisition separation under identical exact stopping & production $\varepsilon/2$ safeguard, `supp_nuisance_and_mixture_separation.pdf`; 4,800 runs, 0 false certs) | `exp_v29_mixture_separation_safeguard.py` | `bayesian_ucd_v1/v29_mixture_separation_safeguard/` |
+| `v31_symex` | **App. N.13** (Program E V9–V12 & `syn:v12-composition`: dual-certified fractional capacity exchange on resource-constrained commuting DAGs & joint $(\theta,b)$ residual-flow LP, `supp_completeness_and_symbolic_exchange.pdf`; 2,784 rows, 0 false certs, 100% dual verified) | `exp_v31_symbolic_constrained_exchange.py` | `bayesian_ucd_v1/v31_symbolic_constrained_exchange/` |
+| `v30_guard` | **App. N.13** (Program B V10–V12: observable information-floor completeness guard curing V10/V11 live-locks + zero-overhead `v19` audit + 200 exact `Fraction` V12 checks, `supp_completeness_and_symbolic_exchange.pdf`; 4,240 runs, 0 false certs) | `exp_v30_completeness_safeguard_audit.py` | `bayesian_ucd_v1/v30_completeness_safeguard_audit/` |
+| `v29_mixsep` | **App. M** (Program F V4/V5: proxy-enabled $O(1)$ vs. $\Theta(H\log(eH))$ separation, actual $g^\top m > \varepsilon/2$ safeguard discrepancy & terminal-only $\Omega(R^2)$ obstruction, `supp_nuisance_and_mixture_separation.pdf`; 6,600 runs, 0 false certs) | `exp_v29_mixture_separation_safeguard.py` | `bayesian_ucd_v1/v29_mixture_separation_safeguard/` |
 | `v28_minmax` | **App. O.3** (Program IV / D: adversarial MIN–MAX winning–blocking cancellation, opposing-mixture dual, exact planar surd oracle & poly-time relaxation, `supp_minmax_certification.pdf`; 18,795 runs, 0 false certs) | `exp_v28_minmax_certification.py` | `bayesian_ucd_v1/v28_minmax_certification/` |
 | `v27_nuis` | **App. O.2** (Program I E1: decision-local anytime frequentist inference under nuisance coupling & Schur-hybrid crossover, `supp_nuisance_and_mixture_separation.pdf`; 14,400 runs, 0 false certs) | `exp_v27_nuisance_local_frequentist.py` | `bayesian_ucd_v1/v27_nuisance_local_frequentist/` |
 | `v26_lp` | **App. N** (Program II B3: exact finite-catalog occupation-flow LP discovery oracle gap across 18 regimes, `supp_lipschitz_and_discovery_oracle.pdf`; 36,000 episodes) | `exp_v26_exact_discovery_oracle.py` | `bayesian_ucd_v1/v26_exact_discovery_oracle/` |
@@ -172,6 +174,7 @@ Figures 2–14 are vector PDFs generated at their printed size, in one shared st
 | **Fig. 23** (App. O.1) | `supp_localized_stopping_and_proteins.pdf` | `v23_loc`, `v24_protloc` |
 | **Fig. 24** (App. O.2 & M) | `supp_nuisance_and_mixture_separation.pdf` | `v27_nuis`, `v29_mixsep` |
 | **Fig. 25** (App. O.3) | `supp_minmax_certification.pdf` | `v28_minmax` |
+| **Fig. 26** (App. N.13) | `supp_completeness_and_symbolic_exchange.pdf` | `v30_guard`, `v31_symex` |
 
 Pass `--all-suites` to `python experiment/run_all.py figures --all-suites` to also generate every detailed per-suite diagnostic figure into `figures/detailed/`.
 
@@ -179,7 +182,7 @@ Pass `--all-suites` to `python experiment/run_all.py figures --all-suites` to al
 
 ## 4. Verification Contracts
 
-1. **Cryptographic integrity (`python experiment/run_all.py verify`).** Verifies SHA-256 digests of all 31 files in the frozen passive-UCT v1 archive (`results/uct_v1_manifest.json`) and every `manifest.json` across all 65 suites (`exp1`–`exp15`, `e0`–`e6`, `v8`–`v29`), asserting that no archived manifest was produced in `--smoke` mode.
-2. **Automated unit, parity, API & oracle tests (`python experiment/run_all.py test`).** Executes all 121 tests across `tests/test_*.py`, covering the public `dagcert` API, bit-exact C++17 vs. Python parity (correlated KG, margin-aware Gauss–Hermite lookahead, certified B&B, graph-maintenance kernels, SameGame DP), exact minimax & growing split-envelope duality against CVXPY/Clarabel, homogeneous-QP summed-tail optimality, exact finite-catalog discovery LP, exact planar MIN–MAX rational surd oracle, Behrens–Fisher bimodal soundness, and disjoint WorFBench task splits.
+1. **Cryptographic integrity (`python experiment/run_all.py verify`).** Verifies SHA-256 digests of all 31 files in the frozen passive-UCT v1 archive (`results/uct_v1_manifest.json`) and every `manifest.json` across all 67 suites (`exp1`–`exp15`, `e0`–`e6`, `v8`–`v31`), asserting that no archived manifest was produced in `--smoke` mode.
+2. **Automated unit, parity, API & oracle tests (`python experiment/run_all.py test`).** Executes all 126 tests across `tests/test_*.py`, covering the public `dagcert` API, bit-exact C++17 vs. Python parity (correlated KG, margin-aware Gauss–Hermite lookahead, certified B&B, graph-maintenance kernels, SameGame DP), exact minimax & growing split-envelope duality against CVXPY/Clarabel, homogeneous-QP summed-tail optimality, exact finite-catalog discovery LP, exact planar MIN–MAX rational surd oracle, observable information-floor completeness & exact `Fraction` V12 checkpoint, E V9 joint $(\theta,b)$ residual-flow LP, E V11/V12 dual-certified fractional capacity exchange, Behrens–Fisher bimodal soundness, and disjoint WorFBench task splits.
 3. **Non-destructive execution.** `verify`, `test`, `list`, and `benchmark --smoke` never modify `results/`. Individual scripts under `experiment/` also accept `--out-dir <path>` (or `--out <path>`), `--smoke`, `--summarize-only`, and `--workers <N>`.
 4. **Deterministic trajectories vs. host-dependent timing.** All random seeds, paired noise tapes, query counts, certification decisions, and SHA-256 manifests are deterministic. Wall-clock latency and peak Python memory depend on host CPU and compiler flags.

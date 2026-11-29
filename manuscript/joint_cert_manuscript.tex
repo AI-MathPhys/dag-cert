@@ -8434,20 +8434,20 @@ Two sharp mechanistic conclusions follow from Table~\ref{tab:app-v21-mixtures}: 
 \label{fig:app-v18-v21}
 \end{figure}
 
-\subsection{Unbounded Acquisition-Complexity Separation Under Identical Exact Stopping (\texttt{v29})}
+\subsection{Unbounded Acquisition-Complexity Separation Under Identical Exact Stopping and Production Interface Audit (\texttt{v29})}
 \label{app:mixture-acquisition-separation}
 
-Theorem~\ref{thm:mixture-sparsity} quantifies the static \emph{certificate} penalty of restricting witnesses to singletons ($k = 1$). A stronger question is whether mixture-directed \emph{acquisition} can yield an unbounded sample-complexity separation even when both policies share the \emph{exact same} unrestricted conic stopping rule and uniformly bounded feature norms ($\|\phi_x\|_2 \le 1$). The following theorem establishes an $O_\delta(1)$ vs.\ $\Theta_\delta(H\log(eH))$ separation driven purely by contrast geometry, together with its exact scope qualifications.
+Theorem~\ref{thm:mixture-sparsity} quantifies the static \emph{certificate} penalty of restricting witnesses to singletons ($k = 1$). A stronger question is whether mixture-directed \emph{acquisition} can yield an unbounded sample-complexity separation even when both policies share the \emph{exact same} unrestricted conic stopping rule and uniformly bounded feature norms ($\|\phi_x\|_2 \le 1$). Below we first establish an $O_\delta(1)$ vs.\ $\Theta_\delta(H\log(eH))$ separation in an explicitly stated \emph{proxy-enabled} measurement model (Theorem~\ref{thm:unbounded-mixture-separation}), and then present a sharp interface audit (Proposition~\ref{prop:f5-production-audit}) showing why neither removing the nonterminal proxy arm nor adding the production mean-margin safeguard preserves the $O_\delta(1)$ constant rate unchanged.
 
-\begin{theorem}[Unbounded bounded-feature acquisition separation under identical stopping]
+\begin{theorem}[Unbounded bounded-feature acquisition separation in the proxy-enabled model]
 \label{thm:unbounded-mixture-separation}
 For any $R \ge 4$ and forced-exploration period $q \ge 4$, define the bounded-feature instance in $\mathbb{R}^2$ ($\|\phi_x\|_2 \le 1$ for every arm $x$, unit Gaussian noise $\sigma = 1$, ridge $\lambda = 1$, anytime-valid Abbasi--Yadkori radius $\beta_t = \sqrt{\log\det(V_t) + 2\log(1/\delta)} + \tfrac{1}{2}$ for $\|\theta^*\|_2 \le \tfrac{1}{2}$):
 \begin{itemize}[leftmargin=1.6em]
-  \item Root action $\mathsf{A}$ has retained support $S(\mathsf{A}) = \{e_1, -e_1\}$; rival action $\mathsf{B}$ has $S(\mathsf{B}) = \{a e_0\}$ with $a := R^{-1}$; an off-witness proxy arm $x_{\mathrm{proxy}} = e_0$ is available; tolerance is $\varepsilon := a / 2 = (2R)^{-1}$.
+  \item Root action $\mathsf{A}$ has retained support $S(\mathsf{A}) = \{e_1, -e_1\}$; rival action $\mathsf{B}$ has $S(\mathsf{B}) = \{a e_0\}$ with $a := R^{-1}$; an \emph{additional nonterminal proxy measurement arm} $x_{\mathrm{proxy}} = e_0$ is available in the query dictionary; tolerance is $\varepsilon := a / 2 = (2R)^{-1}$.
   \item Both algorithms share the \emph{identical} unrestricted conic ellipsoidal stopping rule $\min_{c \in \{\mathsf{A}, \mathsf{B}\}} R_t(c) \le \varepsilon$.
   \item Under $\theta^* = 0$ (where $r^*(\mathsf{A}) = r^*(\mathsf{B}) = 0$), let $H := \min\{R, q\}$. Then:
   \begin{enumerate}[label=(\alph*),leftmargin=1.6em]
-    \item \textbf{$O_\delta(1)$ mixture-directed acquisition:} \textsc{CD-Joint} (selecting the optimal conic dual witness $p^* \in \Delta(S(\mathsf{A}))$, with or without the production $\varepsilon/2$ safeguard) concentrates on the midpoint cancellation $g^* \approx a e_0$, queries the proxy arm $e_0$ exclusively, and terminates in $\mathbb{E}_0[\tau_{\mathrm{mix}}] = O_\delta(1)$ observations independent of $R$ and $q$.
+    \item \textbf{$O_\delta(1)$ fixed-candidate mixture-directed acquisition:} The unsafeguarded fixed-candidate mixture policy targeting $\mathsf{A}$ (selecting the optimal conic dual witness $p^* \in \Delta(S(\mathsf{A}))$ without a mean-margin singleton override) concentrates on the midpoint cancellation $g^* = a e_0$, queries the proxy arm $e_0$ exclusively, and terminates in $\mathbb{E}_0[\tau_{\mathrm{mix}}] = O_\delta(1)$ observations independent of $R$ and $q$.
     \item \textbf{$\Theta_\delta(H\log(eH))$ singleton-witness acquisition:} Any contrast-directed policy restricted to singleton retained witnesses $p \in \{\delta_{e_1}, \delta_{-e_1}\}$ (augmented with forced exploration of $e_0$ every $q$ steps so that termination is guaranteed) forms active contrast $g_{\mathrm{sing}} = a e_0 \pm e_1$, whose $e_1$-component dominates variance reduction by a factor $\approx R^2$ whenever $v_1 \lesssim R v_0$. Consequently it must expend $\Theta_\delta(H\log(eH))$ observations before accumulating the $\Theta_\delta(\log(eH))$ pulls of $e_0$ required for stopping:
     \begin{equation}
       \mathbb{E}_0[\tau_{\mathrm{mix}}] = O_\delta(1),
@@ -8459,36 +8459,64 @@ For any $R \ge 4$ and forced-exploration period $q \ge 4$, define the bounded-fe
     \end{equation}
   \end{enumerate}
 \end{itemize}
-\emph{Scope qualifications:} The unbounded growth with $H$ occurs at $\theta^* = 0$ (and for small signals $|\theta_1^*| = O(a)$) with shrinking tolerance $\varepsilon_R = 1/(2R)$; under a fixed nonzero signal $|\theta_1^*| = c_0 > 0$ independent of $R$, singleton witnesses eventually separate $e_1$ from $-e_1$ in $O(c_0^{-2}\log(1/\delta))$ pulls, flattening the separation ratio to a constant in $H$ (verified empirically in Table~\ref{tab:app-v29-separation}).
+\emph{Scope qualifications:} The unbounded growth with $H$ occurs in the \emph{proxy-enabled} model at $\theta^* = 0$ (and for small signals $|\theta_1^*| = O(a)$) with shrinking tolerance $\varepsilon_R = 1/(2R)$; under a fixed nonzero signal $|\theta_1^*| = c_0 > 0$ independent of $R$, singleton witnesses separate $e_1$ from $-e_1$ in $O(c_0^{-2}\log(1/\delta))$ pulls, flattening the separation ratio to a constant in $H$. Moreover, this theorem does \emph{not} directly assert an $O_\delta(1)$ rate for the terminal-only or mean-margin-safeguarded production selector (Proposition~\ref{prop:f5-production-audit}).
 \end{theorem}
 
 \begin{proof}
-With diagonal $V_t = \operatorname{diag}(v_0, v_1)$ and posterior mean $(m_0, m_1)$, the exact conic regret of action $\mathsf{A}$ over $s = 2p - 1 \in [-1, 1]$ is $R_t(\mathsf{A}) = \min_{s \in [-1, 1]} \bigl[a m_0 - s m_1 + \beta_t \sqrt{a^2/v_0 + s^2/v_1}\bigr]$. Evaluating at the midpoint $s = 0$ gives $R_t(\mathsf{A}) \le a(|m_0| + \beta_t/\sqrt{v_0})$, which drops below $\varepsilon = a/2$ as soon as $|m_0| + \beta_t/\sqrt{v_0} \le 1/2$---an $R$-independent condition requiring only $v_0 = O_\delta(1)$ pulls of $e_0$ whenever $v_1 = O(1)$ (so $\log v_1$ does not inflate $\beta_t$). Under \textsc{CD-Joint} at $\theta^* = 0$ starting from $m_1 = 0$, $s^* = 0$ identically, so $\alpha_t^{\mathrm{CD}}(e_0) = \frac{a^2}{v_0(v_0 + 1)} > 0 = \alpha_t^{\mathrm{CD}}(\pm e_1)$; hence \textsc{CD-Joint} queries $e_0$ exclusively (never leaving $m_1 = 0$, and never triggering the $\varepsilon/2$ safeguard before stopping because $a\beta_t/\sqrt{v_0} > a/2 > \varepsilon/2$ while uncertified), giving $\mathbb{E}_0[\tau_{\mathrm{mix}}] = O_\delta(1)$.
+With diagonal $V_t = \operatorname{diag}(v_0, v_1)$ and posterior mean $(m_0, m_1)$, the exact conic regret of action $\mathsf{A}$ over $s = 2p - 1 \in [-1, 1]$ is $R_t(\mathsf{A}) = \min_{s \in [-1, 1]} \bigl[a m_0 - s m_1 + \beta_t \sqrt{a^2/v_0 + s^2/v_1}\bigr]$. Evaluating at the midpoint $s = 0$ gives $R_t(\mathsf{A}) \le a(|m_0| + \beta_t/\sqrt{v_0})$, which drops below $\varepsilon = a/2$ as soon as $|m_0| + \beta_t/\sqrt{v_0} \le 1/2$---an $R$-independent condition requiring only $v_0 = O_\delta(1)$ pulls of $e_0$ whenever $v_1 = O(1)$ (so $\log v_1$ does not inflate $\beta_t$). Under the unsafeguarded fixed-candidate mixture rule at $\theta^* = 0$ starting from $m_1 = 0$, $s^* = 0$ identically, so $\alpha_t^{\mathrm{CD}}(e_0) = \frac{a^2}{v_0(v_0 + 1)} > 0 = \alpha_t^{\mathrm{CD}}(\pm e_1)$; hence the mixture policy queries $e_0$ exclusively (never leaving $m_1 = 0$), and standard sub-Gaussian tail summation over $m_0$ gives $\mathbb{E}_0[\tau_{\mathrm{mix}}] = O_\delta(1)$.
 
 Conversely, for any singleton witness $s \in \{-1, +1\}$, $\alpha_t^{\mathrm{CD}}(\pm e_1) = \frac{1}{v_1(v_1 + 1)}$ whereas $\alpha_t^{\mathrm{CD}}(e_0) = \frac{a^2}{v_0(v_0 + 1)} = \frac{1}{R^2 v_0(v_0 + 1)}$, so greedy singleton acquisition queries $\pm e_1$ on every non-forced step whenever $v_1 < R v_0$. Stopping on $\mathsf{A}$ or $\mathsf{B}$ requires $a\beta_t/\sqrt{v_0} \le a/2$ (up to zero-mean noise $a m_0$), i.e.\ $v_0 \ge 4\beta_t^2 \ge 4\bigl(\log(v_0 v_1) + 2\log(1/\delta)\bigr)$ on the high-probability good event $\theta^* \in \Theta_t$. Because $v_0$ increases at most once every $q$ steps (or once $v_1 \ge R v_0$), reaching $v_0 \ge 4\log v_1$ forces $v_1 = \Omega_\delta(H\log(eH))$ and hence $\mathbb{E}_0[\tau_{\mathrm{sing}}] = \Theta_\delta(H\log(eH))$.
 \end{proof}
 
-Experiment~\texttt{v29} (\nolinkurl{experiment/simulated/exp_v29_mixture_separation_safeguard.py}, $4{,}800$ paired runs, $100\%$ certified, $0$ false certificates across every cell; Table~\ref{tab:app-v29-separation} and Fig.~\ref{fig:app-v27-v29}c--d) confirms both Theorem~\ref{thm:unbounded-mixture-separation} and its persistence under the exact production \textsc{CD-Joint} $\varepsilon/2$ safeguard: across $H \in \{4, 8, 16, 32, 64, 128\}$, production \textsc{CD-Joint} stays flat at $48.2$--$53.2$ observations ($0.0$ pulls of $\pm e_1$), while production \textsc{CD-Single-Witness} grows monotonically from $310.5$ to $12{,}019$ observations---a $\mathbf{238.7\times}$ ($[224.2, 256.1]$) separation at $H = 128$ under identical stopping! Under the small-signal perturbation $\theta_1^* = 0.25 a$, the separation persists identically ($239.0\times$ at $H = 128$), whereas under a fixed large signal $\theta_1^* = 0.25$ independent of $H$, the ratio flattens to $5.1\times$--$5.7\times$, transparently confirming the theorem's nonzero-$\theta^*$ scope boundary.
+\begin{proposition}[Production interface audit: terminal-only $\Omega(R^2)$ obstruction and mean-margin safeguard discrepancy]
+\label{prop:f5-production-audit}
+Consider the bounded-feature instance of Theorem~\ref{thm:unbounded-mixture-separation} ($a = 1/R$, $R \ge 2$, $\varepsilon = a/2$, $\Theta = \{\theta : \|\theta\|_2 \le 1\}$, $0 < \delta < 1/2$).
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em]
+  \item \textbf{Terminal-only quadratic lower bound (removing the nonterminal proxy).} If the query dictionary is restricted strictly to the three terminal features $\{e_1, -e_1, a e_0\}$ (matching the terminal-only interface of \texttt{SupportStructure}), then \emph{every} randomized policy that stops almost surely and is uniformly $(\varepsilon, \delta)$-correct over $\Theta$ satisfies
+  \begin{equation}
+    \mathbb{E}_0[\tau]
+    \;\ge\; 2 R^2 \operatorname{kl}\!\left(\tfrac{1}{2}, \delta\right)
+    \;=\; R^2 \log\frac{1}{4\delta(1 - \delta)}
+    \;\ge\; (1 - 2\delta)^2 R^2,
+    \label{eq:f5-terminal-lower}
+  \end{equation}
+  regardless of the acquisition score, candidate-selection rule, or stopping certificate. Moreover, directly adding $e_0$ as a \emph{terminal} does not preserve Theorem~\ref{thm:unbounded-mixture-separation}: placing $e_0 \in S(\mathsf{A})$ puts $a e_0 \in \operatorname{conv} S(\mathsf{A})$ (making $\mathsf{A}$ universally optimal for every $\theta$), whereas placing $e_0 \in S(\mathsf{B}) \setminus S(\mathsf{A})$ retains~\eqref{eq:f5-terminal-lower} via alternatives $\theta' = a e_0$ and $\theta'' = a e_1$.
+  \item \textbf{Positive-probability mean-margin safeguard discrepancy.} Even when the nonterminal proxy $e_0$ is retained in the query dictionary, the actual production mean-margin safeguard in \texttt{dagcert/acquisition.py} and \texttt{dagcert/adaptive\_ma.py} (replacing $g_{\mathrm{dual}}$ by the singleton contrast $e_{z_t} - e_{y_{\mathrm{opt}}}$ whenever $g_{\mathrm{dual}}^\top m_t > \varepsilon/2$) alters the query rule with positive probability: after one $e_0$ pull at $\theta^* = 0$ producing $\Sigma = \operatorname{diag}(\tfrac{1}{2}, 1)$ and $m = (u, 0)$ with $u \in [\tfrac{4}{5}, \tfrac{6}{5}]$ (probability $\mathbb{P}(\xi \in [\tfrac{8}{5}, \tfrac{12}{5}]) > 0$ for $\xi \sim \mathcal{N}(0, 1)$) and $\beta \ge 2$, both actions are uncertified, the optimistic terminal belongs to $\mathsf{A}$, and the optimal conic witness has $s^* = 0$ with $g_{\mathrm{dual}}^\top m = a u > a/4 = \varepsilon/2$. Thus the unsafeguarded mixture rule queries $e_0$, whereas the production safeguard replaces $g_{\mathrm{dual}}$ by $a e_0 \mp e_1$ and diverts acquisition onto nuisance arm $\pm e_1$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For (a), at $\theta = 0$ either $\mathbb{P}_0(\hat a = \mathsf{A}) \ge 1/2$ or $\mathbb{P}_0(\hat a = \mathsf{B}) \ge 1/2$. In the first case, compare to $\theta' = e_0 \in \Theta$ (where $V(\mathsf{B}) - V(\mathsf{A}) = a > \varepsilon$, so $\mathbb{P}_{\theta'}(\hat a = \mathsf{A}) \le \delta$): only $a e_0$ observations distinguish $\theta = 0$ from $\theta'$, each with Gaussian KL divergence $a^2/2$, so sequential change of measure and binary data processing yield $\frac{a^2}{2}\mathbb{E}_0[N_{a e_0}] \ge \operatorname{kl}(1/2, \delta)$. In the second case, compare to $\theta'' = a e_1 \in \Theta$ (where $V(\mathsf{A}) - V(\mathsf{B}) = a > \varepsilon$): only $\pm e_1$ observations distinguish the two models, each with divergence $a^2/2$, giving $\frac{a^2}{2}\mathbb{E}_0[N_{e_1} + N_{-e_1}] \ge \operatorname{kl}(1/2, \delta)$. Since each count is at most $\tau$ and $\operatorname{kl}(1/2, \delta) = \frac{1}{2}\log\frac{1}{4\delta(1-\delta)} \ge 2(\frac{1}{2}-\delta)^2 = \frac{1}{2}(1-2\delta)^2$, \eqref{eq:f5-terminal-lower} follows. For the terminal embeddings, $a e_0 = a e_0 + \frac{1-a}{2}e_1 + \frac{1-a}{2}(-e_1) \in \operatorname{conv}(S(\mathsf{A}) \cup \{e_0\})$, while if $e_0 \in S(\mathsf{B}) \setminus S(\mathsf{A})$, testing against $\theta' = a e_0$ changes every query mean by at most $a$ (divergence $\le a^2/2$).
+
+For (b), at $\Sigma = \operatorname{diag}(\tfrac{1}{2}, 1)$, $m = (u, 0)$, $u \in [\tfrac{4}{5}, \tfrac{6}{5}]$, and $\beta \ge 2$, the dual objective $a u + \beta\sqrt{a^2/2 + s^2}$ is uniquely minimized at $s^* = 0$ with mean contrast $a u \ge \tfrac{4}{5}a > \tfrac{1}{4}a = \varepsilon/2$. The optimistic inside value is $\beta$, exceeding the outsider upper bound $a(u + \beta/\sqrt{2}) < \beta$ (since $a \le \tfrac{1}{2}$, $u \le \tfrac{6}{5}$, $\beta \ge 2$), while $R(\mathsf{A}) = a(u + \beta/\sqrt{2}) > a/2$ and $R(\mathsf{B}) = -a u + \beta\sqrt{1 + a^2/2} \ge 2 - \tfrac{3}{5} > a/2$, so neither root certifies. For $g_{\mathrm{dual}} = (a, 0)$ the proxy vs.\ nuisance variance reductions are $a^2/6$ vs.\ $0$ (selecting $e_0$), whereas for the safeguarded contrast $(a, \mp 1)$ they are $a^2/6 \le 1/24$ vs.\ $1/2$ (selecting $\pm e_1$).
+\end{proof}
+
+Experiment~\texttt{v29} (\nolinkurl{experiment/simulated/exp_v29_mixture_separation_safeguard.py}, $6{,}600$ paired runs, $100\%$ certified, $0/6{,}600$ false certificates across every cell; Table~\ref{tab:app-v29-separation} and Fig.~\ref{fig:app-v27-v29}c--d) empirically validates \emph{both} Theorem~\ref{thm:unbounded-mixture-separation} and Proposition~\ref{prop:f5-production-audit}:
+\begin{enumerate}[label=(\roman*),leftmargin=1.8em]
+  \item \textbf{Exact proxy-enabled V4 separation:} Across $H = R = q \in \{4, 8, 16, 32, 64, 128\}$, the unsafeguarded proxy-enabled mixture rule (\textsc{V4 Mixture CD}) stays completely flat at $48.2$--$53.2$ observations ($0.0$ pulls of $\pm e_1$), while \textsc{V4 Singleton} grows as $\Theta_\delta(H\log(eH))$ from $310.5$ to $12{,}019.2$---a $\mathbf{238.7\times}$ ($[223.8, 255.7]$) separation at $H = 128$ under identical stopping (persisting at $239.0\times$ under small signal $\theta_1^* = 0.25 a$, and flattening to $5.05\times$--$5.72\times$ under fixed large signal $\theta_1^* = 0.25$).
+  \item \textbf{Actual production mean-margin safeguard discrepancy:} Implementing the exact production safeguard $g_{\mathrm{dual}}^\top m_t > \varepsilon/2$ (\textsc{Prod.\ CD-Joint}) triggers the singleton override on $60.7\%$--$70.7\%$ of trajectories across every $H$, diverting $62.2 \to 1{,}835.7$ pulls onto nuisance arm $\pm e_1$ and increasing mean stopping time from $126.9$ ($H{=}4$) to $1{,}904.1$ ($H{=}128$, $37.8\times$ above unsafeguarded \textsc{V4 Mixture CD}). Notably, \textsc{Prod.\ CD-Joint} still outperforms \textsc{Prod.\ CD-Single} by $2.45\times$--$8.56\times$ ($6.31\times$ at $H{=}128$), confirming that the safeguard preserves a substantial empirical benefit while genuinely breaking the $O_\delta(1)$ rate as proved in Proposition~\ref{prop:f5-production-audit}(b).
+  \item \textbf{Terminal-only $\Omega(R^2)$ obstruction:} Removing the nonterminal proxy $e_0$ (\textsc{Terminal-Only CD-Joint}) immediately causes mean stopping time to scale quadratically as $80.2 R^2 \to 107.0 R^2$ ($1{,}282.7$ at $H{=}4$, $6{,}044.5$ at $H{=}8$, $23{,}502.5$ at $H{=}16$, $109{,}569.4$ at $H{=}32$), strictly exceeding Proposition~\ref{prop:f5-production-audit}(a)'s information-theoretic KL lower bound $R^2 \log\frac{1}{4\delta(1-\delta)}$ at every $H$.
+\end{enumerate}
 
 \begin{table}[!htbp]
 \centering
-\caption{\textbf{Experiment \texttt{v29} (Program F V4): Unbounded bounded-feature acquisition separation under identical exact conic stopping and production $\varepsilon/2$ safeguard} ($150$ paired reps/cell at $\theta^*=0$, $100$ reps/cell for nonzero-$\theta^*$ checks; $100\%$ certified and $0$ false certificates in every cell).}
+\caption{\textbf{Experiment \texttt{v29} (Program F V4/V5): Proxy-enabled separation, actual production mean-margin safeguard discrepancy ($g_{\mathrm{dual}}^\top m_t > \varepsilon/2$), and terminal-only $\Omega(R^2)$ obstruction} ($6{,}600$ runs: $150$ paired reps/cell at $\theta^*=0$, $100$/cell for nonzero-$\theta^*$ caveats; $100.0\%$ certified and $\mathbf{0/6{,}600}$ false certificates everywhere).}
 \label{tab:app-v29-separation}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lcrrrrrrr@{}}
+\begin{tabular}{@{}lcrrrrrr@{}}
 \toprule
-\textbf{Signal regime} & $H{=}R{=}q$ & \textbf{\textsc{CD-Joint} $\mathbb{E}[\tau]$} [95\% CI] & \textbf{\textsc{CD-Single} $\mathbb{E}[\tau]$} [95\% CI] & \textbf{Ratio Sing / Mix} [95\% CI] & \textbf{Mix $e_0$ / $e_1$} & \textbf{Sing $e_0$ / $e_1$} & \textbf{FC} \\
+\textbf{Regime} & $H{=}R$ & \textbf{\textsc{V4 Mix} $\mathbb{E}[\tau]$} & \textbf{\textsc{V4 Sing} $\mathbb{E}[\tau]$} & \textbf{V4 Ratio} [95\% CI] & \textbf{\textsc{Prod.\ CD-Joint} $\mathbb{E}[\tau]$} (SG\% / $e_1$) & \textbf{Prod.\ S/M} & \textbf{\textsc{Term-Only} $\mathbb{E}[\tau]$ ($\tau/R^2$)} \\
 \midrule
-\multirow{6}{*}{$\theta^* = (0, 0)$ (exact V4)}
-  & $4$   & $\mathbf{53.2}$ [$48.3$, $57.8$] & $310.5$ [$286.4$, $335.4$]     & $\mathbf{5.84\times}$ [$5.53$, $6.18$]     & $53.2 / 0.0$ & $77.6 / 232.9$    & $0$ \\
-  & $8$   & $\mathbf{52.1}$ [$46.5$, $57.6$] & $626.3$ [$568.0$, $685.8$]     & $\mathbf{12.01\times}$ [$11.43$, $12.68$]  & $52.1 / 0.0$ & $78.3 / 548.0$    & $0$ \\
-  & $16$  & $\mathbf{48.3}$ [$43.9$, $52.7$] & $1{,}371.0$ [$1{,}265$, $1{,}480$] & $\mathbf{28.37\times}$ [$26.49$, $30.65$] & $48.3 / 0.0$ & $85.7 / 1{,}285$  & $0$ \\
-  & $32$  & $\mathbf{48.2}$ [$44.1$, $52.5$] & $2{,}766.5$ [$2{,}576$, $2{,}961$] & $\mathbf{57.36\times}$ [$53.71$, $61.53$] & $48.2 / 0.0$ & $86.5 / 2{,}680$  & $0$ \\
-  & $64$  & $\mathbf{50.6}$ [$45.9$, $55.2$] & $6{,}178.1$ [$5{,}762$, $6{,}602$] & $\mathbf{122.12\times}$ [$114.1$, $131.0$] & $50.6 / 0.0$ & $96.5 / 6{,}082$  & $0$ \\
-  & $128$ & $\mathbf{50.4}$ [$45.3$, $55.7$] & $12{,}019.2$ [$11{,}149$, $12{,}895$] & $\mathbf{238.67\times}$ [$224.2$, $256.1$] & $50.4 / 0.0$ & $93.9 / 11{,}925$ & $0$ \\
+\multirow{6}{*}{$\theta^* = (0, 0)$}
+  & $4$   & $\mathbf{53.2}$ [$48.3, 57.9$] & $310.5$ [$286, 336$]       & $\mathbf{5.84\times}$ [$5.54, 6.18$]     & $126.9$ ($70.7\%$ / $62.2$)    & $2.45\times$ & $1{,}282.7$ ($80.2 R^2$) \\
+  & $8$   & $\mathbf{52.1}$ [$46.5, 57.7$] & $626.3$ [$569, 686$]       & $\mathbf{12.01\times}$ [$11.4, 12.7$]    & $162.0$ ($69.3\%$ / $99.7$)    & $3.87\times$ & $6{,}044.5$ ($94.4 R^2$) \\
+  & $16$  & $\mathbf{48.3}$ [$43.9, 52.8$] & $1{,}370.9$ [$1{,}264, 1{,}484$] & $\mathbf{28.37\times}$ [$26.5, 30.6$] & $256.8$ ($66.0\%$ / $192.6$)   & $5.34\times$ & $23{,}502.5$ ($91.8 R^2$) \\
+  & $32$  & $\mathbf{48.2}$ [$44.1, 52.5$] & $2{,}766.8$ [$2{,}581, 2{,}964$] & $\mathbf{57.36\times}$ [$53.6, 61.7$] & $323.3$ ($60.7\%$ / $262.8$)   & $8.56\times$ & $109{,}569.4$ ($107.0 R^2$) \\
+  & $64$  & $\mathbf{50.6}$ [$45.9, 55.2$] & $6{,}178.6$ [$5{,}763, 6{,}602$] & $\mathbf{122.12\times}$ [$114, 131$]  & $733.8$ ($70.0\%$ / $665.4$)   & $8.42\times$ & --- ($\Omega(R^2)$) \\
+  & $128$ & $\mathbf{50.4}$ [$45.3, 55.7$] & $12{,}019.2$ [$11{,}150, 12{,}895$] & $\mathbf{238.67\times}$ [$224, 256$] & $1{,}904.1$ ($63.3\%$ / $1{,}836$) & $6.31\times$ & --- ($\Omega(R^2)$) \\
 \midrule
-Small $\theta_1^* = 0.25 a$ & $128$ & $\mathbf{49.2}$ [$43.3$, $55.2$] & $11{,}745.3$ [$10{,}639$, $12{,}868$] & $\mathbf{238.97\times}$ [$220.7$, $260.6$] & $49.2 / 0.0$ & $91.8 / 11{,}654$ & $0$ \\
-Fixed $\theta_1^* = 0.25$ (caveat) & $8 / 32 / 128$ & $\mathbf{51.5 / 48.4 / 49.2}$ & $260.0 / 276.9 / 266.7$ & $5.05\times / 5.72\times / 5.43\times$ & $e_0$ only & flat in $H$ & $0$ \\
+$\theta_1^* = 0.25 a$ & $128$ & $\mathbf{49.2}$ [$43.4, 55.0$] & $11{,}745.3$ [$10{,}639, 12{,}868$] & $\mathbf{238.97\times}$ [$221, 261$] & $1{,}774.4$ ($64.0\%$ / $1{,}712$) & $6.62\times$ & --- \\
+Fixed $\theta_1^* = 0.25$ & $8 / 32 / 128$ & $\mathbf{51.5 / 48.4 / 49.2}$ & $260.0 / 276.9 / 266.7$ & $5.05 / 5.72 / 5.43\times$ & $104.4 / 131.4 / 153.3$ ($62$--$70\%$) & $2.49 / 2.11 / 1.74\times$ & --- \\
 \bottomrule
 \end{tabular}%
 }
@@ -8829,6 +8857,11 @@ We now split into two exhaustive cases on $s_{\mathrm{opt}}(v_t)$:
 \end{itemize}
 In both cases, $\log(\det V_{t+1}/\det V_t) = \log(1 + \|\phi_{x^*}\|_{V_t^{-1}}^2) \ge r_t$. Summing over $t \in \mathcal{T}_{\mathrm{meas}}$, telescoping to $\log(\det V_\tau / \lambda^d)$, multiplying by $c_{\mathrm{m,max}}$, and adding the structural expansion cost from (a) establishes~\eqref{eq:joint-cost-bound-agg}.
 \end{proof}
+
+\begin{remark}[Non-unit noise scaling $\chi = \min(1, \sigma^2)$ and unguarded-override scope]
+\label{rem:bv9-chi-scaling}
+When $\sigma \neq 1$, \texttt{GrowingLinearPosterior} stores the unscaled precision update $V_{t+1} = V_t + \phi_x \phi_x^\top$ while the acquisition score denominator uses $\sigma^2 + \|\phi_x\|_{V_t^{-1}}^2$. For general $\sigma > 0$, the exact ratio satisfies $\frac{\|\phi_x\|_{V_t^{-1}}^2}{\sigma^2 + \|\phi_x\|_{V_t^{-1}}^2} \le \frac{1}{\chi}\log\bigl(1 + \|\phi_x\|_{V_t^{-1}}^2\bigr)$ with $\chi := \min(1, \sigma^2)$ (so non-unit noise introduces an explicit $\chi^{-1}$ factor in~\eqref{eq:joint-cost-bound-agg} when bounding virtual score progress against stored determinant gain). Moreover, Theorem~\ref{thm:joint-cost-complexity} applies to the aggregate-scoring rule with the stated query-span discovery check; Section~\ref{app:completeness-and-symbolic} shows that the unguarded post-selection contrast override in the legacy code can defeat this assumption and establishes an observable stored-update information-floor wrapper that eliminates both the live-lock and the $\chi$-mismatch.
+\end{remark}
 
 \subsection{Information-Theoretic Complexity of Discovering a Decision}
 \label{app:discovery-complexity}
@@ -9510,6 +9543,166 @@ To measure how close \textsc{Joint-Cost CD-Joint} comes to the exact information
 \label{fig:app-v25-v26}
 \end{figure}
 
+\subsection{Observable Completeness Safeguards and Symbolic Capacity-Aware Exchange Certificates (\texttt{v30}, \texttt{v31})}
+\label{app:completeness-and-symbolic}
+
+Two structural gaps remain in the preceding growing-DAG theory: (i) ensuring \emph{unconditional finite termination} of the implemented \textsc{Joint-Cost CD-Joint} control flow when an unguarded contrast override or an orthogonal active frontier could otherwise cause a live-lock (Program~B V10--V12); and (ii) tightening both Lipschitz-residual transport (jointly over $(\theta, b)$ rather than decoupled) and frontier pruning on \emph{resource-constrained} commuting DAGs where target upgrades cost more than rival moves yet spare budget permits provably safe symbolic exchange (Program~E V9, V11, V12, and optional-certificate composition).
+
+\paragraph{Reachable live-locks and the observable information-floor completeness wrapper (Program~B V10--V12).}
+In the legacy \texttt{joint\_cost\_cd\_joint} control flow, the post-selection contrast override (\texttt{if not aligned or regret <= 2.5*eps}) can replace an informative aggregate measurement proposal by a zero-score tie winner whenever the active frontier's contrast is orthogonal to all materialized terminals:
+\begin{itemize}[leftmargin=1.6em]
+  \item \textbf{B V10 absorbing loop (\texttt{BV10AbsorbingTreeDAG}):} On a $3$-leaf tree ($A$: terminal $z_0 = 0$; $B$: terminal $x = e_1$ and point-envelope frontier $v = 2 e_2$; $\lambda = \sigma = c_{\mathrm{meas}} = 1$, $c_{\mathrm{exp}} = 3$, $\delta = \tfrac{1}{4}$, $\varepsilon = (1 + \sqrt{\log 32})/8$, $\theta^* = 0$), the unguarded override repeatedly queries $z_0 = 0$ on a positive-probability event, leaving $V_t$ and $\widehat\theta_t$ invariant forever.
+  \item \textbf{B V11 Gaussian retention stall (\texttt{BV11RetentionStallTreeDAG}):} Retaining a fraction $\gamma \in (0, 1]$ of the aggregate score alone does \emph{not} guarantee termination: on a $4$-leaf tree ($A$: terminal $y = e_1$; $B$: terminal $z_0 = 0$ and point-envelope frontiers $u = \frac{3}{2}e_1$, $v = e_1 + 2e_2$; $\lambda = 16$, $\sigma = c_{\mathrm{meas}} = 1$, $c_{\mathrm{exp}} = 3$, $\theta^* = \theta_0 = e_1$, $B_\theta = 1$, $\delta = \tfrac{1}{4}$, $\varepsilon = \tfrac{1}{4}$), on an event of probability at least $\frac{3}{4} - 2e^{-2} > 0$, even $\gamma = 1$ score retention measures $y = e_1$ forever with vanishing determinant gain $\log(1 + \frac{1}{16 + n}) \to 0$ and never expands $u$ or $v$.
+\end{itemize}
+
+\begin{theorem}[Observable information-floor completeness and certified finite-precision reserve (Program~B V11/V12)]
+\label{thm:observable-completeness-v12}
+Consider any finite implicit search DAG $G^*$ with zero-residual linear terminals ($\bar\xi = 0$), leaf costs $c_x \in [c_{\min}, c_{\max}]$, stored unscaled precision matrix $V_t = \lambda I_d + \sum_{s < t} \phi_{x_s}\phi_{x_s}^\top$, and stored-update information rate
+\[
+  J_t(x) := \frac{1}{c_x}\log\bigl(1 + \phi_x^\top V_t^{-1}\phi_x\bigr).
+\]
+At each uncertified checkpoint, let $y_t \in \argmax_{y \in T_t} \phi_y^\top m_t$ be the empirical-best materialized terminal, choose a candidate root action $a_t$ with $y_t \in T_t(a_t)$, and cap every outside materialized terminal's upper bound by the empirical-leader singleton bound $\widetilde U_t(z) := \min\bigl(U_t(z),\, (\phi_z - \phi_{y_t})^\top m_t + \beta_t \|\phi_z - \phi_{y_t}\|_{V_t^{-1}}\bigr)$ (preserving exact soundness).
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em]
+  \item \textbf{Exact observable information-floor completeness (V11).} Fix any $\vartheta \in (0, 1]$ and define $\tau_t := \frac{\vartheta}{c_{\max}}\log\bigl(1 + \frac{\varepsilon^2}{4\beta_t^2}\bigr)$. Test the \emph{actual} post-override measurement proposal $x_{\mathrm{prop}}$ against $J_t(x_{\mathrm{prop}}) \ge \tau_t$; if it fails, fall back to $x_{\max} \in \argmax_{x \in T_t} J_t(x)$ if $J_t(x_{\max}) \ge \tau_t$; if every $x \in T_t$ satisfies $J_t(x) < \tau_t$, expand the active frontier challenger $v_t \in F_t$. Then: (i) whenever the active challenger $v_t$ is a materialized terminal ($v_t \in T_t$), $\max_{x \in T_t} J_t(x) > \tau_t$ holds \emph{deterministically}, so the fallback branch can only trigger on a frontier node $v_t \in F_t$; (ii) every executed measurement increases $\log\det V_t$ by at least $c_{\min}\tau_t$, with zero $\chi = \min(1, \sigma^2)$ mismatch; and (iii) since $G^*$ is finite and $\beta_t = O(\sqrt{\log t})$, every trajectory terminates in finite time with a valid $\varepsilon$-certificate (with anytime coverage $\ge 1 - \delta$ whenever $\theta^* \in \Theta_t$).
+  \item \textbf{Certified finite-precision reserve without equality-refinement loops (V12).} Define $a_* := \frac{3}{4}\varepsilon$, $b_t := \max(1, \beta_t)$, and the rational reserve floor $T_t := \frac{a_*^2}{c_{\max}(4 b_t^2 + a_*^2)}$. Compute validated rational enclosures of width $\le \varepsilon/8$ for all terminal means and singleton upper bounds and validated rational log enclosures of width $\le T_t/8$ for $J_t(x)$ (via range reduction $1 + \nu = 2^k y$ and monotone alternating-free series $\log u = 2\sum_{r \ge 0} t^{2r+1}/(2r+1)$, \texttt{run\_v12\_exact\_rational\_checkpoint} in \nolinkurl{dagcert/symbolic_exchange.py}). Accepting a terminal iff its validated lower rate satisfies $\underline J_t(x) \ge T_t / 2$ (else expanding the active frontier) preserves guaranteed active-terminal feasibility and finite termination using purely finite-precision rational arithmetic with zero unresolved-equality loops.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (a), suppose $a_t$ is uncertified and the active maximizer is a materialized outside terminal $z \in T_t \setminus T_t(a_t)$ with $\widetilde U_t(z) > \varepsilon$. By maximality of $y_t$, $(\phi_z - \phi_{y_t})^\top m_t \le 0$, so $\beta_t \|\phi_z - \phi_{y_t}\|_{V_t^{-1}} \ge \widetilde U_t(z) > \varepsilon$. By the triangle inequality, $\max\bigl(\|\phi_z\|_{V_t^{-1}},\, \|\phi_{y_t}\|_{V_t^{-1}}\bigr) > \frac{\varepsilon}{2\beta_t}$, whence $\max_{x \in T_t} J_t(x) > \frac{1}{c_{\max}}\log\bigl(1 + \frac{\varepsilon^2}{4\beta_t^2}\bigr) \ge \tau_t$. Thus if $\max_{x \in T_t} J_t(x) < \tau_t$, the active challenger $v_t$ cannot be a terminal and must belong to $F_t$. Because each expansion shrinks the finite set $V^* \setminus I_t$, only finitely many expansions can occur. Between expansions, if $N$ measurements occur with radius bounded by $\beta_t = O(\sqrt{\log t})$, telescoping $\sum \log(\det V_{s+1}/\det V_s) \le d\log(1 + N L_\phi^2 / (\lambda d))$ contradicts $\sum c_x J_s(x) = \Omega\bigl(N / \log(e N)\bigr)$, forcing finite termination.
+
+For (b), an approximate leader $y$ selected from width-$\le \varepsilon/8$ mean intervals satisfies $m_z - m_y \le \varepsilon/8$. With singleton upper-bound excess $\le \varepsilon/8$, $\widetilde U_t^{\mathrm{hi}}(z) > \varepsilon$ implies $b_t \|\phi_z - \phi_y\|_{V_t^{-1}} > \varepsilon - \frac{\varepsilon}{8} - \frac{\varepsilon}{8} = \frac{3}{4}\varepsilon = a_*$, so $\max_{x \in \{z, y\}} \phi_x^\top V_t^{-1}\phi_x > \frac{a_*^2}{4 b_t^2}$. Using $\log(1 + u) \ge \frac{u}{1 + u}$ gives $\max_{x \in T_t} J_t(x) > T_t$; subtracting the rate-enclosure width $\le T_t/8$ ensures $\max_{x \in T_t} \underline J_t(x) > \frac{7}{8} T_t > \frac{1}{2} T_t$, guaranteeing an accepted query with exact determinant gain $\ge \frac{1}{2} c_{\min} T_t$ and eliminating all boundary-equality ties.
+\end{proof}
+
+\noindent\emph{Implementation note.} The production campaign runner (\texttt{policy="joint\_cost\_cd\_complete"} in \nolinkurl{dagcert/joint_cost_growing.py}) executes the observable information-floor wrapper of Theorem~\ref{thm:observable-completeness-v12}(a) in \texttt{float64} (default $\vartheta = 0.95$, with optional \texttt{guard\_use\_v12\_reserve=True} for the $T_t/2$ reserve), while \texttt{run\_v12\_exact\_rational\_checkpoint} in \nolinkurl{dagcert/symbolic_exchange.py} provides the standalone exact \texttt{fractions.Fraction} verifier of part~(b).
+
+Experiment~\texttt{v30} (\nolinkurl{experiment/simulated/exp_v30_completeness_safeguard_audit.py}, $4{,}240$ campaigns + $200$ exact rational V12 audits, $\mathbf{0/4{,}240}$ false certificates; Table~\ref{tab:app-v30-completeness} and Fig.~\ref{fig:app-v30-v31}a--b) confirms both the live-lock cure and zero benchmark overhead:
+(i) on \texttt{BV10AbsorbingTreeDAG} ($n{=}400$), unchanged \textsc{Joint-Cost CD} stalls on $88.0\%$ of runs ($12.0\%$ certified, mean cost $534.6$), whereas \textsc{Info-Floor Complete} certifies $\mathbf{100.0\%}$ at cost $\mathbf{104.8}$ ($5.10\times$ cheaper than original and $2.06\times$ cheaper than retention-only);
+(ii) on \texttt{BV11RetentionStallTreeDAG} ($n{=}200$), \emph{both} original and retention-only stall on $\mathbf{100.0\%}$ of runs ($0\%$ certified at $5{,}000$ evals), whereas \textsc{Info-Floor Complete} certifies $\mathbf{100.0\%}$ ($3{,}162$ evals under the V11 floor; $11{,}340$ evals under the V12 reserve, $40/40$ certified, $0$ FC);
+(iii) across all six \texttt{v19} benchmark cells (Commuting $D{=}5$ and $8$-Stage Workflows $4^8$ across $c_{\mathrm{exp}} \in \{0.01, 1, 100\}$, $n{=}200$/cell), paired total-cost ratios (\textsc{Complete} / \textsc{Orig.}) lie in $\mathbf{0.9936\times}$--$\mathbf{1.0000\times}$ (zero overhead, while lifting hard $c_{\mathrm{exp}}=100$ workflow certification from $78.0\% \to \mathbf{83.0\%}$); and
+(iv) all $200/200$ exact \texttt{Fraction} V12 checkpoints satisfy every theorem invariant.
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Experiment \texttt{v30} (Program~B V10--V12): Live-lock cure on exact counterexamples and zero-overhead audit on \texttt{v19} benchmarks} ($4{,}240$ runs + $200/200$ exact \texttt{Fraction} V12 checkpoint audits; $\mathbf{0/4{,}240}$ false certificates everywhere).}
+\label{tab:app-v30-completeness}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+\textbf{Benchmark ($n$)} & \textbf{Policy} & \textbf{Cert (\%)} & \textbf{Evals} [95\% CI] & \textbf{Exp.} & \textbf{Total Cost} [95\% CI] & \textbf{Paired Cost Ratio} [95\% CI] & \textbf{FC} \\
+\midrule
+\multirow{3}{*}{\shortstack[l]{B V10 Absorbing\\($n{=}400$, cap $600$)}}
+  & \textsc{Orig.\ Joint-Cost}    & $12.0$           & $531.6$ [$513, 549$] & $1.0$ & $534.6$ [$516, 552$] & --- & $0$ \\
+  & \textsc{Retention-Only (V10)} & $\mathbf{100.0}$ & $212.0$ [$198, 226$] & $1.5$ & $216.4$ [$202, 231$] & --- & $0$ \\
+  & \textbf{\textsc{Info-Floor Guard}} & $\mathbf{100.0}$ & $\mathbf{100.4}$ [$93.8, 107$] & $1.5$ & $\mathbf{104.8}$ [$98.1, 112$] & --- & $\mathbf{0}$ \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{B V11 Retention Stall\\($n{=}200$, cap $5\mathrm{k}$;\\V12 res.: $n{=}40$, $16\mathrm{k}$)}}
+  & \textsc{Orig.\ Joint-Cost}    & $0.0$            & $5{,}000^*$          & $1.0$ & $5{,}003^*$ & --- & $0$ \\
+  & \textsc{Retention-Only (V10)} & $0.0$            & $5{,}000^*$          & $1.0$ & $5{,}003^*$ & --- & $0$ \\
+  & \textbf{\textsc{Info-Floor Guard} (V11)} & $\mathbf{100.0}$ & $\mathbf{3{,}162}$ [$3{,}158, 3{,}167$] & $3.0$ & $\mathbf{3{,}171}$ [$3{,}167, 3{,}176$] & --- & $\mathbf{0}$ \\
+  & \textbf{\textsc{Info-Floor Guard} (V12 res.)} & $\mathbf{100.0}$ & $11{,}340$ [$11{,}329, 11{,}352$] & $3.0$ & $11{,}349$ [$11{,}338, 11{,}361$] & --- & $\mathbf{0}$ \\
+\midrule
+Commuting $D{=}5$ ($c_{\mathrm{exp}}{=}.01$, $200$) & \textsc{Guard} / \textsc{Orig.} & $100 / 100$ & $24.9 / 24.9$ & $229 / 229$ & $27.2 / 27.2$ & $\mathbf{1.0000\times}$ [$1.000, 1.000$] & $0$ \\
+Commuting $D{=}5$ ($c_{\mathrm{exp}}{=}1$, $200$)   & \textsc{Guard} / \textsc{Orig.} & $100 / 100$ & $116.7 / 117.1$ & $31.9 / 31.9$ & $148.6 / 149.0$ & $\mathbf{0.9969\times}$ [$0.991, 1.000$] & $0$ \\
+Commuting $D{=}5$ ($c_{\mathrm{exp}}{=}100$, $200$) & \textsc{Guard} / \textsc{Orig.} & $\mathbf{100.0} / 99.5$ & $161.6 / 168.3$ & $29.9 / 29.9$ & $3{,}156 / 3{,}162$ & $\mathbf{0.9979\times}$ [$0.994, 1.000$] & $0$ \\
+Workflow $4^8$ ($c_{\mathrm{exp}}{=}.01$, $200$)    & \textsc{Guard} / \textsc{Orig.} & $100 / 100$ & $90.0 / 90.0$ & $370 / 370$ & $93.7 / 93.7$ & $\mathbf{1.0000\times}$ [$1.000, 1.000$] & $0$ \\
+Workflow $4^8$ ($c_{\mathrm{exp}}{=}1$, $200$)      & \textsc{Guard} / \textsc{Orig.} & $98.5 / 98.5$ & $401.2 / 402.7$ & $66.9 / 66.9$ & $468.2 / 469.6$ & $\mathbf{0.9969\times}$ [$0.981, 1.013$] & $0$ \\
+Workflow $4^8$ ($c_{\mathrm{exp}}{=}100$, $200$)    & \textsc{Guard} / \textsc{Orig.} & $\mathbf{83.0} / 78.0$ & $826.5 / 867.1$ & $58.9 / 59.0$ & $6{,}720 / 6{,}763$ & $\mathbf{0.9936\times}$ [$0.990, 0.997$] & $0$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Joint $(\theta, b)$ residual-flow LP, dual-certified fractional capacity exchange, and sound composition (Program~E V9/V11/V12).}
+Beyond observable completeness, two geometric refinements tighten frontier upper bounds without expanding exponentially large subtrees. First, in Theorem~\ref{thm:lipschitz-impossibility}, decoupled anchor propagation takes the parameter supremum separately over each terminal--anchor link; optimizing $(p, \lambda, f)$ jointly cancels both common residual offsets and parameter uncertainty along the anchor contrast subspace. Second, on \emph{resource-constrained commuting-upgrade DAGs}---canonical move sets $P \subset \mathcal{M}$ of exact cardinality $D$ (at most one variant per site $s \in \{1, \dots, n\}$), additive features $\sum_{m \in P} g_m$, and nonnegative resource vectors $c_m \in \mathbb{R}_+^r$ satisfying $\sum_{m \in P} c_m \le B$---a target move $a = (s_a, \alpha)$ with $c_a \not\le c_b$ fails coordinatewise dominance ($c_a \le c_b$, E V11), yet can still be swapped safely into every legal completion of a frontier cell $P$ whenever a validated capacity envelope $U$ satisfies $U + c_a - c_b \le B$.
+
+\begin{theorem}[Joint $(\theta, b)$ residual-flow LP, partial identification, and dual-certified fractional capacity exchange (Program~E V9/V11/V12)]
+\label{thm:ev9-ev12-symbolic}
+\leavevmode
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em]
+  \item \textbf{Exact joint $(\theta, b)$ residual-flow witness LP and partial identification (E V9).} Let $G = (V_G, E_G)$ be a weighted graph with $L$-Lipschitz residual $|b(u) - b(w)| \le L a_e$ on each edge $e = (u, w)$, retained terminals $Y$, measured anchors $A$ with valid payoff intervals $f(a) = \phi(a)^\top\theta^* + b(a) \in [l_a, u_a]$, excluded node $v$ with anchor feature $\psi_v$ (and feature slack $s_v$), and parameter confidence set $\Theta$ with support function $h_\Theta$. For any $p \in \Delta(Y)$, zero-sum anchor weights $\lambda \in \mathbb{R}^{|A|}$ ($\mathbf{1}^\top\lambda = 0$), and oriented edge flows $f$ satisfying flow conservation $B f + P p + E_A \lambda = e_v$,
+  \begin{equation}
+    f(v) - \max_{y \in Y} f(y)
+    \;\le\;
+    h_\Theta\!\left(\psi_v - \sum_{y \in Y} p_y \phi(y) - \sum_{a \in A} \lambda_a \phi(a)\right)
+    + \sum_{a \in A}\bigl(u_a \lambda_a^+ - l_a \lambda_a^-\bigr)
+    + L\sum_{e \in E_G} a_e |f_e| + s_v.
+    \label{eq:ev9-joint-flow}
+  \end{equation}
+  In particular, the common residual offset cancels identically, and a finite upper bound \emph{independent of parameter uncertainty} ($\Theta = \mathbb{R}^d$) exists if and only if $\psi_v \in \operatorname{conv}(\phi(Y)) + W_A$, where $W_A := \operatorname{span}\{\phi(a) - \phi(a_0) : a \in A\}$ (\texttt{check\_partial\_identification}, \texttt{solve\_joint\_residual\_flow\_lp}).
+  \item \textbf{Dual-certified fractional capacity envelopes and full-case symbolic exchange (E V11/V12).} On a resource-constrained commuting-upgrade DAG, fix a feasible partial state $Q$, permitted unused sites $I$, and remaining move count $q = D - |Q|$. For each resource coordinate $\ell \in \{1, \dots, r\}$, any nonnegative dual multipliers $(\lambda_i)_{i \in I}, \tau \ge 0, (\nu_k)_{k=1}^r \ge 0$ satisfying
+  \begin{equation}
+    \lambda_{i(m)} + \tau + \sum_{k=1}^r \nu_k c_{m, k} \;\ge\; c_{m, \ell}
+    \qquad\text{for every catalog move } m \text{ on site } i(m) \in I
+    \label{eq:ev12-dual}
+  \end{equation}
+  certifies the sound capacity upper envelope $U_\ell^*(Q, I, q) := \min\bigl(B_\ell,\, c_\ell(Q) + \sum_{i \in I}\lambda_i + q\tau + \sum_{k=1}^r \nu_k (B_k - c_k(Q))\bigr) \ge \max_{R \in \mathcal{R}(Q, I, q)} c_\ell(Q \cup R)$ over all legal continuations (including dead-end subtrees), tightening monotonically under nested refinement ($U^*(Q') \le U^*(Q)$ for $Q' = Q \cup \{m\}$). Partitioning all excluded completions of a frontier cell $P$ for target move $a = (s_a, \alpha)$ into (i) wrong variant $(s_a, \beta) \in P$ ($U + c_a - c_{s_a, \beta} \le B$), (ii) absent-site completions $Q = P, I = \mathrm{unused}\setminus\{s_a\}$ (optimizing a mixture over eligible swaps $E_U(P) := \{b \in P : U + c_a - c_b \le B\}$), and (iii) every feasible future wrong-variant cell $Q_\beta = P \cup \{(s_a, \beta)\}$ yields a sound symbolic regret upper bound $U_E(a, P)$ (\texttt{certify\_commuting\_cell\_exchange}) without expanding $P$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (a), writing $f(v) - \sum_{y \in Y} p_y f(y) = (\psi_v - \sum_y p_y \phi(y) - \sum_a \lambda_a \phi(a))^\top\theta^* + \sum_a \lambda_a f(a) + (e_v - P p - E_A\lambda)^\top b + (\phi(v) - \psi_v)^\top\theta^*$, substituting $e_v - P p - E_A\lambda = B f$ with $(B f)^\top b = \sum_{e=(u,w)} f_e(b(u) - b(w)) \le L\sum_e a_e |f_e|$, and bounding $\lambda_a f(a) \le u_a\lambda_a^+ - l_a\lambda_a^-$ proves~\eqref{eq:ev9-joint-flow}; over $\Theta = \mathbb{R}^d$, $h_\Theta(g) < \infty \iff g = 0 \iff \psi_v \in \operatorname{conv}(\phi(Y)) + W_A$. For (b), for any legal completion $R$ of $|R| = q$ distinct-site moves in $I$ with $c(R) \le B - c(Q)$, summing~\eqref{eq:ev12-dual} over $m \in R$ uses at most one move per site $i \in I$, giving $c_\ell(R) \le \sum_{i \in I}\lambda_i + q\tau + \sum_k \nu_k c_k(R) \le \sum_{i \in I}\lambda_i + q\tau + \sum_k \nu_k (B_k - c_k(Q))$; adding $c_\ell(Q)$ and intersecting with $B_\ell$ proves $c_\ell(Q \cup R) \le U_\ell^*$. For any legal excluded completion $Z$ in an eligible case with $U + c_a - c_b \le B$, the swapped completion $Z' := (Z \setminus \{b\}) \cup \{a\}$ is feasible ($c(Z') = c(Z) + c_a - c_b \le U + c_a - c_b \le B$, exact size $D$, distinct sites, and $a \in Z' \implies Z' \in S^*(a)$), so $f(Z) - \max_{Y \in S^*(a)} f(Y) \le f(Z) - f(Z') = (g_b - g_a)^\top\theta^* + b(Z) - b(Z')$; averaging over any mixture $p \in \Delta(E_U(P))$ and taking the maximum across all three exhaustive cases proves soundness of $U_E(a, P)$.
+\end{proof}
+
+\begin{proposition}[Sound optional-certificate composition (\texttt{syn:v12-composition})]
+\label{prop:v12-composition}
+Let $U_B(a, v)$ be the B V11/V12 empirical-leader-capped conic bound of Theorem~\ref{thm:observable-completeness-v12} and let $U_E(a, v) \in [-\infty, +\infty]$ be any optional sound symbolic bound (such as Theorem~\ref{thm:ev9-ev12-symbolic}(b), cached by action--cell pair $(a, v)$). Replacing every node bound by $\widetilde U(a, v) := \min\bigl(U_B(a, v),\, U_E(a, v)\bigr)$ preserves \emph{both} anytime $\delta$-soundness (whenever $\theta^* \in \Theta_t$ and any cross-action residual Lipschitz constant $L$ is independently justified, not inferred from same-action feature envelopes) \emph{and} finite completeness (Theorem~\ref{thm:observable-completeness-v12}).
+\end{proposition}
+
+\begin{proof}
+Soundness holds pointwise since $\max_{z \in Z^*(v)\setminus S^*(a)} r^*(a; z) \le U_B(a, v)$ and $\le U_E(a, v)$ imply the same for their minimum. Completeness holds because $\widetilde U(a, v) \le U_B(a, v)$ strictly retains every empirical-leader singleton terminal cap, so any active uncertified terminal still satisfies $\max_{x \in T_t} J_t(x) > \tau_t$ (or $> T_t/2$), preserving finite termination.
+\end{proof}
+
+Experiment~\texttt{v31} (\nolinkurl{experiment/simulated/exp_v31_symbolic_constrained_exchange.py}, $1{,}584$ Part~A campaigns + $1{,}200$ Part~B LP solves; $\mathbf{0/1{,}584}$ false certificates, $\mathbf{100\%}$ verified dual certificates~\eqref{eq:ev12-dual}, and $\mathbf{100\%}$ Part~B soundness; Table~\ref{tab:app-v31-symbolic} and Fig.~\ref{fig:app-v30-v31}c--d) empirically confirms both theorems:
+(i) on coupled $2$-resource commuting DAGs (\texttt{A1\_coupled\_2res}, where $c_a = (2, 0.5)$, standard moves cost $(1, 1)$, heavy rival moves couple $(2, 2)$, and $B = (D + 2.15, D + 1.05)$), \emph{both} E V11 dominance and E V12 top-$q$ fail on depth-$1$ cells ($0\%$ depth-$1$ certification), whereas \textsc{Composed V12-LP} certifies $100\%$ of depth-$1$ cells via cross-resource dual coupling, slashing total cost by $\mathbf{4.28\times}$--$\mathbf{5.41\times}$ vs.\ \textsc{Plain Complete} (cutting expansions $3.29\times$ and evaluations $5.57\times$ at $D{=}6$, $8{,}778$ feasible leaves) and by $\mathbf{2.29\times}$--$\mathbf{3.00\times}$ vs.\ both \textsc{V11-Dom} and \textsc{V12-Top-$q$};
+(ii) on uncoupled $1$-resource slack DAGs (\texttt{A2\_uncoupled\_1res}, $n = 2D$, $c_a = 2$, $c_{\mathrm{other}} = 1$, $B = D + 1$, up to $59{,}136$ leaves), \textsc{V12-Top-$q$} and \textsc{V12-LP} match identically and cut total cost up to $\mathbf{5.05\times}$ vs.\ \textsc{Plain} and $\mathbf{2.65\times}$ vs.\ \textsc{V11-Dom}; and
+(iii) in Part~B ($200$ instances $\times 3\ \beta$ levels $\times 2$ regimes), \texttt{check\_partial\_identification} classifies $100\%$ of identified vs.\ non-identified instances, and E V9's joint $(\theta, b)$ residual-flow LP tightens upper-bound slack by $\mathbf{2.04\times \to 4.17\times \to 10.07\times}$ over the best decoupled propagation across $\beta \in \{0.5, 2.0, 8.0\}$ under partial identification (and $1.33\times$--$1.69\times$ even when non-identified).
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Experiment \texttt{v31} (Program~E V9/V11/V12 \& \texttt{syn:v12-composition}): Dual-certified fractional capacity exchange on resource-constrained commuting DAGs (Part~A, $1{,}584$ runs, $100\%$ certified, $\mathbf{0}$ FC, $100\%$ dual verified) and joint $(\theta, b)$ residual-flow LP vs.\ decoupled propagation (Part~B, $1{,}200$ solves, $100\%$ sound).}}
+\label{tab:app-v31-symbolic}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcrrrrrr@{}}
+\toprule
+\multicolumn{8}{c}{\textbf{Part A: Resource-Constrained Commuting DAGs ($c_{\mathrm{meas}}{=}1, c_{\mathrm{exp}}{=}2$; reported: Total Cost (Evals / Exp.))}} \\
+\midrule
+\textbf{Regime ($n$/D)} & $D$ ($|Z^*|$) & \textbf{\textsc{Plain Complete}} & \textbf{\textsc{V11-Dom}} & \textbf{\textsc{V12-Top-$q$}} & \textbf{\textsc{V12-LP} (dual)} & \textbf{Plain / V12-LP} [95\% CI] & \textbf{Top-$q$ / V12-LP} [95\% CI] \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{\texttt{A1} Coupled $2$-res.\\($n{=}60$ for $D{\le}5$,\\$n{=}40$ for $D{=}6$)}}
+  & $3$ ($100$)      & $46.9$ ($24.1 / 11.4$)  & $43.2$ ($20.2 / 11.5$)  & $36.9$ ($13.4 / 11.8$)  & $\mathbf{33.9}$ ($8.5 / 12.7$)  & $\mathbf{1.38\times}$ [$1.28, 1.49$] & $\mathbf{1.09\times}$ [$1.05, 1.13$] \\
+  & $4$ ($455$)      & $320.2$ ($273 / 23.8$)  & $177.1$ ($133 / 22.1$)  & $177.4$ ($133 / 22.1$)  & $\mathbf{59.2}$ ($12.1 / 23.6$) & $\mathbf{5.41\times}$ [$4.94, 5.94$] & $\mathbf{3.00\times}$ [$2.58, 3.45$] \\
+  & $5$ ($2{,}016$)  & $442.1$ ($350 / 46.0$)  & $227.7$ ($157 / 35.2$)  & $227.7$ ($157 / 35.2$)  & $\mathbf{99.5}$ ($33.7 / 32.9$) & $\mathbf{4.45\times}$ [$3.98, 4.98$] & $\mathbf{2.29\times}$ [$1.95, 2.67$] \\
+  & $6$ ($8{,}778$)  & $699.9$ ($395 / 152$)   & $444.9$ ($272 / 86.6$)  & $444.9$ ($272 / 86.6$)  & $\mathbf{163.4}$ ($70.9 / 46.3$)& $\mathbf{4.28\times}$ [$3.59, 5.19$] & $\mathbf{2.72\times}$ [$2.24, 3.34$] \\
+\midrule
+\multirow{3}{*}{\shortstack[l]{\texttt{A2} Uncoupled $1$-res.\\($n{=}48$ / $32$)}}
+  & $4$ ($1{,}120$)  & $274.5$ ($236 / 19.0$)  & $143.8$ ($105 / 19.5$)  & $\mathbf{54.4}$ ($11.5 / 21.4$) & $\mathbf{54.4}$ ($11.5 / 21.4$) & $\mathbf{5.05\times}$ [$4.60, 5.52$] & $1.00\times$ (V11: $\mathbf{2.65\times}$) \\
+  & $5$ ($8{,}064$)  & $352.9$ ($293 / 29.8$)  & $204.4$ ($148 / 28.4$)  & $\mathbf{120.3}$ ($58.4 / 31.0$)& $\mathbf{120.3}$ ($58.4 / 31.0$)& $\mathbf{2.93\times}$ [$2.51, 3.48$] & $1.00\times$ (V11: $\mathbf{1.70\times}$) \\
+  & $6$ ($59{,}136$) & $420.1$ ($316 / 52.3$)  & $263.8$ ($186 / 38.9$)  & $\mathbf{182.2}$ ($105 / 38.4$) & $\mathbf{182.2}$ ($105 / 38.4$) & $\mathbf{2.31\times}$ [$1.94, 2.77$] & $1.00\times$ (V11: $\mathbf{1.45\times}$) \\
+\midrule
+\multicolumn{8}{c}{\textbf{Part B: E V9 Joint $(\theta, b)$ Residual-Flow LP vs.\ Decoupled Propagation ($n{=}200$ paired instances/cell, $100\%$ sound)}} \\
+\midrule
+\textbf{Partial-ID Regime} & $\beta$ & \textbf{ID Rate} & \textbf{Joint LP Slack} [95\% CI] & \textbf{Dec.\ Feat.\ Slack} & \textbf{Best Dec.\ Slack} & \textbf{Best Dec.\ / Joint} [95\% CI] & \textbf{Sound} \\
+\midrule
+\multirow{3}{*}{\shortstack[l]{\texttt{B1} Identified\\($\psi_v \in \operatorname{conv}\phi(Y)+W_A$)}}
+  & $0.5$ & $100\%$ & $\mathbf{0.457}$ [$0.430, 0.484$] & $1.020$  & $0.933$  & $\mathbf{2.04\times}$ [$1.92, 2.18$]  & $100\%$ \\
+  & $2.0$ & $100\%$ & $\mathbf{0.717}$ [$0.651, 0.785$] & $3.258$  & $2.986$  & $\mathbf{4.17\times}$ [$3.76, 4.61$]  & $100\%$ \\
+  & $8.0$ & $100\%$ & $\mathbf{1.140}$ [$0.973, 1.324$] & $13.015$ & $11.480$ & $\mathbf{10.07\times}$ [$8.63, 11.75$] & $100\%$ \\
+\midrule
+\texttt{B2} Non-Identified & $0.5 / 2.0 / 8.0$ & $0\%$ & $\mathbf{0.733 / 2.220 / 7.875}$ & $1.03 / 3.86 / 14.7$ & $0.97 / 3.46 / 13.3$ & $\mathbf{1.33 / 1.56 / 1.69\times}$ & $100\%$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics{figures/supp_completeness_and_symbolic_exchange.pdf}
+\vspace{-10pt}
+\caption{\textbf{Observable information-floor completeness (\texttt{v30}, $4{,}240$ runs) and symbolic capacity-aware exchange + joint residual-flow LP (\texttt{v31}, $2{,}784$ rows; $\mathbf{0}$ false certificates everywhere).} (a) Live-lock cure: unchanged \textsc{Joint-Cost CD} stalls $88\%$ on B V10 and $100\%$ on B V11, and V10 retention-only still stalls $100\%$ on B V11, whereas \textsc{Info-Floor Guard} certifies $100\%$ on both ($0$ FC). (b) Zero-overhead audit on \texttt{v19} benchmarks: paired total-cost ratios stay $\le 1.000\times$ across $c_{\mathrm{exp}} \in \{0.01, 1, 100\}$ while lifting $c_{\mathrm{exp}}{=}100$ workflow certification $78\% \to 83\%$. (c) Coupled $2$-resource commuting DAGs ($D \in \{3, 4, 5, 6\}$): \textsc{Composed V12-LP} cuts total cost $4.28\times$--$5.41\times$ vs.\ \textsc{Plain Complete} and $2.29\times$--$3.00\times$ vs.\ both \textsc{V11-Dom} and \textsc{V12-Top-$q$} with $100\%$ verified duals. (d) E V9 joint $(\theta, b)$ residual-flow LP keeps upper-bound slack near $0.46 \to 1.14$ across $\beta \in \{0.5, 2, 8\}$ under partial identification while decoupled propagation blows up to $11.48$ ($10.07\times$ tighter, $100\%$ sound). Sources: Tables~\ref{tab:app-v30-completeness} and~\ref{tab:app-v31-symbolic}.}
+\label{fig:app-v30-v31}
+\end{figure}
+
 \clearpage
 \section{Decision-Local Certification, Nuisance-Aware Inference, and Adversarial MIN--MAX Search}
 \label{app:localized-and-minmax}
@@ -9565,6 +9758,11 @@ For (a), conditioning on $\mathcal{F}_t$ fixes $a$ and $\{p_z\}$, and $r(a) > \v
 
 \paragraph{Tail-coupled \textsc{Adaptive LMA-CD} and action-local intersection--union testing (Program~III).}
 To match acquisition directly to the localized stopping geometry, \textsc{Adaptive LMA-CD (Tail-Coupled)} (\texttt{select\_tail\_coupled\_adaptive\_lma\_query} in \texttt{dagcert/localized\_cert.py}) selects the candidate root using the localized normal quantile, computes the exact QP-optimal contrast $g^* = e_{z^*} - p^*$ for the riskiest outsider $z^*$, runs linearized cubic-deficit lookahead weighted by per-outsider tail risk at the effective active-challenger quantile $\beta_{\mathrm{loc}} = \Phi^{-1}(1 - \delta / n_{\mathrm{eff}})$, and retains the identical $\gamma^* = 0.75$ credit-based progress gate relative to $\alpha_t^{\mathrm{CD}}(x)$. In addition, for fixed-feature Gaussian comparison against the variational characteristic time $T_*^\varepsilon$, we implement an anytime-valid \emph{action-local intersection--union test} (\textsc{IUT}, \texttt{check\_action\_local\_iut}), spending $\alpha_{j,a} = \delta / (K j (j + 1))$ across actions $a$ and checkpoints $j$ without Bonferroni penalties over the $|O_a|$ challengers of a fixed action.
+
+\begin{remark}[Pilot-fixed single-action IUT safety and uniform $O(K\log K)$ / $O(K\sigma^2\varepsilon^{-2}\log(1/\delta))$ completion (Program~C V8)]
+\label{rem:pilot-fixed-iut}
+In the fixed-mean coordinate-query Gaussian model with known $\sigma > 0$, splitting each dyadic epoch $j \ge 0$ ($n_j = 2^j$, spending $\delta_j = \frac{\delta}{2(j+1)^2}$ with $\sum_{j \ge 0}\delta_j = \frac{\pi^2}{12}\delta < \delta$) into a pilot block that fixes a \emph{single} candidate action $a_j$, allocation weights $w_j$ (from the cheap finite projection menu with $\min_x w_{j,x} \ge 1/(2K)$), and fixed retained mixtures $\{p_{j,z}\}_{z \notin S(a_j)}$, followed by an \emph{independent} validation block testing $(\varepsilon - g_z^\top \widehat\theta_{\mathrm{val}})_+^2 \ge 2 v_z T_j$ for every $z \notin S(a_j)$ (with rational log upper enclosure $\log(1/\delta_j) \le T_j \le \log(1/\delta_j) + 1$), yields exact frequentist $\delta$-safety \emph{with zero ambient-dimensional ellipsoid and zero union charge over either outsiders $|O_{a_j}|$ or pilot actions}: conditional on the pilot, any wrong action $a_j$ has at least one deterministic offending outsider $z^*$ with $g_{z^*}^\top\theta^* > \varepsilon$, whose single scalar Gaussian tail is bounded by $e^{-T_j} \le \delta_j$. Simultaneously, menu projection complementarity guarantees pilot margins $\varepsilon - g_z^\top c_j \ge \varepsilon/2$ (and true margins $\ge \varepsilon/4$ on $\|c_j - \theta^*\|_\infty \le \varepsilon/8$), yielding uniform nonasymptotic expected sample complexity $\mathbb{E}[\tau] = O\bigl(K\log(K+1)\bigr)$ for fixed $(\sigma, \varepsilon, \delta)$ and $\mathbb{E}[\tau] = O\bigl(K\sigma^2\varepsilon^{-2}\log(1/\delta)\bigr)$ as $\delta \downarrow 0$ with $O(\log\log(1/\delta))$ expected epochs.
+\end{remark}
 
 \paragraph{Empirical validation: $5 \times 3$ matched-GP factorial, Bayesian calibration audit, and gap to $T_*^\varepsilon$ (\texttt{v23}).}
 Experiment~\texttt{v23} (\texttt{experiment/exp\_v23\_localized\_stopping\_factorial.py}, $15{,}600$ rows) separates stopping geometry from acquisition across four matched-GP domains ($200$ paired campaigns each: Synthetic $M{=}64$, WorFBench $M{=}81$, exact prior-drawn GB1-GP $M{=}539$, and exact prior-drawn TmTrpB-GP $M{=}670$, cap $4{,}000$; Table~\ref{tab:app-v23-factorial}) plus $100$ fixed-feature $d{=}4$ ($M{=}16, K{=}4$) instances computing the exact variational lower bound $T_*^\varepsilon = \log(1/(2.4\delta))/I_*^\varepsilon$ (Table~\ref{tab:app-v23-tstar}; Fig.~\ref{fig:app-v23-v24}a--b). Four sharp conclusions emerge:
@@ -9721,6 +9919,25 @@ Fix $\rho > 0$ and $\lambda > 0$, set $W_t := \rho I_r + A_t$, and let $\beta_{\
 For (a), mixing the predictable sub-Gaussian exponential supermartingale $\exp\{\lambda^\top(b_{D,t} - A_t\alpha^* - C_t^\top\nu^*) - \tfrac{1}{2}\lambda^\top A_t \lambda\}$ against $\lambda \sim \mathcal{N}(0, \rho^{-1}I_r)$ produces the nonnegative supermartingale $E_t = \det(I_r + A_t/\rho)^{-1/2}\exp(\tfrac{1}{2}\|b_{D,t} - A_t\alpha^* - C_t^\top\nu^*\|_{W_t^{-1}}^2)$ starting at $1$; Ville's maximal inequality proves $\mathbb{P}(\forall t,\, E_t \le 1/\delta) \ge 1 - \delta$. Since $\ker(A_t) \subseteq \ker(C_t)$ and $b_{D,t} \in \operatorname{range}(A_t)$, writing $e := b_{D,t} - A_t a - C_t^\top n \in \operatorname{range}(A_t)$ for $\gamma = A_t q$ yields $\gamma^\top a = q^\top b_{D,t} - (C_t q)^\top n - q^\top e$, whose independent suprema over $\|n\|_2 \le B$ and $\|e\|_{W_t^{-1}} \le \beta_{\mathrm{proj}, t}$ (attained in $\operatorname{range}(A_t)$ since $W_t$ preserves $\operatorname{range}(A_t)$) give~\eqref{eq:projected-support}. For (b), block-matrix inversion verifies $(U\gamma)^\top V_t^{-1}(U\gamma) = \gamma^\top I_{\mathrm{dec}, t}^{-1}\gamma$, and the $\delta/2 + \delta/2$ union bound between Theorem~\ref{thm:projected-score-nuisance}(a) and the full-$d$ Abbasi--Yadkori ellipsoid preserves simultaneous $1 - \delta$ validity.
 \end{proof}
 
+\begin{proposition}[Generalized Schur-complement estimability under singular nuisance blocks (Program~C V8)]
+\label{prop:singular-nuisance-schur}
+In a fixed-design correlated Gaussian validation block $Y = X\theta + \xi$ ($\xi \sim \mathcal{N}(0, \Omega)$, $\Omega \succ 0$) with information matrix $V := X^\top\Omega^{-1}X \succeq 0$ partitioned across decision coordinates $\alpha$ and nuisance coordinates $\nu$ as
+\[
+  V = \begin{pmatrix} A & B \\ B^\top & C \end{pmatrix} \succeq 0,
+  \qquad
+  S := A - B C^+ B^\top \succeq 0
+\]
+(where $C^+$ is the Moore--Penrose pseudoinverse and $C$ may be singular):
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em]
+  \item A decision contrast $h = (g, 0)$ admits a linear unbiased estimator over all $(\alpha, \nu) \in \mathbb{R}^d$ if and only if $g \in \operatorname{range}(S)$; when $g \notin \operatorname{range}(S)$, no almost surely finite upper confidence limit can achieve positive uniform coverage over $\mathbb{R}^d$.
+  \item Whenever $g \in \operatorname{range}(S)$, the minimum-variance linear unbiased estimator $\widehat\ell_h = h^\top V^+ X^\top\Omega^{-1} Y$ is exact Gaussian with variance $h^\top V^+ h = g^\top S^+ g$. In particular, when $S, A \succ 0$, $S^{-1} \succeq A^{-1}$: discarding coupled or singular nuisance blocks strictly understates true contrast variance (e.g.\ yielding $2/5$ instead of the exact variance $2/3$ on a rank-deficient nuisance block).
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Since $V \succeq 0$, positivity of $(x, t u)^\top V (x, t u)$ for all $t \in \mathbb{R}$ and $u \in \ker C$ forces $B u = 0$, hence $B C^+ C = B$. Completing the square yields $S = A - B C^+ B^\top \succeq 0$ and the invertible congruence $V = L \operatorname{diag}(S, C) L^\top$ with $L := \bigl(\begin{smallmatrix} I & B C^+ \\ 0 & I \end{smallmatrix}\bigr)$. Because $L^\top$ is invertible, $h = (g, 0) \in \operatorname{range}(V) \iff L^{-1} h = (g, 0) \in \operatorname{range}(\operatorname{diag}(S, C)) \iff g \in \operatorname{range}(S)$. If $h \notin \operatorname{range}(V) = \operatorname{range}(X^\top)$, some $u \in \ker X$ satisfies $h^\top u > 0$, so shifting $\theta \mapsto \theta + t u$ leaves the law of $Y$ invariant while driving $h^\top(\theta + tu) \to +\infty$, precluding any finite uniform upper confidence limit. When $g \in \operatorname{range}(S)$, $x_0 := L^{-\top}(S^+ g, 0)$ solves $V x_0 = h$, and every solution differs by $\ker V \perp h$, giving minimum variance $h^\top V^+ h = h^\top x_0 = g^\top S^+ g$. Finally, $0 \prec S \preceq A$ implies $S^{-1} \succeq A^{-1}$.
+\end{proof}
+
 \paragraph{Empirical validation of the nuisance cancellation vs.\ nuisance learning dichotomy (\texttt{v27}).}
 Experiment~\texttt{v27} (\texttt{experiment/simulated/exp\_v27\_nuisance\_local\_frequentist.py}, $14{,}400$ anytime-valid frequentist runs across $r \in \{2, 4\}$, $d_{\mathrm{nuis}} \in \{4, 16, 48\}$, $\kappa \in \{0.0, 0.3, 0.8\}$, and both rank-$1$ sign-balanced and high-rank unavoidable coupling; Table~\ref{tab:app-v27-nuisance} and Fig.~\ref{fig:app-v27-v29}a--b) confirms all predictions of Theorem~\ref{thm:projected-score-nuisance} with $\mathbf{0/14{,}400}$ false certificates:
 \begin{enumerate}[label=(\roman*),leftmargin=1.8em]
@@ -9763,7 +9980,7 @@ Experiment~\texttt{v27} (\texttt{experiment/simulated/exp\_v27\_nuisance\_local\
 \centering
 \includegraphics{figures/supp_nuisance_and_mixture_separation.pdf}
 \vspace{-10pt}
-\caption{\textbf{Decision-local frequentist inference under nuisance coupling (\texttt{v27}, $14{,}400$ runs) and Program~F unbounded mixture-acquisition separation under identical exact stopping (\texttt{v29}, $4{,}800$ runs).} (a--b) Under high-rank unavoidable nuisance coupling ($r{=}4, \kappa \in \{0, 0.3, 0.8\}, d_{\mathrm{nuis}} \in \{4, 16, 48\}$, $0/14{,}400$ false certificates), \textsc{Naive Proj.\ CD} exposes the $B|\kappa|$ nuisance floor, \textsc{Nuisance-Balancing CD} cuts cost $2.5\times$--$6\times$, and \textsc{Schur-Hybrid CD} beats full-$d$ Abbasi--Yadkori across all uncoupled and high-rank unavoidable cells ($0.300\times$--$0.886\times$). (c--d) Exact Program~F V4 separation ($100\%$ certified, $0/4{,}800$ false certificates): production \textsc{CD-Joint} (with its $\varepsilon/2$ safeguard) remains flat at $48$--$53$ evaluations while \textsc{CD-Single-Witness} scales linearly in $H$ to $12{,}019$ evaluations ($238.7\times$ separation at $H{=}128$), while fixed large $\theta_1^* = 0.25$ flattens separation to $5.1\times$--$5.7\times$ as predicted by the nonzero-$\theta^*$ caveat. Sources: Tables~\ref{tab:app-v27-nuisance} and~\ref{tab:app-v29-separation}.}
+\caption{\textbf{Decision-local frequentist inference under nuisance coupling (\texttt{v27}, $14{,}400$ runs) and Program~F V4/V5 mixture separation, production safeguard discrepancy, and terminal-only obstruction (\texttt{v29}, $6{,}600$ runs).} (a--b) Under high-rank unavoidable nuisance coupling ($r{=}4, \kappa \in \{0, 0.3, 0.8\}, d_{\mathrm{nuis}} \in \{4, 16, 48\}$, $0/14{,}400$ false certificates), \textsc{Naive Proj.\ CD} exposes the $B|\kappa|$ nuisance floor, \textsc{Nuisance-Balancing CD} cuts cost $2.5\times$--$6\times$, and \textsc{Schur-Hybrid CD} beats full-$d$ Abbasi--Yadkori across all uncoupled and high-rank unavoidable cells ($0.300\times$--$0.886\times$). (c) Exact Program~F V4/V5 scaling ($100\%$ certified, $0/6{,}600$ false certificates): unsafeguarded proxy-enabled \textsc{V4 Mixture CD} stays flat at $48$--$53$ pulls while \textsc{V4 Singleton} grows to $12{,}019$ ($238.7\times$); the actual production safeguard ($g_{\mathrm{dual}}^\top m_t > \varepsilon/2$, \textsc{Prod.\ CD-Joint}) triggers on $61\%$--$71\%$ of runs ($127 \to 1{,}904$, still $6.3\times$ faster than singleton); removing the proxy (\textsc{Terminal-Only CD}) forces $\Theta(R^2)$ scaling ($1{,}283 \to 109{,}569$, above Proposition~\ref{prop:f5-production-audit}(a)'s KL lower bound). (d) Separation ratios across $\theta^*=(0,0)$, small $\theta_1^*=0.25 a$, and fixed large $\theta_1^*=0.25$ (caveat). Sources: Tables~\ref{tab:app-v27-nuisance} and~\ref{tab:app-v29-separation}.}
 \label{fig:app-v27-v29}
 \end{figure}
 

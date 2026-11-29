@@ -2079,8 +2079,8 @@ def fig25_nuisance_and_mixture_separation(out: Path) -> None:
     s27 = json.loads(p27.read_text(encoding="utf-8"))
     s29 = json.loads(p29.read_text(encoding="utf-8"))
 
-    fig = plt.figure(figsize=(ps.TEXT_WIDTH, 5.05))
-    top, bot = fig.subfigures(2, 1, height_ratios=[1.0, 1.0], hspace=0.09)
+    fig = plt.figure(figsize=(ps.TEXT_WIDTH, 5.30))
+    top, bot = fig.subfigures(2, 1, height_ratios=[0.95, 1.05], hspace=0.10)
     ax, bx = top.subplots(1, 2)
     cx, dx = bot.subplots(1, 2)
 
@@ -2122,51 +2122,55 @@ def fig25_nuisance_and_mixture_separation(out: Path) -> None:
     h_a, l_a = ax.get_legend_handles_labels()
     top.legend(h_a, l_a, loc="outside lower center", ncol=4, handlelength=0.9, columnspacing=0.8, fontsize=ps.fs(5.6))
 
-    # (c) v29 Program F V4: O(1) vs Theta(H log(eH)) under production CD-Joint safeguard
-    ps.panel(cx, "c", "Program F V4 separation ($\\theta^*{=}0$, v29)")
+    # (c) v29 Program F V4/V5: proxy-enabled O(1) vs Theta(H log H), actual safeguard, & terminal-only Omega(R^2)
+    ps.panel(cx, "c", "Program F V4/V5 scaling ($\\theta^*{=}0$, v29)")
     ps.ygrid(cx)
     hs = (4, 8, 16, 32, 64, 128)
-    for pk, pname, col, fmt in (
-        ("prod_cd_joint", "Prod. CD-Joint (w/ $\\varepsilon/2$ safeguard)", OURS, "-o"),
-        ("prod_cd_single_witness", "Prod. CD-Single-Witness", BAD, "--s"),
+    hs_to = (4, 8, 16, 32)
+    for pk, pname, col, fmt, hlist in (
+        ("v4_mixture_cd", "V4 Mix (proxy, unsafeg.)", OURS, "-o", hs),
+        ("prod_cd_joint", "Prod. CD-Joint ($g^\\top m > \\varepsilon/2$)", BLUE, "-^", hs),
+        ("v4_singleton_forced", "V4 Singleton ($q{=}H$)", ORANGE, "--s", hs),
+        ("terminal_only_cd_joint", "Terminal-Only CD ($\\Theta(R^2)$)", BAD, ":d", hs_to),
     ):
-        ys = [float(s29["cells"][f"c0.00__H{h}__{pk}"]["mean_tau"]) for h in hs]
-        lo = [float(s29["cells"][f"c0.00__H{h}__{pk}"]["mean_tau_ci95"][0]) for h in hs]
-        hi = [float(s29["cells"][f"c0.00__H{h}__{pk}"]["mean_tau_ci95"][1]) for h in hs]
-        cx.plot(hs, ys, fmt, color=col, lw=1.3, ms=3.8, label=pname)
-        cx.fill_between(hs, lo, hi, color=col, alpha=0.16, lw=0)
+        ys = [float(s29["cells"][f"c0.00__H{h}__{pk}"]["mean_tau"]) for h in hlist]
+        lo = [float(s29["cells"][f"c0.00__H{h}__{pk}"]["mean_tau_ci95"][0]) for h in hlist]
+        hi = [float(s29["cells"][f"c0.00__H{h}__{pk}"]["mean_tau_ci95"][1]) for h in hlist]
+        cx.plot(hlist, ys, fmt, color=col, lw=1.25, ms=3.5, label=pname)
+        cx.fill_between(hlist, lo, hi, color=col, alpha=0.14, lw=0)
     cx.set_xscale("log", base=2)
     cx.set_yscale("log")
     cx.set_xticks(hs)
     cx.set_xticklabels([str(h) for h in hs])
     cx.set_xlabel("Separation parameter $H = R = q$")
     cx.set_ylabel("Mean stopping time $\\mathbb{E}[\\tau]$")
-    cx.set_ylim(25, 22000)
+    cx.set_ylim(25, 220000)
 
-    # (d) v29 Separation ratio Sing / Mix across theta* = 0, small 0.25*a, and fixed 0.25 caveat
-    ps.panel(dx, "d", "Separation ratio & nonzero-$\\theta^*$ caveat")
+    # (d) v29 Separation ratio Sing / Mix across V4 (exact, small, fixed caveat) & Prod safeguard
+    ps.panel(dx, "d", "Separation ratio & scope")
     ps.ygrid(dx)
     hs_sub = (8, 32, 128)
-    for c_key, lbl, col, fmt in (
-        ("c0.00", "$\\theta^* = (0, 0)$ (exact V4)", OURS, "-o"),
-        ("c0.25", "Small $\\theta_1^* = 0.25\\,a$", BLUE, "--^"),
-        ("c-0.25", "Fixed $\\theta_1^* = 0.25$ (caveat)", ORANGE, ":s"),
+    for c_key, rk, lbl, col, fmt in (
+        ("c0.00", "v4_sing_over_mix", "V4 $\\theta^*{=}0$ (proxy)", OURS, "-o"),
+        ("c0.25", "v4_sing_over_mix", "V4 $\\theta_1^*{=}0.25a$", BLUE, "--^"),
+        ("c0.00", "prod_sing_over_mix", "Prod. w/ safeguard ($\\theta^*{=}0$)", PINK, "-.d"),
+        ("c-0.25", "v4_sing_over_mix", "Fixed $\\theta_1^*{=}0.25$ (caveat)", ORANGE, ":s"),
     ):
-        ys = [float(s29["separation_ratios"][f"{c_key}__H{h}__prod_sing_over_mix"]["ratio"]) for h in hs_sub]
-        lo = [float(s29["separation_ratios"][f"{c_key}__H{h}__prod_sing_over_mix"]["ci95"][0]) for h in hs_sub]
-        hi = [float(s29["separation_ratios"][f"{c_key}__H{h}__prod_sing_over_mix"]["ci95"][1]) for h in hs_sub]
-        dx.plot(hs_sub, ys, fmt, color=col, lw=1.3, ms=3.8, label=lbl)
-        dx.fill_between(hs_sub, lo, hi, color=col, alpha=0.15, lw=0)
+        ys = [float(s29["separation_ratios"][f"{c_key}__H{h}__{rk}"]["ratio"]) for h in hs_sub]
+        lo = [float(s29["separation_ratios"][f"{c_key}__H{h}__{rk}"]["ci95"][0]) for h in hs_sub]
+        hi = [float(s29["separation_ratios"][f"{c_key}__H{h}__{rk}"]["ci95"][1]) for h in hs_sub]
+        dx.plot(hs_sub, ys, fmt, color=col, lw=1.25, ms=3.5, label=lbl)
+        dx.fill_between(hs_sub, lo, hi, color=col, alpha=0.13, lw=0)
     dx.set_xscale("log", base=2)
     dx.set_yscale("log")
     dx.set_xticks(hs_sub)
     dx.set_xticklabels([str(h) for h in hs_sub])
     dx.set_xlabel("Separation parameter $H$")
     dx.set_ylabel("Ratio $\\mathbb{E}[\\tau_{\\mathrm{sing}}] / \\mathbb{E}[\\tau_{\\mathrm{mix}}]$")
-    dx.set_ylim(3, 450)
+    dx.set_ylim(1.8, 450)
     h_c, l_c = cx.get_legend_handles_labels()
     h_d, l_d = dx.get_legend_handles_labels()
-    bot.legend(h_c + h_d, l_c + l_d, loc="outside lower center", ncol=2, handlelength=1.4, columnspacing=0.9, fontsize=ps.fs(5.3))
+    bot.legend(h_c + h_d, l_c + l_d, loc="outside lower center", ncol=2, handlelength=1.3, columnspacing=0.8, fontsize=ps.fs(5.0))
 
     ps.save(fig, out / "supp_nuisance_and_mixture_separation.pdf")
 
@@ -2261,6 +2265,119 @@ def fig26_minmax_certification(out: Path) -> None:
     ps.save(fig, out / "supp_minmax_certification.pdf")
 
 
+def fig27_completeness_and_symbolic_exchange(out: Path) -> None:
+    """App. N.13: Program B V10-V12 completeness safeguard (v30) & E V9-V12 symbolic exchange (v31)."""
+    p30 = BAY / "v30_completeness_safeguard_audit/summary.json"
+    p31 = BAY / "v31_symbolic_constrained_exchange/summary.json"
+    if not (p30.is_file() and p31.is_file()):
+        return
+    s30 = json.loads(p30.read_text(encoding="utf-8"))
+    s31 = json.loads(p31.read_text(encoding="utf-8"))
+
+    fig = plt.figure(figsize=(ps.TEXT_WIDTH, 5.20))
+    top, bot = fig.subfigures(2, 1, height_ratios=[1.0, 1.0], hspace=0.10)
+    ax, bx = top.subplots(1, 2)
+    cx, dx = bot.subplots(1, 2)
+
+    # (a) v30 Part A: Live-lock reproduction & cure (Certification rate % on B V10 & B V11)
+    ps.panel(ax, "a", "B V10/V11 live-lock cure (v30, 0 FC)")
+    ps.ygrid(ax)
+    doms_a = (
+        ("bv10_absorbing", "B V10 Absorbing\n($n{=}400$)"),
+        ("bv11_retention_stall", "B V11 Retention Stall\n($n{=}200$)"),
+    )
+    pols_30 = (
+        ("joint_cost_cd_joint", "Orig. Joint-Cost", BAD),
+        ("joint_cost_cd_retention", "Retention-Only (V10)", ORANGE),
+        ("joint_cost_cd_complete", "Info-Floor Guard (V11/V12)", OURS),
+    )
+    gx_a, w_a = _grouped(ax, len(doms_a), len(pols_30), width=0.76)
+    for (pk, pname, col), xs in zip(pols_30, gx_a):
+        ys = [100.0 * float(s30["cells"][f"{dk}__cexp3__{pk}"]["cert_rate"]) for dk, _ in doms_a]
+        lo = [100.0 * float(s30["cells"][f"{dk}__cexp3__{pk}"]["cert_rate_cp95"][0]) for dk, _ in doms_a]
+        hi = [100.0 * float(s30["cells"][f"{dk}__cexp3__{pk}"]["cert_rate_cp95"][1]) for dk, _ in doms_a]
+        ps.bars(ax, xs, ys, col, width=w_a * 0.88, lo=lo, hi=hi, legend=pname)
+        for xi, yi in zip(xs, ys):
+            ax.text(xi, min(105.0, yi + 3.0), f"{yi:.0f}%", ha="center", va="bottom", fontsize=ps.fs(5.0))
+    ax.set_xticks(range(len(doms_a)))
+    ax.set_xticklabels([lbl for _, lbl in doms_a], fontsize=ps.fs(5.4))
+    ax.set_ylabel("Certification rate (%)")
+    ax.set_ylim(0, 118)
+
+    # (b) v30 Part B: Zero-overhead audit on v19 benchmarks across c_exp in {0.01, 1, 100}
+    ps.panel(bx, "b", "Zero-overhead audit (v19, $n{=}200$)")
+    ps.ygrid(bx)
+    cexps = ("0.01", "1", "100")
+    gx_b, w_b = _grouped(bx, len(cexps), 2, width=0.72)
+    for (dk, dname, col), xs in zip(
+        (("commuting_d5", "Commuting $D{=}5$", BLUE), ("workflow_8stage_b4", "8-Stage Workflow ($4^8$)", PINK)),
+        gx_b,
+    ):
+        ys = [float(s30["paired_overhead_ratios"][f"{dk}__cexp{ce}"]["total_cost_ratio_comp_over_orig"]) for ce in cexps]
+        lo = [float(s30["paired_overhead_ratios"][f"{dk}__cexp{ce}"]["total_cost_ratio_ci95"][0]) for ce in cexps]
+        hi = [float(s30["paired_overhead_ratios"][f"{dk}__cexp{ce}"]["total_cost_ratio_ci95"][1]) for ce in cexps]
+        ps.bars(bx, xs, ys, col, width=w_b * 0.88, lo=lo, hi=hi, legend=dname)
+    bx.axhline(1.0, color="#444444", ls="--", lw=0.75)
+    bx.set_xticks(range(len(cexps)))
+    bx.set_xticklabels([f"$c_{{\\mathrm{{exp}}}}={ce}$" for ce in cexps], fontsize=ps.fs(5.4))
+    bx.set_ylabel("Paired cost ratio (Guard / Orig.)")
+    bx.set_ylim(0.95, 1.035)
+    h_a, l_a = ax.get_legend_handles_labels()
+    h_b, l_b = bx.get_legend_handles_labels()
+    top.legend(h_a + h_b, l_a + l_b, loc="outside lower center", ncol=3, handlelength=0.9, columnspacing=0.8, fontsize=ps.fs(5.1))
+
+    # (c) v31 Part A: Resource-constrained commuting DAGs (A1 coupled 2-resource, D in {3,4,5,6})
+    ps.panel(cx, "c", "Coupled 2-res. exchange (v31)")
+    ps.ygrid(cx)
+    deps = (3, 4, 5, 6)
+    pols_31 = (
+        ("joint_cost_cd_complete", "Plain Complete (no sym.)", BAD, "--s"),
+        ("composed_v11_dom", "Composed V11-Dom", ORANGE, ":^"),
+        ("composed_v12_topq", "Composed V12-Top-$q$", BLUE, "-.d"),
+        ("composed_v12_lp", "Composed V12-LP (dual)", OURS, "-o"),
+    )
+    for pk, pname, col, fmt in pols_31:
+        ys = [float(s31["part_a_cells"][f"A1_coupled_2res__D{d}__{pk}"]["mean_total_cost"]) for d in deps]
+        lo = [float(s31["part_a_cells"][f"A1_coupled_2res__D{d}__{pk}"]["mean_total_cost_ci95"][0]) for d in deps]
+        hi = [float(s31["part_a_cells"][f"A1_coupled_2res__D{d}__{pk}"]["mean_total_cost_ci95"][1]) for d in deps]
+        cx.plot(deps, ys, fmt, color=col, lw=1.3, ms=3.8, label=pname)
+        cx.fill_between(deps, lo, hi, color=col, alpha=0.14, lw=0)
+    cx.set_xticks(deps)
+    cx.set_xticklabels([f"$D={d}$" for d in deps])
+    cx.set_xlabel("Depth $D$ ($n{=}2D$ sites, $r{=}2$ resources)")
+    cx.set_ylabel("Mean total cost (0 FC)")
+    cx.set_yscale("log")
+
+    # (d) v31 Part B: Joint (theta, b) residual-flow LP vs best decoupled across beta in {0.5, 2, 8}
+    ps.panel(dx, "d", "E V9 joint $(\\theta, b)$ residual-flow LP")
+    ps.ygrid(dx)
+    betas = ("0.5", "2", "8")
+    bvals = (0.5, 2.0, 8.0)
+    for reg, field, lbl, col, fmt in (
+        ("B1_identified", "mean_joint_slack", "Joint LP (identified)", OURS, "-o"),
+        ("B1_identified", "mean_best_decoupled_slack", "Decoupled (identified)", BAD, "--s"),
+        ("B2_non_identified", "mean_joint_slack", "Joint LP (non-id.)", BLUE, "-.^"),
+        ("B2_non_identified", "mean_best_decoupled_slack", "Decoupled (non-id.)", ORANGE, ":d"),
+    ):
+        ys = [float(s31["part_b_cells"][f"{reg}__beta{b}"][field]) for b in betas]
+        ci_key = field + "_ci95"
+        lo = [float(s31["part_b_cells"][f"{reg}__beta{b}"][ci_key][0]) for b in betas]
+        hi = [float(s31["part_b_cells"][f"{reg}__beta{b}"][ci_key][1]) for b in betas]
+        dx.plot(bvals, ys, fmt, color=col, lw=1.3, ms=3.8, label=lbl)
+        dx.fill_between(bvals, lo, hi, color=col, alpha=0.13, lw=0)
+    dx.set_xscale("log", base=2)
+    dx.set_yscale("log")
+    dx.set_xticks(bvals)
+    dx.set_xticklabels(["0.5", "2.0", "8.0"])
+    dx.set_xlabel("Ellipsoid radius $\\beta$")
+    dx.set_ylabel("Mean upper-bound slack (100% sound)")
+    h_c, l_c = cx.get_legend_handles_labels()
+    h_d, l_d = dx.get_legend_handles_labels()
+    bot.legend(h_c + h_d, l_c + l_d, loc="outside lower center", ncol=2, handlelength=1.3, columnspacing=0.8, fontsize=ps.fs(5.0))
+
+    ps.save(fig, out / "supp_completeness_and_symbolic_exchange.pdf")
+
+
 FIGURES = (
     fig1_concept_overview,
     fig2_main_results,
@@ -2287,6 +2404,7 @@ FIGURES = (
     fig24_lipschitz_and_discovery_oracle,
     fig25_nuisance_and_mixture_separation,
     fig26_minmax_certification,
+    fig27_completeness_and_symbolic_exchange,
 )
 
 
