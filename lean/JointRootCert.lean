@@ -113,3 +113,12 @@ import JointRootCert.NewST
 import JointRootCert.NewGrow
 import JointRootCert.NewV13b
 import JointRootCert.NewV13e
+import JointRootCert.CloseMA
+import JointRootCert.CloseF4
+import JointRootCert.CloseDF
+import JointRootCert.CloseST
+import JointRootCert.CloseGrow
+import JointRootCert.CloseC12
+import JointRootCert.CloseV13
+import JointRootCert.CloseC10
+import JointRootCert.CloseGap
