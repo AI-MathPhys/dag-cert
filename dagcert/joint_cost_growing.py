@@ -269,18 +269,33 @@ def run_joint_cost_growing_campaign(
     tol: float = 1e-6,
     pw_alpha: float = 0.5,
     pw_c: float = 1.5,
+    completeness_guard: bool = False,
+    guard_vartheta: float = 0.95,
+    guard_use_v12_reserve: bool = False,
+    symbolic_exchange_mode: str | None = None,
 ) -> JointCostGrowingResult:
     """Run one paired growing-DAG campaign under explicit ``(c_meas, c_exp)`` costs.
 
     Supports:
-      ``'joint_cost_cd_joint'``, ``'expand_first'``, ``'measure_first'``,
-      ``'growing_cd_joint'``, ``'growing_gp_os'``, ``'growing_gp_root_info'``,
-      ``'growing_best_leaf'``, ``'progressive_widening_puct'``, ``'best_first_bnb'``.
+      ``'joint_cost_cd_joint'``, ``'joint_cost_cd_retention'``, ``'joint_cost_cd_complete'``,
+      ``'expand_first'``, ``'measure_first'``, ``'growing_cd_joint'``, ``'growing_gp_os'``,
+      ``'growing_gp_root_info'``, ``'growing_best_leaf'``, ``'progressive_widening_puct'``,
+      ``'best_first_bnb'``.
+
+    When ``policy == 'joint_cost_cd_complete'`` or ``completeness_guard=True``, enforces
+    Program B V11/V12's observable information-floor completeness wrapper (with empirical-leader
+    singleton terminal caps and guaranteed frontier escape). When ``symbolic_exchange_mode`` is
+    set (``'v11_dom'``, ``'v12_topq'``, or ``'v12_lp'``) on a ``ResourceConstrainedCommutingDAG``,
+    composes E V11/V12 symbolic capacity-aware exchange bounds via ``min(U_B, U_E)``
+    (Proposition ``syn:v12-composition``).
     """
     t0 = time.perf_counter()
-    if policy == "expand_first":
+    use_complete_guard = bool(completeness_guard) or (policy == "joint_cost_cd_complete")
+    use_retention_only = policy == "joint_cost_cd_retention"
+    eff_policy = "joint_cost_cd_joint" if policy in ("joint_cost_cd_complete", "joint_cost_cd_retention") else policy
+    if eff_policy == "expand_first":
         eff_eta = 0.0
-    elif policy == "measure_first":
+    elif eff_policy == "measure_first":
         eff_eta = math.inf
     else:
         eff_eta = float(eta)
@@ -352,6 +367,185 @@ def run_joint_cost_growing_campaign(
     last_cert_regret = math.inf
     max_iters = max_evaluations * 4 + max_expansions * 4 + 200
 
+    # Action+cell-tagged cache for Proposition syn:v12-composition (optional E V11/V12 symbolic bounds)
+    sym_bound_cache: dict[tuple[int, int], float] = {}
+    sym_env_cache: dict[tuple[int, int], np.ndarray] = {}
+
+    def _apply_complete_and_symbolic_caps(
+        cert_in: Any,
+        beta_now: float,
+        leader_tid: int,
+    ) -> Any:
+        """Apply optional E V11/V12 symbolic bound min(U_B, U_E) (Proposition syn:v12-composition).
+
+        Note: GrowingEllipsoidCertifier.certify_action already initializes every excluded node's
+        conic bound from the action's empirical-best inside witness (which equals global_leader_tid
+        whenever global_leader_tid in S(a_act)) and never worsens it, so B V11/V12's empirical-leader
+        singleton terminal cap is already satisfied identically at zero extra cost when
+        symbolic_exchange_mode is None!
+        """
+        if symbolic_exchange_mode is None:
+            return cert_in
+        a_act = int(cert_in.action)
+        excl = prefix.action_excluded_boundary(a_act)
+        if not excl or cert_in.regret <= epsilon:
+            return cert_in
+
+        w_ids_list = prefix.action_witness_terminals(a_act)
+        if not w_ids_list:
+            return cert_in
+
+        from dagcert.symbolic_exchange import ResourceConstrainedCommutingDAG, certify_commuting_cell_exchange
+
+        if not isinstance(problem, ResourceConstrainedCommutingDAG):
+            return cert_in
+
+        # Precompute fast sound singleton-leader upper bounds for branch-and-bound ordering
+        certifier._prefetch_nodes(w_ids_list, prefix, posterior, beta_now)
+        certifier._prefetch_nodes(excl, prefix, posterior, beta_now)
+        w_ids_arr = np.array(w_ids_list, dtype=np.int64)
+        w_phi_arr = np.stack([prefix.envelopes[i].center for i in w_ids_list], axis=0)
+        w_xi_arr = np.array([prefix.envelopes[i].residual for i in w_ids_list], dtype=np.float64)
+        w_stats = [certifier._node_stats(i, prefix, posterior, beta_now) for i in w_ids_list]
+        w_psi_arr = np.stack([s[2] for s in w_stats], axis=0)
+        w_m_arr = np.array([s[1] for s in w_stats], dtype=np.float64) - w_xi_arr
+        l_in_best = float(np.max(w_m_arr - beta_now * np.linalg.norm(w_psi_arr, axis=1)))
+        emp_idx = int(np.argmax(w_m_arr))
+        emp_tid = w_ids_list[emp_idx]
+        emp_phi = w_phi_arr[emp_idx]
+        emp_psi = w_psi_arr[emp_idx]
+        emp_m = float(w_m_arr[emp_idx])
+
+        n_ex = len(excl)
+        phi_ex_list = []
+        lin_ex_arr = np.empty(n_ex, dtype=np.float64)
+        psi_ex_arr = np.empty((n_ex, prefix.d), dtype=np.float64)
+        s_ex_arr = np.empty(n_ex, dtype=np.float64)
+        res_ex_arr = np.empty(n_ex, dtype=np.float64)
+        sc_ex_arr = np.empty(n_ex, dtype=np.float64)
+        for ii, nid in enumerate(excl):
+            po, lo, pso, so, _ = certifier._node_stats(nid, prefix, posterior, beta_now)
+            env_n = prefix.envelopes[nid]
+            phi_ex_list.append(po)
+            lin_ex_arr[ii] = lo
+            psi_ex_arr[ii] = pso
+            s_ex_arr[ii] = so
+            res_ex_arr[ii] = env_n.residual
+            sc_ex_arr[ii] = env_n.scalar_upper
+
+        sr_sing_arr = beta_now * np.linalg.norm(psi_ex_arr - emp_psi[None, :], axis=1)
+        u_quick_arr = (lin_ex_arr - emp_m) + sr_sing_arr + s_ex_arr + res_ex_arr
+        fin_sc = np.isfinite(sc_ex_arr)
+        if np.any(fin_sc):
+            u_quick_arr[fin_sc] = np.minimum(u_quick_arr[fin_sc], sc_ex_arr[fin_sc] - l_in_best)
+
+        # Branch-and-bound descending order by quick bound!
+        order = np.argsort(-u_quick_arr, kind="mergesort")
+        best_reg = 0.0
+        best_ch = int(cert_in.challenger_id)
+        best_contrast = cert_in.contrast
+        best_stat_r = float(cert_in.stat_radius)
+        best_floor = float(cert_in.floor_bound)
+        best_w_ids = cert_in.witness_ids
+        best_w_weights = cert_in.witness_weights
+
+        from dagcert.growing import solve_envelope_challenger
+
+        for pos in order:
+            ii = int(pos)
+            u_n = float(u_quick_arr[ii])
+            if u_n <= best_reg + 1e-12:
+                break
+            nid = excl[ii]
+            env_n = prefix.envelopes[nid]
+            g_n = phi_ex_list[ii] - emp_phi
+            sr_n = float(sr_sing_arr[ii])
+            fl_n = float(lin_ex_arr[ii] - emp_m + s_ex_arr[ii] + res_ex_arr[ii])
+            w_ids_n = np.array([emp_tid], dtype=np.int64)
+            w_wt_n = np.ones(1, dtype=np.float64)
+
+            # E V11/V12 symbolic exchange bound min(U_B, U_E) (Proposition syn:v12-composition)
+            if u_n > epsilon:
+                key = (a_act, nid)
+                cached_ue = sym_bound_cache.get(key)
+                if cached_ue is not None and cached_ue <= epsilon:
+                    u_n = min(u_n, cached_ue)
+                else:
+                    st_n = prefix.id_to_state[nid]
+                    parent_u = None
+                    if isinstance(st_n, tuple) and len(st_n) >= 2:
+                        for i_p in range(len(st_n)):
+                            p_state = st_n[:i_p] + st_n[i_p + 1 :]
+                            pid = prefix.state_to_id.get(p_state)
+                            if pid is not None:
+                                pu = sym_env_cache.get((a_act, pid))
+                                if pu is not None:
+                                    parent_u = pu if parent_u is None else np.minimum(parent_u, pu)
+                    sres = certify_commuting_cell_exchange(
+                        problem,
+                        a_act,
+                        st_n,
+                        posterior.theta_hat,
+                        posterior.l_t,
+                        beta_now,
+                        mode=symbolic_exchange_mode,  # type: ignore[arg-type]
+                        parent_absent_envelope=parent_u,
+                    )
+                    if sres.absent_envelope_u is not None:
+                        sym_env_cache[key] = sres.absent_envelope_u
+                    ue = float(sres.upper_bound)
+                    if math.isfinite(ue):
+                        prev = sym_bound_cache.get(key, math.inf)
+                        best_ue = min(prev, ue)
+                        sym_bound_cache[key] = best_ue
+                        if best_ue < u_n:
+                            u_n = best_ue
+            # Only solve exact conic witness if node STILL threatens both epsilon and best_reg!
+            if u_n > max(epsilon, best_reg + 1e-12) and len(w_ids_list) > 1:
+                c_res = solve_envelope_challenger(
+                    challenger_id=nid,
+                    env=env_n,
+                    witness_ids=w_ids_arr,
+                    witness_phi=w_phi_arr,
+                    witness_psi=w_psi_arr,
+                    witness_m=w_m_arr,
+                    witness_xi=w_xi_arr,
+                    posterior=posterior,
+                    beta=beta_now,
+                    tol=certifier.tol,
+                    precomputed_opt=(phi_ex_list[ii], float(s_ex_arr[ii]), float(lin_ex_arr[ii])),
+                )
+                if c_res.upper_bound < u_n:
+                    u_n = float(c_res.upper_bound)
+                    g_n = c_res.contrast
+                    sr_n = float(c_res.stat_radius)
+                    fl_n = float(c_res.floor_bound)
+                    w_ids_n = c_res.witness_ids
+                    w_wt_n = c_res.witness_weights
+            if u_n > best_reg:
+                best_reg = u_n
+                best_ch = nid
+                best_contrast = g_n
+                best_stat_r = sr_n
+                best_floor = fl_n
+                best_w_ids = w_ids_n
+                best_w_weights = w_wt_n
+
+        if best_reg < cert_in.regret - 1e-12:
+            from dataclasses import replace
+
+            return replace(
+                cert_in,
+                regret=max(0.0, best_reg),
+                challenger_id=best_ch,
+                contrast=best_contrast,
+                stat_radius=best_stat_r,
+                floor_bound=best_floor,
+                witness_ids=best_w_ids,
+                witness_weights=best_w_weights,
+            )
+        return cert_in
+
     for _it in range(max_iters):
         beta = posterior.beta()
         if prefix.k > 12 and prefix.terminals:
@@ -382,8 +576,19 @@ def run_joint_cost_growing_campaign(
                 emp_vals.append((mv, a))
         emp_vals.sort(key=lambda pair: (-pair[0], pair[1]))
 
+        # Identify global empirical-best available terminal y_lead (for B V11/V12 singleton caps)
+        global_leader_tid = -1
+        if prefix.terminals:
+            global_leader_tid = max(
+                prefix.terminals,
+                key=lambda tid: (
+                    float(prefix.envelopes[tid].center @ posterior.theta_hat) - prefix.envelopes[tid].residual,
+                    -tid,
+                ),
+            )
+
         # Exact conic stopping check (identical for every policy!)
-        if policy in ("growing_best_leaf", "best_first_bnb"):
+        if eff_policy in ("growing_best_leaf", "best_first_bnb"):
             # Best-leaf / Best-First B&B stopping: certify single best terminal z* dominates all other sinks
             all_sinks = list(prefix.terminals) + list(prefix.frontier)
             certifier._prefetch_nodes(all_sinks, prefix, posterior, beta)
@@ -539,7 +744,11 @@ def run_joint_cost_growing_campaign(
             and (_it % 8 != 0)
         )
         if not skip_large_k_check:
-            target_cert = certifier.certify_action(emp_vals[0][1], prefix, posterior, beta)
+            target_cert = _apply_complete_and_symbolic_caps(
+                certifier.certify_action(emp_vals[0][1], prefix, posterior, beta),
+                beta,
+                global_leader_tid,
+            )
             best_cert = target_cert
             if best_cert.regret > epsilon:
                 if (
@@ -552,7 +761,14 @@ def run_joint_cost_growing_campaign(
                 else:
                     check_slice = emp_vals[1:6]
                 for _, a_idx in check_slice:
-                    ca = certifier.certify_action(a_idx, prefix, posterior, beta, stop_if_above_eps=epsilon)
+                    ca = certifier.certify_action(
+                        a_idx,
+                        prefix,
+                        posterior,
+                        beta,
+                        stop_if_above_eps=None if (symbolic_exchange_mode is not None) else epsilon,
+                    )
+                    ca = _apply_complete_and_symbolic_caps(ca, beta, global_leader_tid)
                     if ca.regret <= epsilon:
                         best_cert = ca
                         break
@@ -695,7 +911,7 @@ def run_joint_cost_growing_campaign(
         inside_cooldown_ok = (posterior.n_obs - last_inside_refresh_obs) >= max(posterior.d, 10)
         # Cost-aware inside refresh gate for joint_cost_cd_joint when expansions are very expensive
         in_cost_ok = True
-        if policy == "joint_cost_cd_joint" and c_exp > 5.0 * c_meas and best_u_in >= 0:
+        if eff_policy == "joint_cost_cd_joint" and c_exp > 5.0 * c_meas and best_u_in >= 0:
             # Only descend inside frontier if empirical gain justifies expansion cost!
             in_cost_ok = (best_u_in_lin > m_in + max(0.5 * epsilon, 0.02 * math.log10(c_exp / c_meas)))
         if (
@@ -737,7 +953,7 @@ def run_joint_cost_growing_campaign(
         # posterior V_t^{-1} across ALL unresolved sinks v in U_t simultaneously,
         # whereas ONE expansion of v_t refines ONLY the single node v_t!
         # =====================================================================
-        if policy == "joint_cost_cd_joint":
+        if eff_policy == "joint_cost_cd_joint":
             # Vectorized evaluation of ALL unresolved outside sinks U_t against current witness mixture!
             excl_all = prefix.action_excluded_boundary(a_t)
             certifier._prefetch_nodes(excl_all, prefix, posterior, beta)
@@ -766,6 +982,11 @@ def run_joint_cost_growing_campaign(
                 gnorm2_all = np.maximum(0.0, np.sum(g_all * vg_all, axis=1))
                 gnorm_all = np.sqrt(gnorm2_all)
                 d_all = (g_all @ posterior.theta_hat) + beta * gnorm_all + s_ex + res_ex + bar_xi_w
+                if symbolic_exchange_mode is not None and sym_bound_cache:
+                    for ii, nid in enumerate(excl_all):
+                        cached_ue = sym_bound_cache.get((a_t, nid))
+                        if cached_ue is not None and cached_ue < d_all[ii]:
+                            d_all[ii] = cached_ue
                 def_all = np.maximum(0.0, d_all - epsilon)
                 unres_mask = def_all > 1e-9
             else:
@@ -898,11 +1119,58 @@ def run_joint_cost_growing_campaign(
                 continue
 
             # Measure best terminal (with safe adaptive mini-batching when far from stopping)
+            agg_best_tid = best_tid
             if best_tid < 0:
                 best_tid = prefix.terminals[0]
+                agg_best_tid = best_tid
             # Pick contrast-directed leaf when focusing on single-node variance liquidation near stopping
             if not aligned or (has_warmup and target_cert.regret <= 2.5 * epsilon):
-                best_tid, _ = _select_cd_joint_leaf(target_cert.contrast, prefix, posterior)
+                cd_tid, _ = _select_cd_joint_leaf(target_cert.contrast, prefix, posterior)
+                if use_retention_only and np.any(unres_mask):
+                    # B V10 local score-retention check: keep override only if it retains >= 50% of aggregate max
+                    cd_pos = terms.index(cd_tid)
+                    agg_pos = terms.index(agg_best_tid)
+                    if float(global_drop_t[cd_pos] / costs_t[cd_pos]) >= 0.5 * float(global_drop_t[agg_pos] / costs_t[agg_pos]) - 1e-15:
+                        best_tid = cd_tid
+                    else:
+                        best_tid = agg_best_tid
+                else:
+                    best_tid = cd_tid
+
+            # Program B V11/V12 Observable Information-Floor Completeness Wrapper:
+            # Test ACTUAL post-override first query against tau_t; fallback to max-J_t terminal;
+            # if no available terminal passes tau_t, active challenger MUST be a frontier -> expand it!
+            if use_complete_guard:
+                from dagcert.symbolic_exchange import compute_actual_info_rate, compute_observable_info_floor
+
+                c_max_avail = float(np.max(costs_t))
+                tau_floor = compute_observable_info_floor(
+                    epsilon=epsilon,
+                    beta=beta,
+                    c_max=c_max_avail,
+                    vartheta=guard_vartheta,
+                    use_v12_reserve=guard_use_v12_reserve,
+                )
+                # Compute exact stored-update J_t(x) = log(1 + phi_x^T V^{-1} phi_x) / c_x
+                nu_t = np.maximum(0.0, np.sum(phis_t * v_phis_t, axis=1))
+                j_rates = np.log1p(nu_t) / costs_t
+                prop_pos = terms.index(best_tid)
+                if float(j_rates[prop_pos]) < tau_floor:
+                    # Try aggregate proposal first if it passes, else global max-J_t terminal
+                    agg_pos = terms.index(agg_best_tid)
+                    if float(j_rates[agg_pos]) >= tau_floor:
+                        best_tid = agg_best_tid
+                    else:
+                        max_j_pos = int(np.argmax(j_rates))
+                        if float(j_rates[max_j_pos]) >= tau_floor:
+                            best_tid = terms[max_j_pos]
+                        elif v_is_frontier and prefix.n_expansions < max_expansions:
+                            expand_with_ema(v_star, beta)
+                            continue
+                        else:
+                            # If expansion budget already exhausted, fall back to max-rate terminal
+                            best_tid = terms[max_j_pos]
+
             n_batch = 1
             if has_warmup and best_cert.regret > 5.0 * epsilon and alpha_meas > 2.0 * max(0.0, alpha_exp):
                 n_batch = min(6, max_evaluations - posterior.n_obs)
@@ -911,6 +1179,10 @@ def run_joint_cost_growing_campaign(
             for bi in range(max(1, n_batch)):
                 if bi > 0:
                     best_tid, _ = _select_cd_joint_leaf(target_cert.contrast, prefix, posterior)
+                    if use_complete_guard:
+                        c_bi = max(1e-12, float(c_meas) * prefix.problem.leaf_cost(prefix.id_to_state[best_tid]))
+                        if compute_actual_info_rate(prefix.envelopes[best_tid].center, posterior.v_inv, c_bi) < tau_floor:
+                            break
                 query_leaf(best_tid)
             continue
 

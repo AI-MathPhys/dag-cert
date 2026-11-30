@@ -51,9 +51,39 @@ SUITES: tuple[SuiteSpec, ...] = (
     # 1. SIMULATED EXPERIMENTS (Section 3.1 + Appendices G, J, L, M, N, O)
     # =========================================================================
     SuiteSpec(
+        "v40_sgcert", "simulated", "experiment/simulated/exp_v40_samegame_policy_indep_cert.py",
+        "results/bayesian_ucd_v1/v40_samegame_policy_indep_cert", "files_map", "--out-dir",
+        "Search-policy-independent matched-trajectory joint certification ablation on 450 SameGame endgames (150 val + 300 disjoint conf; App. G.11)",
+    ),
+    SuiteSpec(
+        "v36_sinter", "simulated", "experiment/simulated/exp_v36_structural_intersection.py",
+        "results/bayesian_ucd_v1/v36_structural_intersection", "files_map", "--out-dir",
+        "Structural intersection posterior risk certification on resource-constrained commuting DAGs (Conic vs. Scalar vs. Intersection vs. Exact; App. N.15)",
+    ),
+    SuiteSpec(
+        "v35_psep", "simulated", "experiment/simulated/exp_v35_prod_mixture_separation.py",
+        "results/bayesian_ucd_v1/v35_prod_mixture_separation", "files_map", "--out-dir",
+        "Terminal-only zero-proxy mixture separation for actual production safeguarded CD-Joint (fixed-eps & confidence-gated fix; App. M.11)",
+    ),
+    SuiteSpec(
+        "v34_icomp", "simulated", "experiment/simulated/exp_v34_intrinsic_contrast_space.py",
+        "results/bayesian_ucd_v1/v34_intrinsic_contrast_space", "files_map", "--out-dir",
+        "Unified Program B + Program E intrinsic contrast-space complexity & safeguard isolation across d in {8,32,128,512} (App. N.14)",
+    ),
+    SuiteSpec(
+        "v31_symex", "simulated", "experiment/simulated/exp_v31_symbolic_constrained_exchange.py",
+        "results/bayesian_ucd_v1/v31_symbolic_constrained_exchange", "files_map", "--out-dir",
+        "Program E V9-V12 & syn:v12-composition: Dual-certified fractional capacity exchange on resource-constrained commuting DAGs & joint (theta,b) residual-flow LP (App. N.13)",
+    ),
+    SuiteSpec(
+        "v30_guard", "simulated", "experiment/simulated/exp_v30_completeness_safeguard_audit.py",
+        "results/bayesian_ucd_v1/v30_completeness_safeguard_audit", "files_map", "--out-dir",
+        "Program B V10-V12: Observable information-floor completeness safeguard curing V10/V11 live-locks + v19 zero-overhead & exact rational V12 audit (App. N.13)",
+    ),
+    SuiteSpec(
         "v29_mixsep", "simulated", "experiment/simulated/exp_v29_mixture_separation_safeguard.py",
         "results/bayesian_ucd_v1/v29_mixture_separation_safeguard", "files_map", "--out-dir",
-        "Program F V4: Bounded-feature unbounded O(1) vs. Theta(H log(eH)) mixture separation & production safeguard audit (4,800 runs; App. M)",
+        "Program F V4/V5: Proxy-enabled O(1) vs. Theta(H log(eH)) mixture separation, actual mean-margin safeguard discrepancy & terminal-only Omega(R^2) obstruction (6,600 runs; App. M)",
     ),
     SuiteSpec(
         "v28_minmax", "simulated", "experiment/simulated/exp_v28_minmax_certification.py",
@@ -283,6 +313,31 @@ SUITES: tuple[SuiteSpec, ...] = (
     # 2. PROTEIN ENGINEERING (Section 3.2 + Appendices H, N, O: GB1 & TmTrpB)
     # =========================================================================
     SuiteSpec(
+        "v39_gb1lma", "protein_engineering", "experiment/protein_engineering/exp_v39_gb1_adaptive_lma_ellipsoid.py",
+        "results/bayesian_ucd_v1/v39_gb1_adaptive_lma_fresh", "files_map", "--out-dir",
+        "50-template GB1 fresh-dual Adaptive LMA-CD completion (1,000 campaigns x 3 stopping rules) + v24 cached reconciliation (App. C.8 & J.3)",
+    ),
+    SuiteSpec(
+        "v38_loocal", "protein_engineering", "experiment/exp_v38_loo_calibrated_summed_tails.py",
+        "results/bayesian_ucd_v1/v38_loo_calibrated_summed_tails", "files_map", "--out-dir",
+        "Online LOO & EB+LOO calibrated Summed-Tail stopping across Synthetic GP, GB1, TmTrpB & WorFBench + unvisited-spike audit (App. O.5)",
+    ),
+    SuiteSpec(
+        "v37_dflb", "protein_engineering", "experiment/exp_v37_df_lower_bound.py",
+        "results/bayesian_ucd_v1/v37_df_lower_bound", "files_map", "--out-dir",
+        "Exact nonparametric [0,1] Honda-Takemura & Bernoulli distribution-free sample-complexity lower bounds across all 71 v32 templates (App. O.4)",
+    ),
+    SuiteSpec(
+        "v33_pareto", "protein_engineering", "experiment/exp_v33_unified_accuracy_reliability.py",
+        "results/bayesian_ucd_v1/v33_unified_accuracy_reliability", "files_map", "--out-dir",
+        "Definitive unified accuracy-cost-reliability benchmark (eps x delta sweeps, 6 acquisitions x 4 stopping rules + DF-OS, 4 domains, Pareto frontier; App. O.4)",
+    ),
+    SuiteSpec(
+        "v32_dflcv", "protein_engineering", "experiment/exp_v32_df_localized_validation.py",
+        "results/bayesian_ucd_v1/v32_df_localized_validation", "files_map", "--out-dir",
+        "Distribution-free localized contrast validation (DF-LCV & Survivor-Elimination DF-LCV-SE vs. DF-OS/DF-Root-Info on GB1/TmTrpB/WorFBench + adversarial audit; App. O.3)",
+    ),
+    SuiteSpec(
         "v24_protloc", "protein_engineering", "experiment/protein_engineering/exp_v24_measured_proteins_localized_and_gb1.py",
         "results/bayesian_ucd_v1/v24_measured_proteins_localized", "files_map", "--out-dir",
         "Program I (#2/#3): Localized summed-tail stopping on 2,050 measured GB1/TmTrpB campaigns + expanded 1,000-campaign GB1 Adaptive LMA-CD (App. O)",
@@ -495,7 +550,7 @@ def cmd_verify(_args: argparse.Namespace) -> None:
 
     print(
         f"PASS: Verified SHA-256 integrity across passive-UCT v1 ({len(v1_man['files'])} files) "
-        f"and all {len(SUITES)} experiment suites (v2--v29, zero gaps)."
+        f"and all {len(SUITES)} experiment suites (v2--v40, zero gaps)."
     )
 
 
@@ -563,8 +618,8 @@ def main() -> None:
     sub = ap.add_subparsers(dest="command", required=True)
 
     sub.add_parser("list", help="List all paper experiment suites grouped by domain")
-    sub.add_parser("verify", help="Cryptographically verify SHA-256 manifests for ALL v1--v22 suites")
-    sub.add_parser("test", help="Run full pytest verification suite (library API + v1--v22 tests)")
+    sub.add_parser("verify", help="Cryptographically verify SHA-256 manifests for ALL v1--v40 suites")
+    sub.add_parser("test", help="Run full pytest verification suite (library API + v1--v40 tests)")
 
     p_sum = sub.add_parser("summaries", help="Regenerate CSV summaries from archived JSONL logs")
     p_sum.add_argument("--domain", choices=("all", "simulated", "protein_engineering", "agentic_workflows"), default="all")

@@ -1,0 +1,22 @@
+{
+  "experiment": "v37_df_lower_bound",
+  "smoke": false,
+  "elapsed_s": 56.95,
+  "python": "3.12.14",
+  "platform": "Linux-7.1.6-1rodete1-amd64-x86_64-with-glibc2.43",
+  "files": {
+    "summary.json": {
+      "sha256": "73dd7c102910d20fad231e838dcb9d4875d758070ac90054bf5a7bee7f1b3ff6",
+      "bytes": 7993
+    },
+    "v37_df_lower_bounds.csv": {
+      "sha256": "251b308d8c37dba762f02b13149fdcbc344ba4af9f2deba0f634b06e90203ce7",
+      "bytes": 8782
+    },
+    "v37_df_lower_bounds.parquet": {
+      "sha256": "e241d0d8ef6908547ac9671c1de91bcd8db400d771c6d9a4b76e17a8658c1e75",
+      "bytes": 19706
+    }
+  },
+  "script": "experiment/exp_v37_df_lower_bound.py"
+}

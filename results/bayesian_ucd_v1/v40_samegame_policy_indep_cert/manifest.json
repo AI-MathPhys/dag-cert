@@ -1,0 +1,22 @@
+{
+  "experiment": "v40_samegame_policy_indep_cert",
+  "smoke": false,
+  "elapsed_s": 64.17,
+  "python": "3.12.14",
+  "platform": "Linux-7.1.6-1rodete1-amd64-x86_64-with-glibc2.43",
+  "files": {
+    "summary.json": {
+      "sha256": "d339887e355dcd5d3dd4ae6591d342ed6473e1fc7c4437a3a3d45f61d9fb33b4",
+      "bytes": 307191
+    },
+    "v40_samegame_policy_indep_cert.csv": {
+      "sha256": "938bae0a14c0d38aa0f27ed9427e69fc80e82edc1267e0448d40ecc74d398897",
+      "bytes": 719386
+    },
+    "v40_samegame_policy_indep_cert.parquet": {
+      "sha256": "0df34b6e088804865e6907426516fd0634bc2d70b7804a0a57e6d1cb14f805df",
+      "bytes": 129606
+    }
+  },
+  "script": "experiment/simulated/exp_v40_samegame_policy_indep_cert.py"
+}

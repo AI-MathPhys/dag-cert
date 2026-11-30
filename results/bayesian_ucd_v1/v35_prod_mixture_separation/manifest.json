@@ -1,0 +1,22 @@
+{
+  "experiment": "v35_prod_mixture_separation",
+  "smoke": false,
+  "elapsed_s": 89.08,
+  "python": "3.12.14",
+  "platform": "Linux-7.1.6-1rodete1-amd64-x86_64-with-glibc2.43",
+  "files": {
+    "summary.json": {
+      "sha256": "233dd98fcff72ef1c0a707aad0e8c220c418c40e4787437ca551184337101e1b",
+      "bytes": 25506
+    },
+    "v35_prod_mixture_separation.csv": {
+      "sha256": "0ef99009ca867eebc97fcde639d04122209543db482d5f04de63b88b1101408d",
+      "bytes": 449981
+    },
+    "v35_prod_mixture_separation.parquet": {
+      "sha256": "1d17fbb233ec4138c1b35a87044be70645f49ae5aa011af00582ccd565a12609",
+      "bytes": 28207
+    }
+  },
+  "script": "experiment/simulated/exp_v35_prod_mixture_separation.py"
+}

@@ -2079,8 +2079,8 @@ def fig25_nuisance_and_mixture_separation(out: Path) -> None:
     s27 = json.loads(p27.read_text(encoding="utf-8"))
     s29 = json.loads(p29.read_text(encoding="utf-8"))
 
-    fig = plt.figure(figsize=(ps.TEXT_WIDTH, 5.05))
-    top, bot = fig.subfigures(2, 1, height_ratios=[1.0, 1.0], hspace=0.09)
+    fig = plt.figure(figsize=(ps.TEXT_WIDTH, 5.30))
+    top, bot = fig.subfigures(2, 1, height_ratios=[0.95, 1.05], hspace=0.10)
     ax, bx = top.subplots(1, 2)
     cx, dx = bot.subplots(1, 2)
 
@@ -2122,51 +2122,55 @@ def fig25_nuisance_and_mixture_separation(out: Path) -> None:
     h_a, l_a = ax.get_legend_handles_labels()
     top.legend(h_a, l_a, loc="outside lower center", ncol=4, handlelength=0.9, columnspacing=0.8, fontsize=ps.fs(5.6))
 
-    # (c) v29 Program F V4: O(1) vs Theta(H log(eH)) under production CD-Joint safeguard
-    ps.panel(cx, "c", "Program F V4 separation ($\\theta^*{=}0$, v29)")
+    # (c) v29 Program F V4/V5: proxy-enabled O(1) vs Theta(H log H), actual safeguard, & terminal-only Omega(R^2)
+    ps.panel(cx, "c", "Program F V4/V5 scaling ($\\theta^*{=}0$, v29)")
     ps.ygrid(cx)
     hs = (4, 8, 16, 32, 64, 128)
-    for pk, pname, col, fmt in (
-        ("prod_cd_joint", "Prod. CD-Joint (w/ $\\varepsilon/2$ safeguard)", OURS, "-o"),
-        ("prod_cd_single_witness", "Prod. CD-Single-Witness", BAD, "--s"),
+    hs_to = (4, 8, 16, 32)
+    for pk, pname, col, fmt, hlist in (
+        ("v4_mixture_cd", "V4 Mix (proxy, unsafeg.)", OURS, "-o", hs),
+        ("prod_cd_joint", "Prod. CD-Joint ($g^\\top m > \\varepsilon/2$)", BLUE, "-^", hs),
+        ("v4_singleton_forced", "V4 Singleton ($q{=}H$)", ORANGE, "--s", hs),
+        ("terminal_only_cd_joint", "Terminal-Only CD ($\\Theta(R^2)$)", BAD, ":d", hs_to),
     ):
-        ys = [float(s29["cells"][f"c0.00__H{h}__{pk}"]["mean_tau"]) for h in hs]
-        lo = [float(s29["cells"][f"c0.00__H{h}__{pk}"]["mean_tau_ci95"][0]) for h in hs]
-        hi = [float(s29["cells"][f"c0.00__H{h}__{pk}"]["mean_tau_ci95"][1]) for h in hs]
-        cx.plot(hs, ys, fmt, color=col, lw=1.3, ms=3.8, label=pname)
-        cx.fill_between(hs, lo, hi, color=col, alpha=0.16, lw=0)
+        ys = [float(s29["cells"][f"c0.00__H{h}__{pk}"]["mean_tau"]) for h in hlist]
+        lo = [float(s29["cells"][f"c0.00__H{h}__{pk}"]["mean_tau_ci95"][0]) for h in hlist]
+        hi = [float(s29["cells"][f"c0.00__H{h}__{pk}"]["mean_tau_ci95"][1]) for h in hlist]
+        cx.plot(hlist, ys, fmt, color=col, lw=1.25, ms=3.5, label=pname)
+        cx.fill_between(hlist, lo, hi, color=col, alpha=0.14, lw=0)
     cx.set_xscale("log", base=2)
     cx.set_yscale("log")
     cx.set_xticks(hs)
     cx.set_xticklabels([str(h) for h in hs])
     cx.set_xlabel("Separation parameter $H = R = q$")
     cx.set_ylabel("Mean stopping time $\\mathbb{E}[\\tau]$")
-    cx.set_ylim(25, 22000)
+    cx.set_ylim(25, 220000)
 
-    # (d) v29 Separation ratio Sing / Mix across theta* = 0, small 0.25*a, and fixed 0.25 caveat
-    ps.panel(dx, "d", "Separation ratio & nonzero-$\\theta^*$ caveat")
+    # (d) v29 Separation ratio Sing / Mix across V4 (exact, small, fixed caveat) & Prod safeguard
+    ps.panel(dx, "d", "Separation ratio & scope")
     ps.ygrid(dx)
     hs_sub = (8, 32, 128)
-    for c_key, lbl, col, fmt in (
-        ("c0.00", "$\\theta^* = (0, 0)$ (exact V4)", OURS, "-o"),
-        ("c0.25", "Small $\\theta_1^* = 0.25\\,a$", BLUE, "--^"),
-        ("c-0.25", "Fixed $\\theta_1^* = 0.25$ (caveat)", ORANGE, ":s"),
+    for c_key, rk, lbl, col, fmt in (
+        ("c0.00", "v4_sing_over_mix", "V4 $\\theta^*{=}0$ (proxy)", OURS, "-o"),
+        ("c0.25", "v4_sing_over_mix", "V4 $\\theta_1^*{=}0.25a$", BLUE, "--^"),
+        ("c0.00", "prod_sing_over_mix", "Prod. w/ safeguard ($\\theta^*{=}0$)", PINK, "-.d"),
+        ("c-0.25", "v4_sing_over_mix", "Fixed $\\theta_1^*{=}0.25$ (caveat)", ORANGE, ":s"),
     ):
-        ys = [float(s29["separation_ratios"][f"{c_key}__H{h}__prod_sing_over_mix"]["ratio"]) for h in hs_sub]
-        lo = [float(s29["separation_ratios"][f"{c_key}__H{h}__prod_sing_over_mix"]["ci95"][0]) for h in hs_sub]
-        hi = [float(s29["separation_ratios"][f"{c_key}__H{h}__prod_sing_over_mix"]["ci95"][1]) for h in hs_sub]
-        dx.plot(hs_sub, ys, fmt, color=col, lw=1.3, ms=3.8, label=lbl)
-        dx.fill_between(hs_sub, lo, hi, color=col, alpha=0.15, lw=0)
+        ys = [float(s29["separation_ratios"][f"{c_key}__H{h}__{rk}"]["ratio"]) for h in hs_sub]
+        lo = [float(s29["separation_ratios"][f"{c_key}__H{h}__{rk}"]["ci95"][0]) for h in hs_sub]
+        hi = [float(s29["separation_ratios"][f"{c_key}__H{h}__{rk}"]["ci95"][1]) for h in hs_sub]
+        dx.plot(hs_sub, ys, fmt, color=col, lw=1.25, ms=3.5, label=lbl)
+        dx.fill_between(hs_sub, lo, hi, color=col, alpha=0.13, lw=0)
     dx.set_xscale("log", base=2)
     dx.set_yscale("log")
     dx.set_xticks(hs_sub)
     dx.set_xticklabels([str(h) for h in hs_sub])
     dx.set_xlabel("Separation parameter $H$")
     dx.set_ylabel("Ratio $\\mathbb{E}[\\tau_{\\mathrm{sing}}] / \\mathbb{E}[\\tau_{\\mathrm{mix}}]$")
-    dx.set_ylim(3, 450)
+    dx.set_ylim(1.8, 450)
     h_c, l_c = cx.get_legend_handles_labels()
     h_d, l_d = dx.get_legend_handles_labels()
-    bot.legend(h_c + h_d, l_c + l_d, loc="outside lower center", ncol=2, handlelength=1.4, columnspacing=0.9, fontsize=ps.fs(5.3))
+    bot.legend(h_c + h_d, l_c + l_d, loc="outside lower center", ncol=2, handlelength=1.3, columnspacing=0.8, fontsize=ps.fs(5.0))
 
     ps.save(fig, out / "supp_nuisance_and_mixture_separation.pdf")
 
@@ -2261,6 +2265,962 @@ def fig26_minmax_certification(out: Path) -> None:
     ps.save(fig, out / "supp_minmax_certification.pdf")
 
 
+def fig27_completeness_and_symbolic_exchange(out: Path) -> None:
+    """App. N.13: Program B V10-V12 completeness safeguard (v30) & E V9-V12 symbolic exchange (v31)."""
+    p30 = BAY / "v30_completeness_safeguard_audit/summary.json"
+    p31 = BAY / "v31_symbolic_constrained_exchange/summary.json"
+    if not (p30.is_file() and p31.is_file()):
+        return
+    s30 = json.loads(p30.read_text(encoding="utf-8"))
+    s31 = json.loads(p31.read_text(encoding="utf-8"))
+
+    fig = plt.figure(figsize=(ps.TEXT_WIDTH, 5.20))
+    top, bot = fig.subfigures(2, 1, height_ratios=[1.0, 1.0], hspace=0.10)
+    ax, bx = top.subplots(1, 2)
+    cx, dx = bot.subplots(1, 2)
+
+    # (a) v30 Part A: Live-lock reproduction & cure (Certification rate % on B V10 & B V11)
+    ps.panel(ax, "a", "B V10/V11 live-lock cure (v30, 0 FC)")
+    ps.ygrid(ax)
+    doms_a = (
+        ("bv10_absorbing", "B V10 Absorbing\n($n{=}400$)"),
+        ("bv11_retention_stall", "B V11 Retention Stall\n($n{=}200$)"),
+    )
+    pols_30 = (
+        ("joint_cost_cd_joint", "Orig. Joint-Cost", BAD),
+        ("joint_cost_cd_retention", "Retention-Only (V10)", ORANGE),
+        ("joint_cost_cd_complete", "Info-Floor Guard (V11/V12)", OURS),
+    )
+    gx_a, w_a = _grouped(ax, len(doms_a), len(pols_30), width=0.76)
+    for (pk, pname, col), xs in zip(pols_30, gx_a):
+        ys = [100.0 * float(s30["cells"][f"{dk}__cexp3__{pk}"]["cert_rate"]) for dk, _ in doms_a]
+        lo = [100.0 * float(s30["cells"][f"{dk}__cexp3__{pk}"]["cert_rate_cp95"][0]) for dk, _ in doms_a]
+        hi = [100.0 * float(s30["cells"][f"{dk}__cexp3__{pk}"]["cert_rate_cp95"][1]) for dk, _ in doms_a]
+        ps.bars(ax, xs, ys, col, width=w_a * 0.88, lo=lo, hi=hi, legend=pname)
+        for xi, yi in zip(xs, ys):
+            ax.text(xi, min(105.0, yi + 3.0), f"{yi:.0f}%", ha="center", va="bottom", fontsize=ps.fs(5.0))
+    ax.set_xticks(range(len(doms_a)))
+    ax.set_xticklabels([lbl for _, lbl in doms_a], fontsize=ps.fs(5.4))
+    ax.set_ylabel("Certification rate (%)")
+    ax.set_ylim(0, 118)
+
+    # (b) v30 Part B: Zero-overhead audit on v19 benchmarks across c_exp in {0.01, 1, 100}
+    ps.panel(bx, "b", "Zero-overhead audit (v19, $n{=}200$)")
+    ps.ygrid(bx)
+    cexps = ("0.01", "1", "100")
+    gx_b, w_b = _grouped(bx, len(cexps), 2, width=0.72)
+    for (dk, dname, col), xs in zip(
+        (("commuting_d5", "Commuting $D{=}5$", BLUE), ("workflow_8stage_b4", "8-Stage Workflow ($4^8$)", PINK)),
+        gx_b,
+    ):
+        ys = [float(s30["paired_overhead_ratios"][f"{dk}__cexp{ce}"]["total_cost_ratio_comp_over_orig"]) for ce in cexps]
+        lo = [float(s30["paired_overhead_ratios"][f"{dk}__cexp{ce}"]["total_cost_ratio_ci95"][0]) for ce in cexps]
+        hi = [float(s30["paired_overhead_ratios"][f"{dk}__cexp{ce}"]["total_cost_ratio_ci95"][1]) for ce in cexps]
+        ps.bars(bx, xs, ys, col, width=w_b * 0.88, lo=lo, hi=hi, legend=dname)
+    bx.axhline(1.0, color="#444444", ls="--", lw=0.75)
+    bx.set_xticks(range(len(cexps)))
+    bx.set_xticklabels([f"$c_{{\\mathrm{{exp}}}}={ce}$" for ce in cexps], fontsize=ps.fs(5.4))
+    bx.set_ylabel("Paired cost ratio (Guard / Orig.)")
+    bx.set_ylim(0.95, 1.035)
+    h_a, l_a = ax.get_legend_handles_labels()
+    h_b, l_b = bx.get_legend_handles_labels()
+    top.legend(h_a + h_b, l_a + l_b, loc="outside lower center", ncol=3, handlelength=0.9, columnspacing=0.8, fontsize=ps.fs(5.1))
+
+    # (c) v31 Part A: Resource-constrained commuting DAGs (A1 coupled 2-resource, D in {3,4,5,6})
+    ps.panel(cx, "c", "Coupled 2-res. exchange (v31)")
+    ps.ygrid(cx)
+    deps = (3, 4, 5, 6)
+    pols_31 = (
+        ("joint_cost_cd_complete", "Plain Complete (no sym.)", BAD, "--s"),
+        ("composed_v11_dom", "Composed V11-Dom", ORANGE, ":^"),
+        ("composed_v12_topq", "Composed V12-Top-$q$", BLUE, "-.d"),
+        ("composed_v12_lp", "Composed V12-LP (dual)", OURS, "-o"),
+    )
+    for pk, pname, col, fmt in pols_31:
+        ys = [float(s31["part_a_cells"][f"A1_coupled_2res__D{d}__{pk}"]["mean_total_cost"]) for d in deps]
+        lo = [float(s31["part_a_cells"][f"A1_coupled_2res__D{d}__{pk}"]["mean_total_cost_ci95"][0]) for d in deps]
+        hi = [float(s31["part_a_cells"][f"A1_coupled_2res__D{d}__{pk}"]["mean_total_cost_ci95"][1]) for d in deps]
+        cx.plot(deps, ys, fmt, color=col, lw=1.3, ms=3.8, label=pname)
+        cx.fill_between(deps, lo, hi, color=col, alpha=0.14, lw=0)
+    cx.set_xticks(deps)
+    cx.set_xticklabels([f"$D={d}$" for d in deps])
+    cx.set_xlabel("Depth $D$ ($n{=}2D$ sites, $r{=}2$ resources)")
+    cx.set_ylabel("Mean total cost (0 FC)")
+    cx.set_yscale("log")
+
+    # (d) v31 Part B: Joint (theta, b) residual-flow LP vs best decoupled across beta in {0.5, 2, 8}
+    ps.panel(dx, "d", "E V9 joint $(\\theta, b)$ residual-flow LP")
+    ps.ygrid(dx)
+    betas = ("0.5", "2", "8")
+    bvals = (0.5, 2.0, 8.0)
+    for reg, field, lbl, col, fmt in (
+        ("B1_identified", "mean_joint_slack", "Joint LP (identified)", OURS, "-o"),
+        ("B1_identified", "mean_best_decoupled_slack", "Decoupled (identified)", BAD, "--s"),
+        ("B2_non_identified", "mean_joint_slack", "Joint LP (non-id.)", BLUE, "-.^"),
+        ("B2_non_identified", "mean_best_decoupled_slack", "Decoupled (non-id.)", ORANGE, ":d"),
+    ):
+        ys = [float(s31["part_b_cells"][f"{reg}__beta{b}"][field]) for b in betas]
+        ci_key = field + "_ci95"
+        lo = [float(s31["part_b_cells"][f"{reg}__beta{b}"][ci_key][0]) for b in betas]
+        hi = [float(s31["part_b_cells"][f"{reg}__beta{b}"][ci_key][1]) for b in betas]
+        dx.plot(bvals, ys, fmt, color=col, lw=1.3, ms=3.8, label=lbl)
+        dx.fill_between(bvals, lo, hi, color=col, alpha=0.13, lw=0)
+    dx.set_xscale("log", base=2)
+    dx.set_yscale("log")
+    dx.set_xticks(bvals)
+    dx.set_xticklabels(["0.5", "2.0", "8.0"])
+    dx.set_xlabel("Ellipsoid radius $\\beta$")
+    dx.set_ylabel("Mean upper-bound slack (100% sound)")
+    h_c, l_c = cx.get_legend_handles_labels()
+    h_d, l_d = dx.get_legend_handles_labels()
+    bot.legend(h_c + h_d, l_c + l_d, loc="outside lower center", ncol=2, handlelength=1.3, columnspacing=0.8, fontsize=ps.fs(5.0))
+
+    ps.save(fig, out / "supp_completeness_and_symbolic_exchange.pdf")
+
+
+def fig28_df_localized_validation(out: Path) -> None:
+    """Fig. 28 (v32): Distribution-Free Localized Contrast Validation (DF-LCV-SE) vs DF-OS / DF-Root-Info."""
+    p32 = BAY / "v32_df_localized_validation/summary.json"
+    if not p32.is_file():
+        return
+    s32 = json.loads(p32.read_text(encoding="utf-8"))
+
+    fig = plt.figure(figsize=(ps.TEXT_WIDTH, 4.95))
+    top, bot = fig.subfigures(2, 1, height_ratios=[1.08, 1.0], hspace=0.10)
+    ax, bx = top.subplots(1, 2)
+    cx, dx = bot.subplots(1, 2)
+
+    # (a) Cross-domain mean evaluations: DF-OS vs DF-Root-Info vs Hoef-SE vs EB-SE vs Adaptive-SE
+    ps.panel(ax, "a", "DF cost across benchmarks (0 FC)")
+    ps.ygrid(ax)
+    cohs = (
+        ("gb1_orig10", "GB1\nOrig 10"),
+        ("gb1_conf20", "GB1\nConf 20"),
+        ("trpb_21", "TmTrpB\nFull 21"),
+        ("worfbench", "WorFBench\nCached"),
+    )
+    meths_a = (
+        ("df_os", "DF-OS (zero GP)", BAD),
+        ("df_root_info", "DF-Root-Info", ORANGE),
+        ("df_lcv_hoef_se", "Hoef-SE", BLUE),
+        ("df_lcv_eb_se", "EB-SE", PINK),
+        ("df_lcv_adaptive_se", "Adaptive-SE", OURS),
+    )
+    gx_a, w_a = _grouped(ax, len(cohs), len(meths_a), width=0.82)
+    for (mk, mname, col), xs in zip(meths_a, gx_a):
+        ys = [float(s32["part_a_cells"][f"{ck}__{mk}"]["mean_evals"]) for ck, _ in cohs]
+        lo = [float(s32["part_a_cells"][f"{ck}__{mk}"]["ci95"][0]) for ck, _ in cohs]
+        hi = [float(s32["part_a_cells"][f"{ck}__{mk}"]["ci95"][1]) for ck, _ in cohs]
+        ps.bars(ax, xs, ys, col, width=w_a * 0.88, lo=lo, hi=hi, legend=mname)
+    ax.set_yscale("log")
+    ax.set_xticks(range(len(cohs)))
+    ax.set_xticklabels([lbl for _, lbl in cohs], fontsize=ps.fs(5.3))
+    ax.set_ylabel("Restricted mean evals (log)")
+    ax.set_ylim(400, 35000)
+
+    # (b) Paired hierarchical cost ratio vs DF-OS (lower is better; < 1 = speedup)
+    ps.panel(bx, "b", "Paired ratio vs. DF-OS (hier. 95% CI)")
+    ps.ygrid(bx)
+    meths_b = (
+        ("df_root_info", "DF-Root-Info", ORANGE),
+        ("df_lcv_hoef_se", "Hoef-SE", BLUE),
+        ("df_lcv_eb_se", "EB-SE", PINK),
+        ("df_lcv_adaptive_se", "Adaptive-SE", OURS),
+    )
+    gx_b, w_b = _grouped(bx, len(cohs), len(meths_b), width=0.80)
+    for (mk, mname, col), xs in zip(meths_b, gx_b):
+        ys = [float(s32["part_a_ratios_vs_df_os"][f"{ck}__{mk}"]["ratio"]) for ck, _ in cohs]
+        lo = [float(s32["part_a_ratios_vs_df_os"][f"{ck}__{mk}"]["hier_ci95"][0]) for ck, _ in cohs]
+        hi = [float(s32["part_a_ratios_vs_df_os"][f"{ck}__{mk}"]["hier_ci95"][1]) for ck, _ in cohs]
+        ps.bars(bx, xs, ys, col, width=w_b * 0.88, lo=lo, hi=hi, legend=mname)
+    bx.axhline(1.0, color="#444444", ls="--", lw=0.8)
+    bx.set_xticks(range(len(cohs)))
+    bx.set_xticklabels([lbl for _, lbl in cohs], fontsize=ps.fs(5.3))
+    bx.set_ylabel("Cost ratio (Method / DF-OS)")
+    bx.set_ylim(0.0, 1.18)
+    h_a, l_a = ax.get_legend_handles_labels()
+    top.legend(h_a, l_a, loc="outside lower center", ncol=5, handlelength=0.9, columnspacing=0.65, fontsize=ps.fs(4.9))
+
+    # (c) Controlled component ablation on GB1-Orig10 and TmTrpB-21
+    ps.panel(cx, "c", "Mechanism ablation (GB1 & TmTrpB)")
+    ps.ygrid(cx)
+    abl_specs = (
+        ("df_lcv_adaptive_se", "Adaptive-SE\n(full)", OURS),
+        ("df_lcv_eb_se", "EB-SE\n(no KL)", PINK),
+        ("df_lcv_hoef_se", "Hoef-SE\n(no EB/KL)", BLUE),
+        ("df_lcv_adaptive_full", "Full-Block\n(no SE)", ORANGE),
+        ("df_lcv_adaptive_se_noreuse", "No Reuse\n(pilot only)", BAD),
+    )
+    gx_c, w_c = _grouped(cx, len(abl_specs), 2, width=0.76)
+    for (ck, cname, col), xs in zip((("gb1_orig10", "GB1 Orig 10", "#3B6E8C"), ("trpb_21", "TmTrpB 21", "#D95F02")), gx_c):
+        ys = [float(s32["part_a_cells"][f"{ck}__{mk}"]["mean_evals"]) / 1000.0 for mk, _, _ in abl_specs]
+        lo = [float(s32["part_a_cells"][f"{ck}__{mk}"]["ci95"][0]) / 1000.0 for mk, _, _ in abl_specs]
+        hi = [float(s32["part_a_cells"][f"{ck}__{mk}"]["ci95"][1]) / 1000.0 for mk, _, _ in abl_specs]
+        ps.bars(cx, xs, ys, col, width=w_c * 0.88, lo=lo, hi=hi, legend=cname)
+    cx.set_xticks(range(len(abl_specs)))
+    cx.set_xticklabels([lbl for _, lbl, _ in abl_specs], fontsize=ps.fs(4.8))
+    cx.set_ylabel("Mean assays (thousands)")
+    cx.set_ylim(0, 27.5)
+    cx.legend(loc="upper left", frameon=False, handlelength=0.9, fontsize=ps.fs(5.0))
+
+    # (d) Part B: Adversarial wrong-GP non-Gaussian calibration audit (empirical error + CP 95% CI vs delta)
+    ps.panel(dx, "d", "Wrong-GP non-Gaussian audit (2,700)")
+    ps.ygrid(dx)
+    dists = (("bernoulli", "Bernoulli"), ("bimodal_extreme", "Bimodal\n{0,1}"), ("skewed_beta", "Skewed\nBeta"))
+    fams_d = (("hoeffding", "Hoef-SE", BLUE), ("emp_bernstein", "EB-SE", PINK), ("adaptive", "Adaptive-SE", OURS))
+    gx_d, w_d = _grouped(dx, len(dists) * 2, len(fams_d), width=0.78)
+    x_labels_d = []
+    keys_d = []
+    for dk, dlbl in dists:
+        for dv in ("0.05", "0.10"):
+            keys_d.append((dk, dv))
+            x_labels_d.append(f"{dlbl}\n$\\delta={dv}$")
+    for (fk, fname, col), xs in zip(fams_d, gx_d):
+        ys = [100.0 * float(s32["part_b_audit"][f"{dk}__d{dv}__{fk}"]["false_cert_rate"]) for dk, dv in keys_d]
+        lo = [100.0 * float(s32["part_b_audit"][f"{dk}__d{dv}__{fk}"]["cp95"][0]) for dk, dv in keys_d]
+        hi = [100.0 * float(s32["part_b_audit"][f"{dk}__d{dv}__{fk}"]["cp95"][1]) for dk, dv in keys_d]
+        ps.bars(dx, xs, ys, col, width=w_d * 0.88, lo=lo, hi=hi, legend=fname)
+    dx.axhline(5.0, color="#555555", ls="--", lw=0.75)
+    dx.axhline(10.0, color="#888888", ls=":", lw=0.75)
+    dx.text(5.42, 5.25, r"$\delta{=}5\%$", ha="right", va="bottom", fontsize=ps.fs(4.6), color="#555555")
+    dx.text(5.42, 10.25, r"$\delta{=}10\%$", ha="right", va="bottom", fontsize=ps.fs(4.6), color="#666666")
+    dx.set_xticks(range(len(keys_d)))
+    dx.set_xticklabels(x_labels_d, fontsize=ps.fs(4.6))
+    dx.set_ylabel("Empirical FC rate (%, CP 95%)")
+    dx.set_ylim(0, 11.8)
+    dx.legend(loc="upper left", bbox_to_anchor=(0.0, 0.86), frameon=False, ncol=3, handlelength=0.8, columnspacing=0.6, fontsize=ps.fs(4.8))
+
+    ps.save(fig, out / "supp_df_localized_validation.pdf")
+
+
+def fig29_unified_pareto_reliability(out: Path) -> None:
+    """Fig. 29 (v33): Definitive Unified Accuracy-Cost-Reliability Pareto Frontier across 4 Benchmarks."""
+    p33 = BAY / "v33_unified_accuracy_reliability/summary.json"
+    if not p33.is_file():
+        return
+    s33 = json.loads(p33.read_text(encoding="utf-8"))
+
+    fig = plt.figure(figsize=(ps.TEXT_WIDTH, 5.45))
+    top, bot = fig.subfigures(2, 1, height_ratios=[1.0, 1.08], hspace=0.14)
+    axes = [top.subplots(1, 2), bot.subplots(1, 2)]
+    flat_ax = [axes[0][0], axes[0][1], axes[1][0], axes[1][1]]
+
+    bms = (
+        ("synthetic_gp", "a", "Synthetic GP ($\\varepsilon{=}0.015, \\delta{=}0.05$)"),
+        ("gb1", "b", "Measured GB1 (Dev 10 + Conf 20)"),
+        ("trpb", "c", "Measured TmTrpB (Dev 10 + Conf 11)"),
+        ("worfbench", "d", "Cached WorFBench (192 runs)"),
+    )
+    # Distinct Okabe-Ito-inspired colorblind-safe palette for acquisitions
+    acq_colors = {
+        "kg": "#333333",
+        "gp_os": "#009E73",
+        "gp_root_info": "#7570B3",
+        "cd_joint": "#0072B2",
+        "adaptive_lma_cd": "#E69F00",
+        "tail_coupled_lma_cd": "#D55E00",
+        "df_os": "#B2182B",
+    }
+    sr_markers = {
+        "full_ellipsoid": ("s", 34),
+        "summed_tails": ("o", 38),
+        "direct_posterior_risk": ("D", 34),
+        "df_lcv_se": ("*", 100),
+        "df_emp_bernstein": ("^", 48),
+        "df_os": ("^", 48),
+    }
+
+    for ax, (bm_key, plbl, ptitle) in zip(flat_ax, bms):
+        ps.panel(ax, plbl, ptitle)
+        ps.ygrid(ax)
+        pinfo = s33["pareto_primary"].get(bm_key, {})
+        pts = pinfo.get("all_points", [])
+        front_set = set(pinfo.get("pareto_frontier", []))
+
+        front_pts = []
+        max_err = 6.2
+        dflcv_x = None
+        dfos_x = None
+        for pt in pts:
+            lbl = str(pt["label"])
+            acq, sr = lbl.split("__", 1)
+            x = max(1.0, float(pt["mean_evals"]))
+            y = 100.0 * float(pt["emp_error"])
+            max_err = max(max_err, y + 1.6)
+            col = acq_colors.get(acq, "#333333")
+            mk, sz = sr_markers.get(sr, ("o", 30))
+            if sr == "df_lcv_se":
+                col = "#1B7837"
+                dflcv_x = x
+            elif sr in ("df_os", "df_emp_bernstein"):
+                col = "#B2182B"
+                dfos_x = x
+            is_f = lbl in front_set
+            ax.scatter(
+                [x], [y],
+                c=col, marker=mk, s=sz * (1.22 if is_f else 0.90),
+                edgecolors="#111111" if is_f else "#444444",
+                linewidths=1.05 if is_f else 0.55,
+                alpha=0.96 if is_f else 0.78,
+                zorder=5 if (is_f or sr in ("df_lcv_se", "df_emp_bernstein")) else 3,
+            )
+            if is_f:
+                front_pts.append((x, y, acq, sr))
+
+        if len(front_pts) >= 2:
+            front_pts.sort(key=lambda t: t[0])
+            ax.plot(
+                [t[0] for t in front_pts],
+                [t[1] for t in front_pts],
+                "--", color="#222222", lw=0.85, alpha=0.65, zorder=2,
+            )
+
+        y_hi = min(15.5, max(6.8, max_err))
+        if dflcv_x is not None:
+            ax.annotate(
+                "DF-LCV-SE",
+                xy=(dflcv_x, 0.15),
+                xytext=(dflcv_x * 0.78, y_hi * 0.24),
+                ha="center", va="bottom", fontsize=ps.fs(4.35), fontweight="bold", color="#1B7837",
+                arrowprops=dict(arrowstyle="-", color="#1B7837", lw=0.6, shrinkA=1, shrinkB=2),
+            )
+        if dfos_x is not None:
+            ax.annotate(
+                "DF-OS",
+                xy=(dfos_x, 0.15),
+                xytext=(dfos_x * 0.85, y_hi * 0.40),
+                ha="center", va="bottom", fontsize=ps.fs(4.25), color="#B2182B",
+                arrowprops=dict(arrowstyle="-", color="#B2182B", lw=0.55, shrinkA=1, shrinkB=2),
+            )
+
+        ax.axhline(5.0, color="#555555", ls=":", lw=0.85, zorder=1)
+        ax.set_xscale("log")
+        ax.set_ylim(-0.65, y_hi)
+        ax.set_xlabel("Restricted mean evaluations (log)")
+        ax.set_ylabel("Empirical decision error (%)")
+
+    # Shared compact three-row legend (ncol=4): clean spacing, zero clipping
+    from matplotlib.lines import Line2D
+    h_leg = [
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=acq_colors["kg"], markeredgecolor="#222", ms=5.0, label="KG"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=acq_colors["gp_os"], markeredgecolor="#222", ms=5.0, label="GP-OS"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=acq_colors["gp_root_info"], markeredgecolor="#222", ms=5.0, label="GP-Root-Info"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=acq_colors["cd_joint"], markeredgecolor="#222", ms=5.0, label="CD-Joint"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=acq_colors["adaptive_lma_cd"], markeredgecolor="#222", ms=5.0, label="Adap. LMA-CD (fresh)"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=acq_colors["tail_coupled_lma_cd"], markeredgecolor="#222", ms=5.0, label="Tail-Cpl. LMA"),
+        Line2D([0], [0], marker="s", color="none", markerfacecolor="#E0E0E0", markeredgecolor="#111", ms=5.0, label="Full Ellipsoid"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor="#E0E0E0", markeredgecolor="#111", ms=5.0, label="Summed Tails"),
+        Line2D([0], [0], marker="D", color="none", markerfacecolor="#E0E0E0", markeredgecolor="#111", ms=4.8, label="Direct Post. Risk"),
+        Line2D([0], [0], marker="*", color="none", markerfacecolor="#1B7837", markeredgecolor="#111", ms=7.2, label="DF-LCV-SE (0 FC)"),
+        Line2D([0], [0], marker="^", color="none", markerfacecolor="#B2182B", markeredgecolor="#111", ms=5.4, label="DF-OS (zero GP)"),
+        Line2D([0], [0], ls="--", color="#222222", lw=0.9, label="Empirical Pareto"),
+    ]
+    bot.legend(
+        h_leg,
+        [h.get_label() for h in h_leg],
+        loc="outside lower center",
+        ncol=4,
+        handlelength=1.1,
+        columnspacing=0.9,
+        fontsize=ps.fs(4.8),
+    )
+
+    ps.save(fig, out / "supp_unified_pareto_reliability.pdf")
+
+
+def fig30_intrinsic_contrast_prod_sep_intersection(out: Path) -> None:
+    """Fig. 30 (v34, v35, v36): Intrinsic contrast-space invariance, prod. mixture separation & structural intersections."""
+    p34 = BAY / "v34_intrinsic_contrast_space/summary.json"
+    p35 = BAY / "v35_prod_mixture_separation/summary.json"
+    p36 = BAY / "v36_structural_intersection/summary.json"
+    if not (p34.is_file() and p35.is_file() and p36.is_file()):
+        return
+    s34 = json.loads(p34.read_text(encoding="utf-8"))
+    s35 = json.loads(p35.read_text(encoding="utf-8"))
+    s36 = json.loads(p36.read_text(encoding="utf-8"))
+
+    fig = plt.figure(figsize=(ps.TEXT_WIDTH, 5.15))
+    top, bot = fig.subfigures(2, 1, height_ratios=[1.0, 1.0], hspace=0.14)
+    ax, bx = top.subplots(1, 2)
+    cx, dx = bot.subplots(1, 2)
+
+    # (a) v34 Part A: Ambient-dimension invariance (d=8..512, r=4, kappa=0.3, growing)
+    ps.panel(ax, "a", "Intrinsic $d$-invariance ($r{=}4, \\kappa{=}0.3$, 0 FC)")
+    ps.ygrid(ax)
+    dvals = (8, 32, 128, 512)
+    for cm, pol, lbl, col, fmt in (
+        ("cancellable", "ambient__common_full_d", "Amb.+Full-$d$ (canc.)", BAD, "--s"),
+        ("cancellable", "contrast__local_projected", "Con.+Local (canc.)", OURS, "-o"),
+        ("unavoidable", "ambient__common_full_d", "Amb.+Full-$d$ (unav.)", ORANGE, ":d"),
+        ("unavoidable", "contrast__local_projected", "Con.+Local (unav.)", BLUE, "-.^"),
+    ):
+        ys = [float(s34["part_a_cells"][f"d{d}_r4_k0.3_{cm}_growing__{pol}"]["mean_evals"]) for d in dvals]
+        lo = [float(s34["part_a_cells"][f"d{d}_r4_k0.3_{cm}_growing__{pol}"]["ci95"][0]) for d in dvals]
+        hi = [float(s34["part_a_cells"][f"d{d}_r4_k0.3_{cm}_growing__{pol}"]["ci95"][1]) for d in dvals]
+        ax.plot(dvals, ys, fmt, color=col, lw=1.35, ms=4.0, label=lbl)
+        ax.fill_between(dvals, lo, hi, color=col, alpha=0.13, lw=0)
+    ax.axhline(800.0, color="#666666", ls=":", lw=0.75)
+    ax.set_xscale("log", base=2)
+    ax.set_xticks(dvals)
+    ax.set_xticklabels([str(d) for d in dvals])
+    ax.set_xlabel("Ambient dimension $d$ (intrinsic $r{=}4$)")
+    ax.set_ylabel("Mean evaluations (cap 800)")
+    ax.set_ylim(0, 880)
+    ax.legend(loc="center right", bbox_to_anchor=(1.0, 0.56), frameon=False, fontsize=ps.fs(4.7), handlelength=1.4)
+
+    # (b) v34 Part B: Direct safeguard isolation under identical beta_t^loc
+    ps.panel(bx, "b", "Safeguard isolation (identical $\\beta_t^{\\mathrm{loc}}$)")
+    ps.ygrid(bx)
+    gx_b, w_b = _grouped(bx, len(dvals), 2, width=0.72)
+    for (gm, glbl, col), xs in zip((("ambient", "Ambient floor (0% SG)", BAD), ("contrast", "Contrast floor (55–64% SG)", OURS)), gx_b):
+        ys = [float(s34["part_b_cells"][f"d{d}_r4_k0.3_cancellable_growing__{gm}__local_projected"]["mean_evals"]) for d in dvals]
+        lo = [float(s34["part_b_cells"][f"d{d}_r4_k0.3_cancellable_growing__{gm}__local_projected"]["ci95"][0]) for d in dvals]
+        hi = [float(s34["part_b_cells"][f"d{d}_r4_k0.3_cancellable_growing__{gm}__local_projected"]["ci95"][1]) for d in dvals]
+        ps.bars(bx, xs, ys, col, width=w_b * 0.88, lo=lo, hi=hi, legend=glbl)
+    for idx_d, d in enumerate(dvals):
+        sp = float(s34["part_b_guard_ratios"][f"d{d}__local_projected"]["speedup"])
+        if sp >= 1.5:
+            y_top = float(s34["part_b_cells"][f"d{d}_r4_k0.3_cancellable_growing__ambient__local_projected"]["ci95"][1])
+            bx.text(idx_d, y_top + 24, f"{sp:.2f}$\\times$", ha="center", va="bottom", fontsize=ps.fs(5.0), fontweight="bold", color=OURS)
+    bx.set_xticks(range(len(dvals)))
+    bx.set_xticklabels([f"$d={d}$" for d in dvals])
+    bx.set_xlabel("Ambient dimension $d$ (nuisance distractors)")
+    bx.set_ylabel("Mean evaluations (0 FC)")
+    bx.set_ylim(0, 960)
+    bx.legend(loc="upper right", frameon=False, fontsize=ps.fs(4.7), handlelength=1.0)
+
+    # (c) v35: Terminal-only zero-proxy production safeguarded separation
+    ps.panel(cx, "c", "Prod. safeguarded sep. (0 proxy)")
+    ps.ygrid(cx)
+    pvals = (4, 8, 16, 32, 64, 128)
+    for fam, pol, lbl, col, fmt in (
+        ("F1_bounded_unif", "prod_cd_single_witness", "F1 Singleton (bounded)", "#777777", "--s"),
+        ("F1_bounded_unif", "prod_cd_joint", "F1 Prod. CD-Joint", BLUE, "-o"),
+        ("F2_fixed_eps_bounded", "prod_cd_opt_singleton", "F2 Opt. Sing. (fixed $\\varepsilon$)", ORANGE, ":^"),
+        ("F2_fixed_eps_bounded", "prod_cd_joint", "F2 Prod. CD-Joint", "#1B7837", "-d"),
+        ("F1_gaussian", "prod_cd_joint", "F1 Gauss. raw SG", PINK, "-.v"),
+        ("F1_gaussian", "prod_cd_joint_conf_guard", "F1 Gauss. conf-gated SG", OURS, "-*"),
+    ):
+        ys = [float(s35["cells"][f"{fam}__P{p}__{pol}"]["mean_tau"]) for p in pvals]
+        lo = [float(s35["cells"][f"{fam}__P{p}__{pol}"]["ci95"][0]) for p in pvals]
+        hi = [float(s35["cells"][f"{fam}__P{p}__{pol}"]["ci95"][1]) for p in pvals]
+        cx.plot(pvals, ys, fmt, color=col, lw=1.25, ms=3.8, label=lbl)
+        cx.fill_between(pvals, lo, hi, color=col, alpha=0.12, lw=0)
+    cx.set_xscale("log", base=2)
+    cx.set_yscale("log")
+    cx.set_xticks(pvals)
+    cx.set_xticklabels([str(p) for p in pvals])
+    cx.set_xlabel("Scale $R$ (F1) / $m$ (F2, fixed $\\varepsilon{=}0.25$)")
+    cx.set_ylabel("Mean evaluations $\\tau$ (log, 0 FC)")
+    cx.set_ylim(2.0, 12000)
+    cx.legend(loc="upper left", frameon=False, ncol=1, fontsize=ps.fs(4.3), handlelength=1.3, labelspacing=0.18)
+
+    # (d) v36: Structural intersection cell-level tightness ratio across M_pol & margin regimes (Part B)
+    ps.panel(dx, "d", "Intersection cell tightness (3k cells)")
+    ps.ygrid(dx)
+    mpols = (1, 2, 3, 4, 6)
+    for reg, rlbl, col, fmt in (
+        ("zero", "Zero margin ($\\mu_g = \\varepsilon$)", OURS, "-o"),
+        ("tight", "Tight margin ($\\mu_g \\approx \\varepsilon{-}0.08$)", BLUE, "-s"),
+        ("moderate", "Moderate margin ($\\mu_g \\approx \\varepsilon{-}0.20$)", ORANGE, "-.^"),
+    ):
+        ys = [float(s36["part_b_tightness"][f"{reg}__M{m}"]["median_tightness_ratio"]) for m in mpols]
+        dx.plot(mpols, ys, fmt, color=col, lw=1.35, ms=4.2, label=rlbl)
+    dx.set_yscale("log")
+    dx.set_xticks(mpols)
+    dx.set_xticklabels([f"$M={m}$" for m in mpols])
+    dx.set_xlabel("Matching policies $M_{\\mathrm{pol}}$ per cell")
+    dx.set_ylabel("Median tightness $P_{\\mathrm{scalar}} / P_{\\mathrm{inter}}$ (log)")
+    dx.axhline(1.0, color="#555555", ls="--", lw=0.75)
+    dx.legend(loc="upper left", frameon=False, fontsize=ps.fs(4.65), handlelength=1.3)
+
+    ps.save(fig, out / "supp_intrinsic_contrast_and_prod_sep.pdf")
+
+
+def fig31_df_lower_bound_and_loo_calibration(out: Path) -> None:
+    """Fig. 31 (v37, v38): Exact nonparametric [0,1] DF lower bounds & online LOO-calibrated Summed Tails."""
+    p37 = BAY / "v37_df_lower_bound/summary.json"
+    p38 = BAY / "v38_loo_calibrated_summed_tails/summary.json"
+    if not (p37.exists() and p38.exists()):
+        return
+    s37 = json.loads(p37.read_text(encoding="utf-8"))
+    s38 = json.loads(p38.read_text(encoding="utf-8"))
+
+    fig = plt.figure(figsize=(ps.TEXT_WIDTH, 4.95))
+    top, bot = fig.subfigures(2, 1, height_ratios=[1.04, 1.0], hspace=0.18)
+    ax, bx = top.subplots(1, 2)
+    cx, dx = bot.subplots(1, 2)
+
+    cohorts = (
+        ("gb1_orig10", "GB1\nOrig 10"),
+        ("gb1_conf20", "GB1\nConf 20"),
+        ("trpb_21", "TmTrpB\nFull 21"),
+        ("worfbench", "WorFBench\nUniq 20"),
+    )
+    # Matching Bayesian KG+Raw ST costs (from v38 cells / pooled) for reference markers in panel (a)
+    bayes_kg = {
+        "gb1_orig10": float(s38["cells"]["gb1__dev__e0.015__kg__raw_st"]["mean_evals"]),
+        "gb1_conf20": float(s38["cells"]["gb1__conf__e0.015__kg__raw_st"]["mean_evals"]),
+        "trpb_21": float(s38["pooled"]["trpb__e0.015__kg__raw_st"]["mean_evals"]),
+        "worfbench": float(s38["pooled"]["worfbench__e0.015__kg__raw_st"]["mean_evals"]),
+    }
+
+    # (a) v37: Exact DF lower bounds vs. DF-LCV-SE, DF-OS, and Bayesian Summed Tails (log scale)
+    ps.panel(ax, "a", "Exact $[0,1]$ DF floors vs. empirical cost")
+    ps.ygrid(ax)
+    xs5, w5 = _grouped(ax, len(cohorts), 5, width=0.84)
+    series_a = (
+        ("mean_t_pac_np_lb", "$T_{\\mathrm{PAC,NP}}$ (univ.)", "#7F7F7F", False),
+        ("mean_t_ver_np_lb", "$T_{\\mathrm{ver,NP}}^*$", "#222222", False),
+        ("mean_t_ver_bern_lb", "$T_{\\mathrm{ver,Bern}}^*$", BLUE, False),
+        ("df_lcv_adaptive_se", "DF-LCV-SE", OURS, True),
+        ("df_os", "DF-OS", "#B2182B", True),
+    )
+    for (k, lbl, col, is_m), x_pos in zip(series_a, xs5):
+        vals = [
+            float(s37["cohorts"][ck]["methods_vs_lb"][k]["mean_evals"])
+            if is_m
+            else float(s37["cohorts"][ck][k])
+            for ck, _ in cohorts
+        ]
+        ax.bar(x_pos, vals, width=w5 * 0.90, color=col, edgecolor=ps.EDGE, linewidth=0.55, label=lbl, zorder=3)
+    # Overlay Bayesian KG+Summed Tails diamond markers on each cohort left edge
+    b_vals = [bayes_kg[ck] for ck, _ in cohorts]
+    ax.scatter(
+        np.arange(len(cohorts)) - 0.34, b_vals,
+        marker="D", s=26, c=ORANGE, edgecolors="#111111", linewidths=0.7,
+        label="Bayes KG+ST", zorder=6,
+    )
+    ax.set_yscale("log")
+    ax.set_ylim(30, 280000)
+    ax.set_xticks(range(len(cohorts)))
+    ax.set_xticklabels([lbl for _, lbl in cohorts])
+    ax.set_ylabel("Mean evaluations (log)")
+    ax.legend(loc="upper center", frameon=False, ncol=3, fontsize=ps.fs(4.25), handlelength=0.9, columnspacing=0.65)
+
+    # (b) v37: Optimality ratio Method / T_ver,NP^* + outsider-only share
+    ps.panel(bx, "b", "Optimality ratio vs. $T_{\\mathrm{ver,NP}}^*$")
+    ps.ygrid(bx)
+    xs3, w3 = _grouped(bx, len(cohorts), 3, width=0.80)
+    for (mk, lbl, col), x_pos in zip(
+        (
+            ("df_os", "DF-OS", "#B2182B"),
+            ("df_lcv_eb_se", "DF-LCV-EB-SE", BLUE),
+            ("df_lcv_adaptive_se", "DF-LCV-Adap-SE", OURS),
+        ),
+        xs3,
+    ):
+        rats = [float(s37["cohorts"][ck]["methods_vs_lb"][mk]["ratio_mean_vs_t_ver_np"]) for ck, _ in cohorts]
+        ps.bars(
+            bx, x_pos, rats, col, width=w3 * 0.90,
+            labels=[f"{r:.1f}$\\times$" for r in rats], label_size=4.5,
+        )
+    bx.axhline(1.0, color="#222222", ls="--", lw=0.75, zorder=2)
+    bx.set_xticks(range(len(cohorts)))
+    bx.set_xticklabels([
+        f"{lbl}\n({s37['cohorts'][ck]['outsider_share_of_ver_pct']:.0f}% out)"
+        for ck, lbl in cohorts
+    ])
+    bx.set_ylim(0, 23.8)
+    bx.set_ylabel("Mean evals / $T_{\\mathrm{ver,NP}}^*$")
+    bx.legend(
+        [Patch(facecolor=c, edgecolor=ps.EDGE, lw=0.55) for c in ("#B2182B", BLUE, OURS)],
+        ["DF-OS", "DF-LCV-EB-SE", "DF-LCV-Adap-SE"],
+        loc="upper right", frameon=False, fontsize=ps.fs(4.5), handlelength=0.9,
+    )
+
+    # (c) v38: TmTrpB Pooled (n=126, eps=0.015) empirical error across LOO stopping rules
+    ps.panel(cx, "c", "TmTrpB pooled ($n{=}126$): LOO-calibrated ST")
+    ps.ygrid(cx)
+    trpb_acqs = (
+        ("kg", "KG"),
+        ("tail_coupled_lma_cd", "Tail-Cpl\nLMA"),
+        ("adaptive_lma_cd", "Adap.\nLMA-CD"),
+        ("cd_joint", "CD-Joint"),
+    )
+    rules_c = (
+        ("raw_st", "Raw ST", "#969696"),
+        ("loo_chi2_st", "LOO-$\\chi^2$", BLUE),
+        ("loo_spike_st", "LOO-Spike", OURS),
+        ("eb_loo_st", "EB+LOO", ORANGE),
+    )
+    xs4c, w4c = _grouped(cx, len(trpb_acqs), len(rules_c), width=0.84)
+    for (rk, rlbl, col), x_pos in zip(rules_c, xs4c):
+        errs = [100.0 * float(s38["pooled"][f"trpb__e0.015__{ak}__{rk}"]["emp_error"]) for ak, _ in trpb_acqs]
+        cx.bar(x_pos, errs, width=w4c * 0.90, color=col, edgecolor=ps.EDGE, linewidth=0.55, label=rlbl, zorder=3)
+        for xp, ev, (ak, _) in zip(x_pos, errs, trpb_acqs):
+            if rk in ("raw_st", "loo_spike_st"):
+                cx.text(xp, ev + 0.30, f"{ev:.1f}", ha="center", va="bottom", fontsize=ps.fs(4.2),
+                        fontweight="bold" if rk == "loo_spike_st" else "normal",
+                        color=OURS if rk == "loo_spike_st" else "#444444")
+    cx.axhline(5.0, color="#B2182B", ls=":", lw=0.95, zorder=4)
+    cx.text(3.45, 5.30, "$\\delta{=}5\\%$", ha="right", va="bottom", fontsize=ps.fs(4.4), color="#B2182B")
+    cx.set_xticks(range(len(trpb_acqs)))
+    cx.set_xticklabels([
+        f"{lbl}\n({s38['pooled'][f'trpb__e0.015__{ak}__loo_spike_st']['mean_evals']:.0f} ev)"
+        for ak, lbl in trpb_acqs
+    ])
+    cx.set_ylim(0, 17.2)
+    cx.set_ylabel("Empirical decision error (%)")
+    cx.legend(loc="upper right", frameon=False, ncol=2, fontsize=ps.fs(4.4), handlelength=0.9, columnspacing=0.6)
+
+    # (d) v38: Cross-domain overhead & GB1 tight-eps mechanistic boundary
+    ps.panel(dx, "d", "Cross-domain & GB1 peak-bias limit")
+    ps.ygrid(dx)
+    slices_d = (
+        ("synthetic_gp__e0.015__kg", "Synth\nKG", False),
+        ("worfbench__e0.015__kg", "WorF\nKG", False),
+        ("gb1__e0.015__tail_coupled_lma_cd", "GB1 .015\nTC-LMA", True),
+        ("gb1__e0.010__tail_coupled_lma_cd", "GB1 .010\nTC-LMA", True),
+        ("gb1__e0.010__kg", "GB1 .010\nKG", True),
+    )
+    xs4d, w4d = _grouped(dx, len(slices_d), 4, width=0.82)
+    for (rk, rlbl, col), x_pos in zip(rules_c, xs4d):
+        for idx_s, (sk, _, has_eb) in enumerate(slices_d):
+            if rk == "eb_loo_st" and not has_eb:
+                continue
+            dcell = s38["pooled"][f"{sk}__{rk}"]
+            ev = 100.0 * float(dcell["emp_error"])
+            dx.bar([x_pos[idx_s]], [ev], width=w4d * 0.88, color=col, edgecolor=ps.EDGE, linewidth=0.55, zorder=3)
+            if rk == "loo_spike_st":
+                raw_ev = float(s38["pooled"][f"{sk}__raw_st"]["mean_evals"])
+                sp_ev = float(dcell["mean_evals"])
+                dx.text(x_pos[idx_s] - 0.03, ev + 0.45, f"{sp_ev/raw_ev:.1f}$\\times$", ha="center", va="bottom",
+                        fontsize=ps.fs(4.2), fontweight="bold", color=OURS, zorder=6)
+            elif rk == "eb_loo_st" and sk == "gb1__e0.010__tail_coupled_lma_cd":
+                dx.text(x_pos[idx_s], ev + 0.35, f"{ev:.1f}%", ha="center", va="bottom",
+                        fontsize=ps.fs(4.1), fontweight="bold", color=ORANGE, zorder=6)
+    dx.axhline(5.0, color="#B2182B", ls=":", lw=0.95, zorder=4)
+    dx.set_xticks(range(len(slices_d)))
+    dx.set_xticklabels([lbl for _, lbl, _ in slices_d], fontsize=ps.fs(5.8))
+    dx.set_ylim(0, 17.2)
+    dx.set_ylabel("Empirical decision error (%)")
+    dx.text(0.02, 0.94, "Bold labels: LOO-Spike / Raw cost", transform=dx.transAxes,
+            ha="left", va="top", fontsize=ps.fs(4.35), color=OURS, fontweight="bold")
+
+    ps.save(fig, out / "supp_df_lower_bound_and_loo_calib.pdf")
+
+
+def fig32_samegame_policy_indep_cert(out: Path) -> None:
+    """Fig. 32 (v40): Search-policy-independent matched-trajectory joint certification on 450 SameGame endgames."""
+    p40_sum = BAY / "v40_samegame_policy_indep_cert/summary.json"
+    p40_pq = BAY / "v40_samegame_policy_indep_cert/v40_samegame_policy_indep_cert.parquet"
+    if not (p40_sum.is_file() and p40_pq.is_file()):
+        return
+    import pandas as pd
+    from matplotlib.lines import Line2D
+
+    s40 = json.loads(p40_sum.read_text(encoding="utf-8"))
+    df = pd.read_parquet(p40_pq)
+
+    fig = plt.figure(figsize=(ps.TEXT_WIDTH, 5.10))
+    top, bot = fig.subfigures(2, 1, height_ratios=[1.0, 1.04], hspace=0.17)
+    ax, bx = top.subplots(1, 2)
+    cx, dx = bot.subplots(1, 2)
+
+    grid = np.unique(np.concatenate([
+        np.arange(1, 31, 1),
+        np.arange(35, 105, 5),
+        np.arange(120, 320, 20),
+        np.arange(350, 1001, 50),
+    ]))
+
+    def _ecdf_curve(sub: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        n = max(1, len(sub))
+        ev = sub["n_evaluations"].to_numpy(dtype=float)
+        ce = sub["certified"].to_numpy(dtype=bool)
+        p_hat = np.array([float(np.mean(ce & (ev <= b))) for b in grid], dtype=float)
+        # Normal-approx / Wilson 95% band for visual clarity
+        z = 1.96
+        denom = 1.0 + z * z / n
+        center = (p_hat + z * z / (2.0 * n)) / denom
+        half = (z * np.sqrt((p_hat * (1.0 - p_hat) + z * z / (4.0 * n)) / n)) / denom
+        return 100.0 * p_hat, 100.0 * np.clip(center - half, 0.0, 1.0), 100.0 * np.clip(center + half, 0.0, 1.0)
+
+    # (a) PW-UCT structural decomposition on pooled_450: Marg-Tree -> Marg-DAG -> Joint-DAG
+    ps.panel(ax, "a", "PW-UCT structural control ($n{=}450$ boards)")
+    ps.ygrid(ax)
+    sub_pw = df[df["policy"] == "pw_uct"]
+    for mon, lbl, col, ls, lw in (
+        ("marginal_tree", "Marg.-Tree (no merge)", "#777777", ":", 1.25),
+        ("marginal_dag", "Marg.-DAG (merge only)", BLUE, "--", 1.35),
+        ("joint_dag", "Joint-DAG (matched traj.)", OURS, "-", 1.75),
+    ):
+        y, lo, hi = _ecdf_curve(sub_pw[sub_pw["monitor"] == mon])
+        ax.plot(grid, y, ls=ls, color=col, lw=lw, label=lbl, zorder=4 if mon == "joint_dag" else 3)
+        ax.fill_between(grid, lo, hi, color=col, alpha=0.12 if mon != "marginal_tree" else 0.08, lw=0)
+    # Direct double-headed annotation at b=180 showing cancellation gain vs merge gain
+    ax.annotate(
+        "", xy=(180, 75.8), xytext=(180, 39.2),
+        arrowprops=dict(arrowstyle="<->", color=OURS, lw=1.05), zorder=6,
+    )
+    ax.text(205, 57.5, "+35.3 pp\n(2.49$\\times$)", ha="left", va="center",
+            fontsize=ps.fs(4.8), fontweight="bold", color=OURS)
+    ax.set_xscale("log")
+    ax.set_xlim(2, 1050)
+    ax.set_xticks([2, 5, 10, 25, 100, 250, 1000])
+    ax.set_xticklabels(["2", "5", "10", "25", "100", "250", "1000"])
+    ax.set_ylim(0, 100)
+    ax.set_xlabel("Evaluation budget $b$ (log scale)")
+    ax.set_ylabel("Certified boards $F_{\\mathrm{cert}}(b)$ (%)")
+    ax.legend(loc="upper left", frameon=False, fontsize=ps.fs(4.5), handlelength=1.5)
+
+    # (b) Held-out disjoint conf_300: all 3 search policies matched-trajectory Marg-DAG vs Joint-DAG
+    ps.panel(bx, "b", "Held-out confirmation ($n{=}300$)")
+    ps.ygrid(bx)
+    pol_specs = (
+        ("pw_uct", "PW-UCT", OURS),
+        ("best_first_bnb", "Best-First B&B", BLUE),
+        ("growing_cd_joint", "Growing CD-Joint", ORANGE),
+    )
+    sub_conf = df[df["cohort"] == "conf_300"]
+    for pol, plbl, col in pol_specs:
+        yj, _, _ = _ecdf_curve(sub_conf[(sub_conf["policy"] == pol) & (sub_conf["monitor"] == "joint_dag")])
+        ym, _, _ = _ecdf_curve(sub_conf[(sub_conf["policy"] == pol) & (sub_conf["monitor"] == "marginal_dag")])
+        bx.plot(grid, yj, "-", color=col, lw=1.55, zorder=4)
+        bx.plot(grid, ym, "--", color=col, lw=1.15, alpha=0.88, zorder=3)
+    bx.text(14, 83.5, "Joint-DAG (solid): 76.3\u201377.3%", ha="left", va="bottom",
+            fontsize=ps.fs(4.6), fontweight="bold", color="#222222")
+    bx.text(14, 21.0, "Marg.-DAG (dashed): 35.0\u201342.3%", ha="left", va="top",
+            fontsize=ps.fs(4.6), color="#555555")
+    bx.set_xscale("log")
+    bx.set_xlim(2, 1050)
+    bx.set_xticks([2, 5, 10, 25, 100, 250, 1000])
+    bx.set_xticklabels(["2", "5", "10", "25", "100", "250", "1000"])
+    bx.set_ylim(0, 100)
+    bx.set_xlabel("Evaluation budget $b$ (log scale)")
+    bx.set_ylabel("Certified boards $F_{\\mathrm{cert}}(b)$ (%)")
+    h_b = [
+        Line2D([0], [0], color=col, lw=1.6, label=f"{plbl} ({s40['paired_joint_vs_marg_dag'][f'conf_300__ALL__{pol}']['evaluations']['speedup_m_over_j']:.2f}$\\times$)")
+        for pol, plbl, col in pol_specs
+    ]
+    bx.legend(handles=h_b, loc="center right", bbox_to_anchor=(1.0, 0.54),
+              frameon=False, fontsize=ps.fs(4.4), handlelength=1.25)
+
+    # (c) Stratum-by-stratum Tree / Marg-DAG / Joint-DAG across all 3 policies (pooled_450)
+    ps.panel(cx, "c", "Stratum decomposition ($n{=}150$/stratum)")
+    ps.ygrid(cx)
+    strata = (
+        ("S1_endgame_12_18", "$S_1$\n(12\u201318)"),
+        ("S2_endgame_19_26", "$S_2$\n(19\u201326)"),
+        ("S3_large_22_30_std", "$S_3$\n(22\u201330)"),
+    )
+    offsets = (-0.24, 0.0, 0.24)
+    for idx_s, (sk, _) in enumerate(strata):
+        for (pol, _, col), dx_off in zip(pol_specs, offsets):
+            xp = idx_s + dx_off
+            ct = float(s40["cells"][f"pooled_450__{sk}__{pol}__marginal_tree"]["cert_pct"])
+            cm = float(s40["cells"][f"pooled_450__{sk}__{pol}__marginal_dag"]["cert_pct"])
+            cj = float(s40["cells"][f"pooled_450__{sk}__{pol}__joint_dag"]["cert_pct"])
+            spd = float(s40["paired_joint_vs_marg_dag"][f"pooled_450__{sk}__{pol}"]["evaluations"]["speedup_m_over_j"])
+            # Vertical paired jump segment Marg-DAG -> Joint-DAG
+            cx.plot([xp, xp], [cm, cj], color=col, lw=1.8, zorder=3)
+            cx.scatter([xp], [ct], marker="d", s=16, facecolor="none", edgecolor="#777777", lw=0.85, zorder=4)
+            cx.scatter([xp], [cm], marker="o", s=24, facecolor="white", edgecolor=col, lw=1.15, zorder=5)
+            cx.scatter([xp], [cj], marker="o", s=28, facecolor=col, edgecolor="#111111", lw=0.55, zorder=6)
+            cx.text(xp, cj + 2.8, f"{spd:.1f}$\\times$", ha="center", va="bottom",
+                    fontsize=ps.fs(4.1), fontweight="bold", color=col)
+    cx.set_xticks(range(len(strata)))
+    cx.set_xticklabels([lbl for _, lbl in strata])
+    cx.set_xlim(-0.52, 2.52)
+    cx.set_ylim(0, 108)
+    cx.set_xlabel("SameGame endgame stratum (tiles)")
+    cx.set_ylabel("Certification rate (%)")
+    h_c = [
+        Line2D([0], [0], marker="o", color="none", markerfacecolor="#333", markeredgecolor="#111", ms=4.8, label="Joint-DAG"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor="white", markeredgecolor="#333", mew=1.1, ms=4.6, label="Marg.-DAG"),
+        Line2D([0], [0], marker="d", color="none", markerfacecolor="none", markeredgecolor="#777", mew=0.9, ms=4.3, label="Marg.-Tree"),
+    ]
+    cx.legend(handles=h_c, loc="lower left", frameon=False, fontsize=ps.fs(4.35), handlelength=0.9)
+
+    # (d) Overlap-quartile mechanism on pooled_450 (speedup ratio with 95% paired bootstrap CIs)
+    ps.panel(dx, "d", "Speedup vs. shared-sink quartile")
+    ps.ygrid(dx)
+    q_x = np.arange(4, dtype=float)
+    q_offsets = (-0.10, 0.0, 0.10)
+    for (pol, plbl, col), q_off in zip(pol_specs, q_offsets):
+        qrows = s40["overlap_mechanism"][pol]
+        ys = np.array([float(r["evaluations"]["speedup_m_over_j"]) for r in qrows])
+        lo = np.array([float(r["evaluations"]["speedup_ci95"][0]) for r in qrows])
+        hi = np.array([float(r["evaluations"]["speedup_ci95"][1]) for r in qrows])
+        xp = q_x + q_off
+        dx.errorbar(
+            xp, ys, yerr=[np.maximum(0.0, ys - lo), np.maximum(0.0, hi - ys)],
+            fmt="-o", color=col, lw=1.35, ms=4.2, elinewidth=0.9, capsize=2.2,
+            label=plbl, zorder=4,
+        )
+    dx.axhline(1.0, color="#444444", ls="--", lw=0.8, zorder=2)
+    dx.set_yscale("log")
+    dx.set_xticks(q_x)
+    dx.set_xticklabels(["Q1\n($\\leq 0.50$)", "Q2\n(0.50\u20130.75)", "Q3\n(0.75\u20131.0)", "Q4\n($=1.00$)"])
+    dx.set_ylim(0.85, 32.0)
+    dx.set_yticks([1, 2, 5, 10, 20])
+    dx.set_yticklabels(["1$\\times$", "2$\\times$", "5$\\times$", "10$\\times$", "20$\\times$"])
+    dx.set_xlabel("Revealed shared-sink fraction quartile")
+    dx.set_ylabel("Matched speedup $M_{\\mathrm{marg}}/M_{\\mathrm{joint}}$ (log)")
+    dx.legend(loc="upper left", frameon=False, fontsize=ps.fs(4.5), handlelength=1.2)
+
+    ps.save(fig, out / "supp_samegame_policy_indep_cert.pdf")
+
+
+def fig33_gb1_adaptive_lma_and_8method_curves(out: Path) -> None:
+    """Fig. 33 (v15 + v18 + v39): Complete 8-method matched ellipsoidal F_cert(b) curves across all 4 domains."""
+    p15_sy = BAY / "v15_synthetic_7method/v15_synthetic_main64_records.parquet"
+    p15_pr = BAY / "v15_protein_7method/v15_protein_7method_records.parquet"
+    p15_wf = BAY / "v15_worfbench_7method/v15_worfbench_7method_records.parquet"
+    p18_sy = BAY / "v18_adaptive_cd_joint/v18_synthetic_main64_records.parquet"
+    p18_tr = BAY / "v18_adaptive_cd_joint/v18_trpb_records.parquet"
+    p18_wf = BAY / "v18_adaptive_cd_joint/v18_worfbench_cached_records.parquet"
+    p39_gb = BAY / "v39_gb1_adaptive_lma_fresh/v39_gb1_adaptive_lma_fresh_records.parquet"
+    p24_pr = BAY / "v24_measured_proteins_localized/v24_measured_proteins_localized_runs.parquet"
+    if not all(p.is_file() for p in (p15_sy, p15_pr, p15_wf, p18_sy, p18_tr, p18_wf, p39_gb, p24_pr)):
+        return
+    import pandas as pd
+    from matplotlib.lines import Line2D
+
+    d15_sy = pd.read_parquet(p15_sy)
+    d15_sy = d15_sy[d15_sy["stopping_rule"] == "credible_ellipsoid_chi95"]
+    d15_pr = pd.read_parquet(p15_pr)
+    d15_pr = d15_pr[d15_pr["stopping_rule"] == "credible_ellipsoid_chi95"]
+    d15_gb = d15_pr[d15_pr["dataset"] == "gb1"]
+    d15_tr = d15_pr[d15_pr["dataset"] == "trpb"]
+    d15_wf = pd.read_parquet(p15_wf)
+    d15_wf = d15_wf[d15_wf["stopping_rule"] == "credible_ellipsoid_chi95"]
+
+    d18_sy = pd.read_parquet(p18_sy)
+    d18_sy = d18_sy[d18_sy["acquisition_method"] == "adaptive_lma_cd"]
+    d18_tr = pd.read_parquet(p18_tr)
+    d18_tr = d18_tr[d18_tr["acquisition_method"] == "adaptive_lma_cd"]
+    d18_wf = pd.read_parquet(p18_wf)
+    d18_wf = d18_wf[d18_wf["acquisition_method"] == "adaptive_lma_cd"]
+    d39_gb = pd.read_parquet(p39_gb)
+    d39_gb = d39_gb[d39_gb["stopping_rule"] == "credible_ellipsoid_chi95"]
+    d24_pr = pd.read_parquet(p24_pr)
+    d24_gb_c = d24_pr[
+        (d24_pr["dataset"] == "gb1")
+        & (d24_pr["stopping_rule"] == "full_ellipsoid")
+        & (d24_pr["policy"] == "adaptive_lma_cd")
+    ]
+
+    # Consistent 8-method taxonomy styles
+    styles = {
+        "gp_ucb":        ("GP-UCB",                 "#9E9E9E", ":",  1.15, 2),
+        "gp_ts":         ("GP-TS",                  "#BDBDBD", "-.", 1.05, 2),
+        "gp_ei":         ("Noisy GP-EI",            "#757575", "--", 1.05, 2),
+        "kg":            ("Correlated KG",          "#B2182B", "--", 1.30, 3),
+        "gp_os":         ("GP-OS",                  BLUE,      "-.", 1.30, 4),
+        "gp_root_info":  ("GP-Root-Info",           "#1B7837", "--", 1.35, 4),
+        "cd_joint":      ("CD-Joint",               ORANGE,    "-",  1.55, 5),
+        "adaptive_lma":  ("Adaptive LMA-CD (fresh)", OURS,     "-",  1.80, 6),
+        "adaptive_cach": ("Adap. LMA-CD (v24 cach.)", "#444444", ":", 1.35, 5),
+    }
+
+    def _plot_ecdf(ax_i, df_m: pd.DataFrame, grid: np.ndarray, key: str) -> None:
+        _, col, ls, lw, zo = styles[key]
+        ev = df_m["n_evaluations"].to_numpy(dtype=float)
+        ce = df_m["certified"].to_numpy(dtype=bool)
+        ys = np.array([100.0 * float(np.mean(ce & (ev <= b))) for b in grid], dtype=float)
+        ax_i.plot(grid, ys, ls=ls, color=col, lw=lw, zorder=zo)
+
+    fig = plt.figure(figsize=(ps.TEXT_WIDTH, 5.20))
+    top, bot = fig.subfigures(2, 1, height_ratios=[1.0, 1.16], hspace=0.12)
+    ax, bx = top.subplots(1, 2)
+    cx, dx = bot.subplots(1, 2)
+
+    # (a) Synthetic M=64 (n=1,000, cap 12,000)
+    ps.panel(ax, "a", "Synthetic $M{=}64$ ($n{=}1{,}000$, cap 12k)")
+    ps.ygrid(ax)
+    g_sy = np.geomspace(150, 12000, 160)
+    for m in ("gp_ucb", "gp_ts", "gp_ei", "kg", "gp_os", "gp_root_info", "cd_joint"):
+        _plot_ecdf(ax, d15_sy[d15_sy["acquisition_method"] == m], g_sy, m)
+    _plot_ecdf(ax, d18_sy, g_sy, "adaptive_lma")
+    ax.set_xscale("log")
+    ax.set_xlim(150, 12500)
+    ax.set_xticks([200, 500, 1000, 2500, 5000, 12000])
+    ax.set_xticklabels(["200", "500", "1k", "2.5k", "5k", "12k"])
+    ax.set_ylim(-2, 103)
+    ax.set_xlabel("Evaluation budget $b$ (log)")
+    ax.set_ylabel("Certified $F_{\\mathrm{cert}}(b)$ (%)")
+    ax.text(0.03, 0.94, "Adap. LMA: 2,018 RM (100%)\nCD-Joint: 2,336 | GRI: 2,183",
+            transform=ax.transAxes, ha="left", va="top", fontsize=ps.fs(4.25), color="#222222")
+
+    # (b) TmTrpB 21 templates (n=1,050, cap 25,000)
+    ps.panel(bx, "b", "TmTrpB 21 tmpl. ($n{=}1{,}050$, cap 25k)")
+    ps.ygrid(bx)
+    g_tr = np.geomspace(400, 25000, 160)
+    for m in ("gp_ucb", "gp_ts", "gp_ei", "kg", "gp_os", "gp_root_info", "cd_joint"):
+        _plot_ecdf(bx, d15_tr[d15_tr["acquisition_method"] == m], g_tr, m)
+    _plot_ecdf(bx, d18_tr, g_tr, "adaptive_lma")
+    bx.set_xscale("log")
+    bx.set_xlim(400, 26000)
+    bx.set_xticks([500, 1000, 2500, 5000, 10000, 25000])
+    bx.set_xticklabels(["500", "1k", "2.5k", "5k", "10k", "25k"])
+    bx.set_ylim(-2, 103)
+    bx.set_xlabel("Assay budget $b$ (log)")
+    bx.set_ylabel("Certified $F_{\\mathrm{cert}}(b)$ (%)")
+    bx.text(0.03, 0.94, "Adap. LMA: 3,318 RM (100%)\nCD: 3,631 | GRI: 4,004 | KG: 9,375",
+            transform=bx.transAxes, ha="left", va="top", fontsize=ps.fs(4.25), color="#222222")
+
+    # (c) GB1 50 templates (n=1,000, cap 25,000) — includes v39 fresh dual + v24 cached comparison!
+    ps.panel(cx, "c", "GB1 50 tmpl. ($n{=}1{,}000$, v39 fresh)")
+    ps.ygrid(cx)
+    g_gb = np.linspace(8000, 25000, 160)
+    for m in ("gp_ucb", "gp_ts", "gp_ei", "kg", "gp_os", "gp_root_info", "cd_joint"):
+        _plot_ecdf(cx, d15_gb[d15_gb["acquisition_method"] == m], g_gb, m)
+    _plot_ecdf(cx, d24_gb_c, g_gb, "adaptive_cach")
+    _plot_ecdf(cx, d39_gb, g_gb, "adaptive_lma")
+    cx.set_xlim(8000, 25300)
+    cx.set_xticks([8000, 12000, 16000, 20000, 25000])
+    cx.set_xticklabels(["8k", "12k", "16k", "20k", "25k"])
+    cx.set_ylim(-0.6, 22.8)
+    cx.set_xlabel("Assay budget $b$ (0% cert. for $b < 8$k)")
+    cx.set_ylabel("Certified $F_{\\mathrm{cert}}(b)$ (%)")
+    cx.text(0.03, 0.95,
+            "Full ellip.: CD 19.4% | GRI 16.9% | OS 15.7%\n"
+            "Adap. LMA: 13.2% fresh (23.9k) vs 24.1k cach.\n"
+            "Sum. Tails (100%): 931 fresh vs 1,239 cach.",
+            transform=cx.transAxes, ha="left", va="top", fontsize=ps.fs(4.1), color="#222222")
+
+    # (d) Cached WorFBench (n=1,000, cap 35,000)
+    ps.panel(dx, "d", "WorFBench ($n{=}1{,}000$, cap 35k)")
+    ps.ygrid(dx)
+    g_wf = np.geomspace(150, 35000, 160)
+    for m in ("gp_ucb", "gp_ts", "gp_ei", "kg", "gp_os", "gp_root_info", "cd_joint"):
+        _plot_ecdf(dx, d15_wf[d15_wf["acquisition_method"] == m], g_wf, m)
+    _plot_ecdf(dx, d18_wf, g_wf, "adaptive_lma")
+    dx.set_xscale("log")
+    dx.set_xlim(150, 37000)
+    dx.set_xticks([200, 500, 1000, 2500, 10000, 35000])
+    dx.set_xticklabels(["200", "500", "1k", "2.5k", "10k", "35k"])
+    dx.set_ylim(-2, 103)
+    dx.set_xlabel("Evaluation budget $b$ (log)")
+    dx.set_ylabel("Certified $F_{\\mathrm{cert}}(b)$ (%)")
+    dx.text(0.98, 0.34, "OS/GRI: 1,012/1,014\nAdap. LMA: 1,181\nCD: 1,754 | KG: 3,564",
+            transform=dx.transAxes, ha="right", va="bottom", fontsize=ps.fs(4.25), color="#222222")
+
+    # Shared compact 3-row legend across all 8 methods + v24 cached reference
+    leg_order = (
+        "gp_ucb", "gp_ts", "gp_ei",
+        "kg", "gp_os", "gp_root_info",
+        "cd_joint", "adaptive_lma", "adaptive_cach",
+    )
+    h_leg = [
+        Line2D([0], [0], color=styles[k][1], ls=styles[k][2], lw=styles[k][3], label=styles[k][0])
+        for k in leg_order
+    ]
+    bot.legend(
+        h_leg,
+        [h.get_label() for h in h_leg],
+        loc="outside lower center",
+        ncol=3,
+        handlelength=1.8,
+        columnspacing=1.1,
+        fontsize=ps.fs(4.6),
+    )
+
+    ps.save(fig, out / "supp_gb1_adaptive_lma_and_8method_curves.pdf")
+
+
 FIGURES = (
     fig1_concept_overview,
     fig2_main_results,
@@ -2287,6 +3247,13 @@ FIGURES = (
     fig24_lipschitz_and_discovery_oracle,
     fig25_nuisance_and_mixture_separation,
     fig26_minmax_certification,
+    fig27_completeness_and_symbolic_exchange,
+    fig28_df_localized_validation,
+    fig29_unified_pareto_reliability,
+    fig30_intrinsic_contrast_prod_sep_intersection,
+    fig31_df_lower_bound_and_loo_calibration,
+    fig32_samegame_policy_indep_cert,
+    fig33_gb1_adaptive_lma_and_8method_curves,
 )
 
 

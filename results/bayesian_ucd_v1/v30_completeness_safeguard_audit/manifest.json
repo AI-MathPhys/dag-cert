@@ -1,0 +1,22 @@
+{
+  "experiment": "v30_completeness_safeguard_audit",
+  "smoke": false,
+  "elapsed_s": 236.03,
+  "python": "3.12.14",
+  "platform": "Linux-7.1.6-1rodete1-amd64-x86_64-with-glibc2.43",
+  "files": {
+    "summary.json": {
+      "sha256": "5a2d118955c49ffb9f786cbf854040347334f6e006e55bf16763eda2cc3d0714",
+      "bytes": 15094
+    },
+    "v30_completeness_safeguard_records.csv": {
+      "sha256": "b6ff383d3f7b7b4d8158b4b8460b5207edea729ddf48ae76a212b05bcd537405",
+      "bytes": 464559
+    },
+    "v30_completeness_safeguard_records.parquet": {
+      "sha256": "9dd9a6a59d3b921f9006b04fae5870b6634e9dd6ddc35380593acf68b85f2116",
+      "bytes": 80248
+    }
+  },
+  "script": "experiment/simulated/exp_v30_completeness_safeguard_audit.py"
+}

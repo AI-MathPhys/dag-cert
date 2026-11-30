@@ -1,0 +1,239 @@
+{
+  "cohorts": {
+    "gb1_conf20": {
+      "n_templates": 20,
+      "mean_eps_opt_actions": 3.9,
+      "mean_outsiders": 445.1,
+      "mean_common_outsiders": 267.9,
+      "mean_t_ver_np_lb": 1800.5,
+      "median_t_ver_np_lb": 1412.5,
+      "mean_t_pac_np_lb": 1007.6,
+      "median_t_pac_np_lb": 803.0,
+      "mean_t_out_only_np_lb": 1597.2,
+      "outsider_share_of_ver_pct": 88.7,
+      "mean_t_ver_bern_lb": 4468.2,
+      "mean_t_pac_bern_lb": 2188.7,
+      "max_duality_gap_np_pct": 0.0365,
+      "methods_vs_lb": {
+        "df_os": {
+          "mean_evals": 20150.8,
+          "median_evals": 19323.0,
+          "ratio_mean_vs_t_ver_np": 11.19,
+          "median_tmpl_ratio_vs_t_ver_np": 13.6,
+          "ratio_mean_vs_t_pac_np": 20.0,
+          "median_tmpl_ratio_vs_t_pac_np": 23.03
+        },
+        "df_root_info": {
+          "mean_evals": 19861.8,
+          "median_evals": 19155.5,
+          "ratio_mean_vs_t_ver_np": 11.03,
+          "median_tmpl_ratio_vs_t_ver_np": 13.33,
+          "ratio_mean_vs_t_pac_np": 19.71,
+          "median_tmpl_ratio_vs_t_pac_np": 22.36
+        },
+        "df_lcv_hoef_se": {
+          "mean_evals": 18060.4,
+          "median_evals": 17780.5,
+          "ratio_mean_vs_t_ver_np": 10.03,
+          "median_tmpl_ratio_vs_t_ver_np": 9.97,
+          "ratio_mean_vs_t_pac_np": 17.92,
+          "median_tmpl_ratio_vs_t_pac_np": 18.76
+        },
+        "df_lcv_eb_se": {
+          "mean_evals": 14870.8,
+          "median_evals": 10872.0,
+          "ratio_mean_vs_t_ver_np": 8.26,
+          "median_tmpl_ratio_vs_t_ver_np": 8.25,
+          "ratio_mean_vs_t_pac_np": 14.76,
+          "median_tmpl_ratio_vs_t_pac_np": 14.35
+        },
+        "df_lcv_adaptive_se": {
+          "mean_evals": 14661.7,
+          "median_evals": 10002.0,
+          "ratio_mean_vs_t_ver_np": 8.14,
+          "median_tmpl_ratio_vs_t_ver_np": 7.99,
+          "ratio_mean_vs_t_pac_np": 14.55,
+          "median_tmpl_ratio_vs_t_pac_np": 14.28
+        }
+      }
+    },
+    "gb1_orig10": {
+      "n_templates": 10,
+      "mean_eps_opt_actions": 3.2,
+      "mean_outsiders": 414.2,
+      "mean_common_outsiders": 286.8,
+      "mean_t_ver_np_lb": 992.5,
+      "median_t_ver_np_lb": 889.8,
+      "mean_t_pac_np_lb": 679.6,
+      "median_t_pac_np_lb": 638.4,
+      "mean_t_out_only_np_lb": 919.4,
+      "outsider_share_of_ver_pct": 92.6,
+      "mean_t_ver_bern_lb": 1928.2,
+      "mean_t_pac_bern_lb": 1299.8,
+      "max_duality_gap_np_pct": 0.0338,
+      "methods_vs_lb": {
+        "df_os": {
+          "mean_evals": 15292.0,
+          "median_evals": 13889.5,
+          "ratio_mean_vs_t_ver_np": 15.41,
+          "median_tmpl_ratio_vs_t_ver_np": 16.0,
+          "ratio_mean_vs_t_pac_np": 22.5,
+          "median_tmpl_ratio_vs_t_pac_np": 22.83
+        },
+        "df_root_info": {
+          "mean_evals": 14860.3,
+          "median_evals": 13520.0,
+          "ratio_mean_vs_t_ver_np": 14.97,
+          "median_tmpl_ratio_vs_t_ver_np": 15.57,
+          "ratio_mean_vs_t_pac_np": 21.86,
+          "median_tmpl_ratio_vs_t_pac_np": 22.19
+        },
+        "df_lcv_hoef_se": {
+          "mean_evals": 10543.5,
+          "median_evals": 6495.0,
+          "ratio_mean_vs_t_ver_np": 10.62,
+          "median_tmpl_ratio_vs_t_ver_np": 8.86,
+          "ratio_mean_vs_t_pac_np": 15.51,
+          "median_tmpl_ratio_vs_t_pac_np": 12.59
+        },
+        "df_lcv_eb_se": {
+          "mean_evals": 8626.1,
+          "median_evals": 5986.0,
+          "ratio_mean_vs_t_ver_np": 8.69,
+          "median_tmpl_ratio_vs_t_ver_np": 7.94,
+          "ratio_mean_vs_t_pac_np": 12.69,
+          "median_tmpl_ratio_vs_t_pac_np": 11.15
+        },
+        "df_lcv_adaptive_se": {
+          "mean_evals": 7700.8,
+          "median_evals": 5103.0,
+          "ratio_mean_vs_t_ver_np": 7.76,
+          "median_tmpl_ratio_vs_t_ver_np": 6.8,
+          "ratio_mean_vs_t_pac_np": 11.33,
+          "median_tmpl_ratio_vs_t_pac_np": 9.41
+        }
+      }
+    },
+    "trpb_21": {
+      "n_templates": 21,
+      "mean_eps_opt_actions": 3.0,
+      "mean_outsiders": 499.1,
+      "mean_common_outsiders": 364.9,
+      "mean_t_ver_np_lb": 886.2,
+      "median_t_ver_np_lb": 805.7,
+      "mean_t_pac_np_lb": 644.5,
+      "median_t_pac_np_lb": 578.7,
+      "mean_t_out_only_np_lb": 863.2,
+      "outsider_share_of_ver_pct": 97.4,
+      "mean_t_ver_bern_lb": 2586.3,
+      "mean_t_pac_bern_lb": 1918.1,
+      "max_duality_gap_np_pct": 0.0481,
+      "methods_vs_lb": {
+        "df_os": {
+          "mean_evals": 16925.0,
+          "median_evals": 16313.0,
+          "ratio_mean_vs_t_ver_np": 19.1,
+          "median_tmpl_ratio_vs_t_ver_np": 20.2,
+          "ratio_mean_vs_t_pac_np": 26.26,
+          "median_tmpl_ratio_vs_t_pac_np": 28.0
+        },
+        "df_root_info": {
+          "mean_evals": 16398.6,
+          "median_evals": 16224.5,
+          "ratio_mean_vs_t_ver_np": 18.5,
+          "median_tmpl_ratio_vs_t_ver_np": 20.1,
+          "ratio_mean_vs_t_pac_np": 25.44,
+          "median_tmpl_ratio_vs_t_pac_np": 27.86
+        },
+        "df_lcv_hoef_se": {
+          "mean_evals": 9888.1,
+          "median_evals": 6927.0,
+          "ratio_mean_vs_t_ver_np": 11.16,
+          "median_tmpl_ratio_vs_t_ver_np": 9.41,
+          "ratio_mean_vs_t_pac_np": 15.34,
+          "median_tmpl_ratio_vs_t_pac_np": 12.83
+        },
+        "df_lcv_eb_se": {
+          "mean_evals": 5635.5,
+          "median_evals": 4953.0,
+          "ratio_mean_vs_t_ver_np": 6.36,
+          "median_tmpl_ratio_vs_t_ver_np": 6.25,
+          "ratio_mean_vs_t_pac_np": 8.74,
+          "median_tmpl_ratio_vs_t_pac_np": 8.66
+        },
+        "df_lcv_adaptive_se": {
+          "mean_evals": 5035.3,
+          "median_evals": 4294.0,
+          "ratio_mean_vs_t_ver_np": 5.68,
+          "median_tmpl_ratio_vs_t_ver_np": 5.5,
+          "ratio_mean_vs_t_pac_np": 7.81,
+          "median_tmpl_ratio_vs_t_pac_np": 7.5
+        }
+      }
+    },
+    "worfbench": {
+      "n_templates": 20,
+      "mean_eps_opt_actions": 3.8,
+      "mean_outsiders": 40.0,
+      "mean_common_outsiders": 13.8,
+      "mean_t_ver_np_lb": 159.0,
+      "median_t_ver_np_lb": 152.4,
+      "mean_t_pac_np_lb": 59.7,
+      "median_t_pac_np_lb": 64.8,
+      "mean_t_out_only_np_lb": 142.5,
+      "outsider_share_of_ver_pct": 89.6,
+      "mean_t_ver_bern_lb": 183.6,
+      "mean_t_pac_bern_lb": 74.5,
+      "max_duality_gap_np_pct": 0.0467,
+      "methods_vs_lb": {
+        "df_os": {
+          "mean_evals": 1895.1,
+          "median_evals": 2014.0,
+          "ratio_mean_vs_t_ver_np": 11.92,
+          "median_tmpl_ratio_vs_t_ver_np": 12.18,
+          "ratio_mean_vs_t_pac_np": 31.77,
+          "median_tmpl_ratio_vs_t_pac_np": 26.47
+        },
+        "df_root_info": {
+          "mean_evals": 1918.5,
+          "median_evals": 2065.0,
+          "ratio_mean_vs_t_ver_np": 12.06,
+          "median_tmpl_ratio_vs_t_ver_np": 12.37,
+          "ratio_mean_vs_t_pac_np": 32.16,
+          "median_tmpl_ratio_vs_t_pac_np": 26.26
+        },
+        "df_lcv_hoef_se": {
+          "mean_evals": 877.1,
+          "median_evals": 794.5,
+          "ratio_mean_vs_t_ver_np": 5.51,
+          "median_tmpl_ratio_vs_t_ver_np": 5.36,
+          "ratio_mean_vs_t_pac_np": 14.7,
+          "median_tmpl_ratio_vs_t_pac_np": 12.96
+        },
+        "df_lcv_eb_se": {
+          "mean_evals": 784.5,
+          "median_evals": 765.0,
+          "ratio_mean_vs_t_ver_np": 4.93,
+          "median_tmpl_ratio_vs_t_ver_np": 4.94,
+          "ratio_mean_vs_t_pac_np": 13.15,
+          "median_tmpl_ratio_vs_t_pac_np": 11.69
+        },
+        "df_lcv_adaptive_se": {
+          "mean_evals": 784.3,
+          "median_evals": 765.0,
+          "ratio_mean_vs_t_ver_np": 4.93,
+          "median_tmpl_ratio_vs_t_ver_np": 4.87,
+          "ratio_mean_vs_t_pac_np": 13.15,
+          "median_tmpl_ratio_vs_t_pac_np": 11.74
+        }
+      }
+    }
+  },
+  "meta": {
+    "suite": "v37_df_lower_bound",
+    "git_commit": "d5dbb23acf99657106d25831b7cd88002c883687",
+    "n_templates": 71,
+    "runtime_s": 56.95,
+    "smoke": false
+  }
+}

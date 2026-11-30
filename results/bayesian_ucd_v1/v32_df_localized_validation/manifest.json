@@ -1,0 +1,30 @@
+{
+  "experiment": "v32_df_localized_validation",
+  "smoke": false,
+  "elapsed_s": 486.81,
+  "python": "3.12.14",
+  "platform": "Linux-7.1.6-1rodete1-amd64-x86_64-with-glibc2.43",
+  "files": {
+    "summary.json": {
+      "sha256": "37faa8804044e76cf8d34f49689db8e764045ce8b1c6d6e5f3114aab826b347f",
+      "bytes": 35294
+    },
+    "v32_part_a_real_benchmarks.csv": {
+      "sha256": "c5fd5b769b7bb009d7a42d7e44703fb87d23d9159f4d8dc6069d847eae25241c",
+      "bytes": 842177
+    },
+    "v32_part_a_real_benchmarks.parquet": {
+      "sha256": "2dbf32c97e61fae890d5f87c07e8435da302d22cd68ee86dfce09d269ff9c1eb",
+      "bytes": 154450
+    },
+    "v32_part_b_adversarial_audit.csv": {
+      "sha256": "f9fe2bc34baac30836270aa85e6af604cfdeb779aa74f3056ead741235e4a025",
+      "bytes": 181681
+    },
+    "v32_part_b_adversarial_audit.parquet": {
+      "sha256": "ede6d896e8d658e4ce85705e503e826ee2cbbeb24b6ceb7aa8d1f51dff7b5b0e",
+      "bytes": 21575
+    }
+  },
+  "script": "experiment/exp_v32_df_localized_validation.py"
+}

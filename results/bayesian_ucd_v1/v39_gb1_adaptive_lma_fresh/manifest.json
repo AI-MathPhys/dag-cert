@@ -1,0 +1,22 @@
+{
+  "experiment": "v39_gb1_adaptive_lma_fresh",
+  "smoke": false,
+  "elapsed_s": 3684.73,
+  "python": "3.12.14",
+  "platform": "Linux-7.1.6-1rodete1-amd64-x86_64-with-glibc2.43",
+  "files": {
+    "summary.json": {
+      "sha256": "b039bd173688a0115c10d5f3be19c89a99b38cb508be18a4b3d852b834b316d4",
+      "bytes": 19910
+    },
+    "v39_gb1_adaptive_lma_fresh_records.csv": {
+      "sha256": "e1b8666565eae48f84bda05dfffde43066d0bdede87a5d9eb4bc699b935ae293",
+      "bytes": 503214
+    },
+    "v39_gb1_adaptive_lma_fresh_records.parquet": {
+      "sha256": "e9014d450e7df6edd55123af69ce0512a5cf9489846be4cb4b2129094770164e",
+      "bytes": 136567
+    }
+  },
+  "script": "experiment/protein_engineering/exp_v39_gb1_adaptive_lma_ellipsoid.py"
+}
