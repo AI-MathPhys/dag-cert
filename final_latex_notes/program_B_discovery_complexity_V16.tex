@@ -6931,4 +6931,1767 @@ avoids exact-threshold and exact-argmax deadlocks, and gives an explicit
 finite oracle bound. It does not claim that existing floating-point
 production code already satisfies these contracts.
 
+
+% Appended iteration V13; all prior text preserved.
+\clearpage
+\section{V13: decision-contrast information without a hidden span oracle}
+\label{v13-b-scope}
+V12 made the proposed safeguard numerically complete, but its progress
+test still counted all information in the ambient parameter matrix.
+A query can increase that determinant while leaving the currently
+relevant contrasts unchanged. This iteration replaces that progress
+measure by the actual contraction of a revealed contrast covariance.
+It proves a terminal information floor, finite numerical decisions,
+and a rank-sensitive cost bound even when the contrast spaces change
+adaptively during discovery. The proof uses a final union space only
+as a pathwise accounting device; the algorithm never queries its
+unknown future basis.
+
+This is mathematics only. The checkout advanced externally to
+\texttt{6870895}; the relevant core files agree with the already pinned
+\texttt{692789b} snapshot. No new production policy, experiment,
+simulation, or benchmark is run, and V1--V12 remain unchanged.
+All rules below are proposed mathematical wrappers, not a claim that
+the current production code implements them.
+
+\subsection{The full inverse matrix is essential}
+\label{v13-b-information}
+Let $V\succ0$, let $W\in\mathbb R^{d\times k}$ have independent
+columns, and put $S=\operatorname{range}W$. Write
+\[
+ \Sigma_S(V)=W^\top V^{-1}W,\quad
+ \nu_x=\phi_x^\top V^{-1}\phi_x,\quad
+ w_x=W^\top V^{-1}\phi_x,\quad
+ \eta_S(x)=w_x^\top\Sigma_S(V)^{-1}w_x.
+\]
+The actual update is $V^+=V+\phi_x\phi_x^\top$, as in V11--V12.
+Define its contrast information increment and rate by
+\begin{equation}
+ \mathcal I_S(V,x)
+ =\log\frac{\det\Sigma_S(V)}{\det\Sigma_S(V^+)},\qquad
+ J_S(V,x)=\frac{\mathcal I_S(V,x)}{c_x}.
+ \label{v13-b-rate}
+\end{equation}
+For the zero space set $\mathcal I_{\{0\}}=J_{\{0\}}=0$.
+These are covariance-geometry quantities; their definition does not
+assert a Bayesian interpretation of the frequentist confidence event.
+
+\begin{lemma}[Actual-update identity and monotonicity in the contrast space]
+\label{v13-b-projector}
+For $k\ge1$ the quantities above satisfy
+\begin{align}
+ \Sigma_S(V^+)&=\Sigma_S(V)-\frac{w_xw_x^\top}{1+\nu_x},
+                                                        \notag\\
+ 0\le\eta_S(x)&\le\nu_x,\qquad
+ \mathcal I_S(V,x)
+ =\log\frac{1+\nu_x}{1+\nu_x-\eta_S(x)}.
+ \label{v13-b-rank-one}
+\end{align}
+The increment is unchanged by replacing $W$ with another basis of $S$.
+It vanishes exactly when $W^\top V^{-1}\phi_x=0$.
+For $S\subseteq S'$,
+\begin{equation}
+ 0\le\mathcal I_S(V,x)\le\mathcal I_{S'}(V,x)
+                         \le\log(1+\nu_x).
+ \label{v13-b-monotone}
+\end{equation}
+For $S=\mathbb R^d$ the last inequality is equality.
+\end{lemma}
+\begin{proof}
+The Sherman--Morrison identity gives the first formula. Set
+$A=V^{-1/2}W$ and $v=V^{-1/2}\phi_x$. Then
+\[
+ \eta_S(x)=v^\top A(A^\top A)^{-1}A^\top v
+           =\|P_{V^{-1/2}S}v\|_2^2,
+\]
+where $P$ is the Euclidean orthogonal projector onto the indicated
+transformed space. Hence $0\le\eta_S\le\|v\|^2=\nu_x$.
+The determinant lemma gives
+$\det\Sigma_S(V^+)/\det\Sigma_S(V)=1-\eta_S/(1+\nu_x)$,
+which is positive because its denominator
+minus numerator is at least one. This proves
+\eqref{v13-b-rank-one} and the zero criterion.
+
+If $W$ changes to $WR$ for an invertible $R$, both determinants in
+\eqref{v13-b-rate} acquire the factor $(\det R)^2$, which cancels.
+For nested spaces the transformed spaces are also nested. Projection
+norms therefore increase, and the last expression in
+\eqref{v13-b-rank-one} is increasing in $\eta_S$. Its maximum at
+$\eta_S=\nu_x$ is $\log(1+\nu_x)$. The full space has that value.
+The zero-space convention makes the same assertions valid for $k=0$.
+\end{proof}
+
+Thus a query that has zero contrast rate is useless for this particular
+covariance contraction, even if it increases the ambient determinant.
+This zero criterion uses $V^{-1}$, not ordinary feature orthogonality.
+For example, take
+\[
+ V=\begin{pmatrix}2&1\\1&2\end{pmatrix},\qquad W=e_1,
+ \qquad\phi_x=e_2.
+\]
+Although $W^\top\phi_x=0$, here $\nu_x=2/3$, $w_x=-1/3$,
+$\Sigma_S=2/3$, and $\eta_S=1/6$. The contrast increment is
+$\log(10/9)>0$. A nuisance-direction observation can reduce contrast
+uncertainty through its correlation with the contrast. Replacing
+$W^\top V^{-1}W$ by $(W^\top VW)^{-1}$ would discard this effect
+and is not justified by the update above.
+
+\subsection{A local terminal floor from revealed contrasts}
+\label{v13-b-floor-section}
+Retain V12's confidence event, rational upper radius $b_t$, approximate
+empirical leader $y$, action containing $y$, terminal singleton caps,
+and sound outside cover. In particular an active terminal $z$ obeys
+\[
+ b_t\|g\|_{V^{-1}}>a_*,\qquad
+             g=\phi_z-\phi_y,\qquad a_*=3\varepsilon/4.
+\]
+Before its acquisition test, choose a finite rational contrast list
+containing $\phi_z-\phi_y$ for every current outside terminal $z$.
+Its basis $W_t$ is computed from currently revealed features. Optional
+extra directions are allowed if supplied through permitted public or
+already revealed information. Write $S_t=\operatorname{range}W_t$.
+No future terminal feature is needed. One may rebuild this list when
+the leader, action, or known terminal set changes; the spaces need
+not be nested.
+
+\begin{lemma}[A positive contrast rate is available at every active terminal]
+\label{v13-b-floor}
+Let $g=\phi_z-\phi_y\in S_t$ be the active-terminal contrast and
+put $q=g^\top V^{-1}g>0$. At least one of $x=y,z$ satisfies
+$\eta_{S_t}(x)\ge q/4$. Consequently at least one available query has
+\begin{equation}
+ J_{S_t}(V,x)>T_t,
+ \qquad
+ T_t=\frac{a_*^2}
+ {4b_t^2c_{\max,t}(1+\nu_{\max,t})},
+ \label{v13-b-floor-value}
+\end{equation}
+where $c_{\max,t}=\max_{x\in T_t^{\rm avail}}c_x$ and
+$\nu_{\max,t}=\max_{x\in T_t^{\rm avail}}\nu_x$ use only available
+terminals. The symbol $T_t$ in \eqref{v13-b-floor-value} denotes a
+threshold, not that terminal set.
+\end{lemma}
+\begin{proof}
+The two scalars $g^\top V^{-1}\phi_z$ and
+$g^\top V^{-1}\phi_y$ differ by $q$, so at least one has absolute
+value at least $q/2$. Write $g=W_t\alpha$. Cauchy--Schwarz in
+the positive definite $\Sigma_{S_t}$ metric gives
+\[
+ (g^\top V^{-1}\phi_x)^2=(\alpha^\top w_x)^2
+ \le (\alpha^\top\Sigma_{S_t}\alpha)
+                         (w_x^\top\Sigma_{S_t}^{-1}w_x)
+ =q\eta_{S_t}(x).
+\]
+Thus $\eta_{S_t}(x)\ge q/4$. Since $-\log(1-u)\ge u$ for
+$0\le u<1$, \eqref{v13-b-rank-one} implies
+\[
+ J_{S_t}(V,x)\ge\frac{\eta_{S_t}(x)}{c_x(1+\nu_x)}
+ \ge\frac{q}{4c_{\max,t}(1+\nu_{\max,t})}>T_t.
+\]
+The final strict inequality is exactly V12's terminal reserve.
+\end{proof}
+
+An empty current contrast space cannot contain an active terminal
+contrast: all its required singleton differences are zero and their
+caps are below $\varepsilon$. If an unresolved frontier remains,
+discovery can proceed without asking for a nonexistent contrast query.
+
+\subsection{The validated contrast safeguard}
+\label{v13-b-protocol}
+Use the same finite stopping check and bounded-time production-proposal
+interface as V12. Preserve a timely legal proposal for fresh expansions
+and recompute. For a measurement proposal, replace V12's ambient rate
+by $J_{S_t}$ and its threshold by \eqref{v13-b-floor-value}.
+Compute certified rational intervals $[L_x,U_x]\ni J_{S_t}(V,x)$
+of width at most $T_t/8$. Accept the actual post-override production
+first query if $L_x\ge T_t/2$. Otherwise take the available query
+with largest lower endpoint if it passes. If none passes, expand the
+active frontier and recompute. After an accepted first query, allow
+at most $H-1$ additional legal terminal measurements before a fresh
+checkpoint, for a fixed $H\ge1$.
+
+Every accepted first query has true rate at least $T_t/2$. Every
+timely legal proposed first query with true rate at least $5T_t/8$
+is retained. If the active challenger is a terminal, the floor lemma
+gives an available lower endpoint greater than $7T_t/8$; hence the
+query fallback passes. If no query passes, all true rates are less
+than $5T_t/8$, which makes an active terminal impossible. This is
+the same finite-width endpoint argument as Lemma~\ref{v12-query-margin},
+now applied to the actual contrast rate. No unknown-real threshold
+equality must be decided.
+
+The required intervals have a concrete finite construction. With V12's
+rational reference statistics, form a basis of the finite contrast
+list by exact rational elimination. For nonzero rank, the matrices
+$V^{-1}$ and $\Sigma_{S_t}^{-1}$ and the scalars $\nu_x,\eta_{S_t}(x)$
+are rational. The log argument
+\begin{equation}
+       R_x=\frac{1+\nu_x}{1+\nu_x-\eta_{S_t}(x)}\ge1
+ \label{v13-b-rational-log}
+\end{equation}
+is rational with a strictly positive denominator. The range reduction
+and rational remainder in \eqref{v12-log-series} produce an enclosure
+of $\log R_x$ of width at most $c_xT_t/8$ in finite work. The
+zero-space and zero-rate cases have the exact interval $[0,0]$.
+All rank and endpoint decisions here are rational decisions, not
+uncertified rank tests on approximate floating-point features.
+
+Optional conic or structural bounds retain V12's finite computation
+budget and conservative infinity fallback. This change concerns the
+progress score; it changes neither the confidence event nor the sound
+terminal singleton caps. A valid E-type certificate can still tighten
+a frontier upper bound for the same action and excluded cell.
+
+\subsection{Adaptive spaces admit one final-span telescope}
+\label{v13-b-adaptive-span}
+A determinant potential built by comparing different bases or different
+dimensions at successive checkpoints would not telescope. Even scaling
+the basis $W$ by two changes $\det\Sigma_S$ by $4^k$ with no
+observation. The following argument instead fixes one space only after
+the finite path under analysis is specified.
+
+\begin{theorem}[Pathwise accounting for adaptively changing contrast spaces]
+\label{v13-b-final-span}
+Fix any finite run prefix with $n$ post-initialization measurements.
+Let $S_*$ be the span of every $S_t$ used at its measurement
+checkpoints, and let $k_* = \dim S_*\le d$. This is a realized
+union, not an input to the algorithm. If $k_*>0$, choose any basis
+$W_*$ and put $\Sigma_*(V)=W_*^\top V^{-1}W_*$. Then the sum of
+the first-query contrast increments of all measurement blocks is at most
+\begin{equation}
+ \log\frac{\det\Sigma_*(V_0)}{\det\Sigma_*(V_n)}
+        \le k_*\log(1+n\Lambda),\qquad \Lambda=L^2/\lambda,
+ \label{v13-b-union-bound}
+\end{equation}
+provided $V_0\succeq\lambda I$ and $\|\phi_x\|_2\le L$.
+If $k_*=0$, all local contrast increments are zero.
+No independence, fixed prior choice of $S_*$, or nesting of the
+successive spaces is required for this pathwise inequality.
+\end{theorem}
+\begin{proof}
+At each first query its current $S_t$ is a subspace of $S_*$.
+Lemma~\ref{v13-b-projector}, at that query's actual matrix $V$,
+bounds its local increment by $\mathcal I_{S_*}(V,x)$.
+All remaining measurement increments for $S_*$ are nonnegative;
+adding them can only increase the sum. Now keep the same chosen
+$W_*$ through the entire realized sequence. Its actual-update
+increments telescope to the first expression in
+\eqref{v13-b-union-bound}. Expansion changes neither $V$ nor that
+fixed-basis expression.
+
+Moreover
+\[
+ V_n=V_0+\sum_{j=1}^n\phi_j\phi_j^\top
+ \preceq V_0+nL^2I\preceq(1+n\Lambda)V_0.
+\]
+Inversion reverses the order, so
+$\Sigma_*(V_n)\succeq(1+n\Lambda)^{-1}\Sigma_*(V_0)$.
+Conjugating by $\Sigma_*(V_0)^{-1/2}$ and multiplying its $k_*$
+positive eigenvalues gives the determinant bound. This is deterministic
+matrix algebra on the realized prefix. Although $W_*$ can depend on
+the data, the proof applies to every possible such matrix and path;
+it does not construct a new data-selected confidence event.
+\end{proof}
+
+The theorem avoids a sum of epoch ranks or a charge for every change
+of empirical leader. Its price is the rank of the union of the used
+spaces, which can equal $d$ even if each individual space is small.
+It does not pretend that an unknown final space was available before
+structural discovery.
+In particular $k_*$ is the rank of the specified singleton-contrast
+portfolio, not automatically the rank of E's matched contrasts or a
+minimal decision dimension. A global-leader difference may contain
+suffix directions that would cancel against a different retained
+witness. Proving a smaller complete contrast portfolio would require
+its own observability argument; no such reduction is silently used here.
+
+\subsection{Termination and the resulting oracle-cost bound}
+\label{v13-b-termination-section}
+\begin{theorem}[Contrast-directed completeness under the V12 contracts]
+\label{v13-b-termination}
+Assume all the finite-DAG, sound outside-cover, realizable residual-free
+confidence, recorded-data, rational arithmetic, positive bounded query
+cost, finite oracle response, and fresh one-time expansion contracts
+of Theorem~\ref{v12-complete-theorem}. Include all required revealed
+terminal singleton contrasts in the current space before each gate.
+Run the contrast safeguard with $\varepsilon>0$, finite $H$, and
+no external truncation budget. Every checkpoint completes in finite
+work, and a returned action is correct on the simultaneous confidence
+event.
+
+For every finite prefix containing measurements, let $\bar b$ be
+the largest confidence upper radius at its measurement checkpoints
+and let $k_*$ be the realized union rank. Its measurement oracle cost
+satisfies
+\begin{equation}
+ C_{\rm meas}\le
+ \frac{8Hc_{\max}^2(1+\Lambda)\bar b^2}{c_{\min}a_*^2}
+       k_*\log(1+n\Lambda),
+ \qquad a_*=3\varepsilon/4.
+ \label{v13-b-cost}
+\end{equation}
+Zero-measurement prefixes have zero cost without defining $\bar b$.
+Actual initialization and one-time expansion costs are added separately.
+
+If $b_t^2\le B_0+B_1\log(1+n)$ with finite $B_0>0,B_1\ge0$,
+the protocol terminates. For a nonzero measurement prefix, define
+\begin{equation}
+ K_{k_*}=
+ \frac{8Hc_{\max}^2(1+\Lambda)(B_0+B_1)}{c_{\min}^2a_*^2}
+       k_*\{1+\log(1+\Lambda)\}.
+ \label{v13-b-K}
+\end{equation}
+Then $n<256K_{k_*}^2$. Substituting $d$ for $k_*$ gives a
+uniform finite bound across all prefixes, sufficient for termination.
+With simultaneous coverage probability at least $1-\delta$, the
+unbudgeted rule is uniformly $\delta$-correct on the declared class.
+\end{theorem}
+\begin{proof}
+Finite rational basis construction and the prescribed positive interval
+widths establish finite comparison work. Timely proposals and optional
+bound routines have V12's finite budgets. Sound caps and outside
+coverage establish correctness of any stopping check. Otherwise an
+accepted fresh expansion or first query gives progress; if no query
+passes, the terminal floor proves the active challenger is an
+expandable frontier. Thus there is a legal next step.
+
+At a block's first query, $\nu_{\max,t}\le L^2/\lambda=\Lambda$,
+$b_t\le\bar b$, and $c_{\max,t}\le c_{\max}$. Its contrast
+increment is consequently at least
+\[
+  c_xT_t/2\ge
+          \frac{c_xa_*^2}{8\bar b^2c_{\max}(1+\Lambda)}.
+\]
+The block costs at most $Hc_{\max}$, which is at most
+$(Hc_{\max}/c_{\min})c_x$. Charge the block to this first
+increment and use Theorem~\ref{v13-b-final-span} to obtain
+\eqref{v13-b-cost}. This applies also when the final block is truncated
+by the prefix boundary. Accepted blocks have positive increments,
+so a nonzero measurement prefix necessarily has $k_*\ge1$.
+
+Set $u=\log(1+n)$. The inequalities
+\[
+ \bar b^2\le(B_0+B_1)(1+u),\qquad
+ \log(1+n\Lambda)\le\log(1+\Lambda)+u
+                  \le\{1+\log(1+\Lambda)\}(1+u)
+\]
+and $nc_{\min}\le C_{\rm meas}$ give
+$n\le K_{k_*}(1+\log(1+n))^2$. The elementary V12 argument
+$1+\log(1+n)<4n^{1/4}$ for $n\ge1$ implies
+$n<256K_{k_*}^2$. Since $k_*\le d$, an infinite sequence of
+measurements is impossible. Fresh expansions are finite because the
+canonical DAG is finite. Every checkpoint terminates computationally
+and either stops or performs one of these finitely many actions, so
+the run terminates. The common coverage event gives correctness of
+the eventual return. If $L=0$, every revealed contrast is zero and
+no measurement passes; finite structural refinement gives the same
+conclusion directly.
+\end{proof}
+
+The tests require only current costs, leverages, revealed contrasts,
+the reference matrix, and the validated radius. Global $L$, cost
+bounds, $k_*$, and $K_{k_*}$ are analysis quantities. The bound is
+rank-sensitive only in its information accounting: the confidence
+radius can still depend on ambient dimension, and the factor
+$1+L^2/\lambda$ can depend strongly on nuisance feature magnitudes.
+Thus no fully intrinsic-dimensional sample bound or universal
+improvement over V12 is asserted. In particular the local-rate floor
+can be smaller than V12's ambient floor, and its additional matrix
+operations have a cost.
+
+\subsection{What the gate excludes, and what it does not}
+\label{v13-b-separation}
+Consider one legal checkpoint with $V=I_2$, unit query costs,
+reference center zero, and materialized terminal features
+\[
+ y=0,\qquad z=\tfrac12e_1,\qquad w=e_2.
+\]
+Let the retained action contain $y,w$, and the other action contain
+$z$. Break the empirical tie at $y$, take $b_t=1$ and
+$\varepsilon=1/4$, and use the singleton bound for $z$.
+Then $z$ is unresolved since its cap is $1/2$, while the required
+contrast space is $S_t=\operatorname{span}(e_1)$.
+The ambient information rates are
+\[
+ J_{\mathrm{ambient}}(w)=\log2>\log(5/4)=J_{\mathrm{ambient}}(z)>0,
+\]
+but the contrast rates are $J_{S_t}(w)=0$ and
+$J_{S_t}(z)=\log(5/4)>0$. An ambient-score-maximizing proposal
+therefore selects $w$ and passes V12's positive threshold, whereas
+the V13 first-query gate rejects it and its fallback can query $z$.
+These inequalities hold at this explicitly specified checkpoint;
+they are not an asymptotic sample-complexity separation or a claim
+that later empirical leaders leave the contrast space unchanged.
+
+Every accepted \emph{first} query of a block has strictly positive
+contrast information and so cannot satisfy
+$W_t^\top V^{-1}\phi_x=0$. If $H>1$, the later $H-1$ queries are
+arbitrary legal queries and may have zero contrast information.
+Choosing $H=1$ imposes the exclusion at every measurement. The
+correlated example above shows why ``pure nuisance'' must refer to
+this covariance-based zero criterion rather than Euclidean feature
+orthogonality. A direction irrelevant to one checkpoint can also
+become relevant after a new leader or terminal is revealed.
+
+With exact rational reference statistics, a straightforward checkpoint
+implementation forms the known contrast matrix, computes a basis, and
+forms $V^{-1}W_t$ and $\Sigma_{S_t}^{-1}$. Given $V^{-1}W_t$,
+each query requires $O(dk+k^2)$ arithmetic for $w_x$ and
+$\eta_S(x)$, in addition to its already needed ambient leverage;
+a direct leverage computation costs $O(d^2)$. Basis preparation,
+matrix solves, catalog scanning, directed enclosures and bit lengths
+are separate charged computation, not part of the oracle-cost bound.
+No hidden terminal is materialized by a span computation.
+
+\subsection{Verification and scope}
+\label{v13-b-verification}
+The companion \path{program_B_proof_checks_V13.py} checks exact
+rank-one identities, nested-space domination, changing-space
+accounting, the terminal geometry and both nuisance examples using
+small rational matrices. These finite checks supplement the proofs;
+they do not execute a policy or generate observations. The cumulative
+append, two-pass compilation and bound review record are recorded in
+\path{program_B_version_integrity_V13.json}.
+
+V13 closes a specific gap between ambient information and decision
+information. A currently available query must contract a revealed
+contrast covariance to earn a guarded progress step, while structural
+discovery supplies missing contrasts. The final-union argument handles
+adaptive contrast selection without charging repeated epoch dimensions
+or granting access to the unrevealed graph. The confidence and model
+limitations of V12 remain explicit.
+
+
+% Appended iteration V14; all prior text preserved.
+\clearpage
+\section{V14: intrinsic confidence from fresh matched-pair observations}
+\label{v14-b-scope}
+V13 reduced the information-accounting rank but retained an ambient
+confidence radius and singleton contrasts to a global empirical leader.
+Neither automatically benefits from suffix cancellation. This iteration
+gives a concrete model in which the decision itself has a complete
+local representation and fresh paired assays directly observe that
+representation. Both confidence and progress can then use a fixed
+public contrast rank. Arbitrary shared suffix means cancel without
+being estimated or optimized.
+
+The result requires a public common-suffix contract, paid endpoint
+materialization, and a valid conditional noise bound for each pair.
+It is not obtained by relabeling the ambient production covariance.
+The checkout remains \texttt{6870895} with the previously pinned
+\texttt{692789b} source context. No experiment, simulation, policy run,
+production edit, or modification of V1--V13 is performed.
+
+\subsection{A complete decision representation}
+\label{v14-b-model}
+Let $\mathcal A$ be a finite public root-action catalog. There is
+one finite nonempty suffix language $\mathcal S$ such that the
+outcomes retained by action $a$ are exactly the labels $(a,s)$,
+$s\in\mathcal S$. The terminal means in a fixed environment satisfy
+\begin{equation}
+ \mu(a,s)=x_a^\top\xi+h_s,
+ \qquad x_a\in\mathbb Q^r\text{ public},\quad
+ \xi\in\mathbb R^r,\quad h_s\in\mathbb R.
+ \label{v14-b-offset-model}
+\end{equation}
+The suffix values $h_s$ are arbitrary unknown constants, identical
+across actions for a fixed $s$. Choose a reference action $a_0$
+and absorb its offset into $h_s$, so $x_{a_0}=0$. The public vectors
+$x_a$ span $\mathbb R^r$. The coordinates and their rank are fixed
+before any observations; they are not selected retrospectively from
+reward data.
+
+One source of this model is a publicly proved feature translation
+$\phi(a,s)=u_a+v_s$. Choose a rational basis $W$ of
+$\operatorname{span}\{u_a-u_{a_0}\}$, and solve
+$u_a-u_{a_0}=Wx_a$ by exact rational elimination. Then
+$\xi=W^\top\theta$ and the shared term contains
+$(u_{a_0}+v_s)^\top\theta$. A suffix-specific residual common to
+all roots can also be included in $h_s$. The statistical model is
+thus local paired realizability, not an assertion that arbitrary
+action-dependent misspecification has been repaired. An ill-conditioned
+basis can enlarge the local feature and parameter bounds below; rank
+alone does not control those constants.
+
+\begin{lemma}[Exact root regret]
+\label{v14-b-regret}
+Under \eqref{v14-b-offset-model}, with
+$H_* = \max_{s\in\mathcal S}h_s$,
+\begin{equation}
+ V(a)=x_a^\top\xi+H_*,\qquad
+ \max_b V(b)-V(a)=\max_b(x_b-x_a)^\top\xi.
+ \label{v14-b-root-regret}
+\end{equation}
+In particular, neither identifying a maximizing suffix nor estimating
+$H_*$ is necessary to certify an $\varepsilon$-optimal root action.
+\end{lemma}
+\begin{proof}
+The finite nonempty suffix set is the same for every action, and the
+offset $x_a^\top\xi$ is constant in $s$. It can be taken outside
+the maximum. Subtracting two resulting root values cancels the same
+$H_*$, giving \eqref{v14-b-root-regret}.
+\end{proof}
+
+The common-language and common-offset statements concern \emph{every}
+retained outcome, not merely one observed matching pair. An opaque
+feature envelope alone does not establish them. Public product-DAG
+rules, or an explicitly verified suffix-language correspondence, must
+provide the structural proof; its construction and verification are
+charged work. The fixed rank $r$ is therefore the rank of a declared
+complete decision representation, unlike V13's retrospectively
+accounted union of singleton directions.
+
+\subsection{Anchor discovery and the actual two-assay interface}
+\label{v14-b-access}
+Find one legal suffix $s_0\in\mathcal S$ and materialize each
+endpoint $(a,s_0)$ through permitted expansion and registration paths.
+This is a preparation stage, with actual oracle cost $C_{\rm prep}$.
+Each fresh expansion and any separately priced registration or child-list
+access is charged at its actual tariff, with reuse only after revelation.
+Processing complete child lists, canonical bookkeeping, navigation and
+matching-proof verification retain their separately charged computation
+costs; they are not silently identified with an expansion count.
+If a public constructive path is supplied, its traversal is charged.
+Otherwise assume an accessible finite canonical DAG with finite oracle
+response times, verified terminal status, and finite complete child lists.
+An exhaustive search
+of that graph finds a suffix because its language is nonempty, but
+this search can be exponential.
+Nonemptiness alone is not a cheap anchor-finding oracle.
+
+In a public product graph the same discovered suffix path can be
+followed under every root. In a less explicit correspondence, the
+legal counterpart paths must be supplied and verified or discovered
+with their actual costs. Knowing the contrast vector $x_a-x_b$ does
+not authorize an assay of an unmaterialized endpoint.
+
+After preparation, every ordered pair of distinct roots is admissible:
+both fresh anchor assays are permitted and obey the uniform paired
+noise and cost contracts below. This complete pair access is needed
+by the active-challenger fallback, not inferred from a smaller available
+pair catalog.
+Round $t$ chooses an ordered pair $(a_t,b_t)$
+\emph{before either observation in that pair}. Both endpoints receive
+fresh assays:
+\[
+ Y_t^a=\mu(a_t,s_0)+\epsilon_t^a,\qquad
+ Y_t^b=\mu(b_t,s_0)+\epsilon_t^b.
+\]
+The pair record and its local feature are
+\begin{equation}
+ Z_t=Y_t^a-Y_t^b=d_t^\top\xi+\eta_t,
+ \qquad d_t=x_{a_t}-x_{b_t},\qquad
+                    \eta_t=\epsilon_t^a-\epsilon_t^b.
+ \label{v14-b-pair-data}
+\end{equation}
+Both observations are charged: the known positive pair cost is
+$c_t=c(a_t,s_0)+c(b_t,s_0)$. Fixed finite bounds
+$0<c_{\min}\le c_t\le c_{\max}$ apply to the permitted distinct-root
+pairs. With unit assay costs, one pair costs two and $n$ pairs use
+$2n$ fresh assays. The local information update below is one update
+per \emph{difference record}, not a claim that a physical pair is one
+assay or that it equals the original ambient two-assay update.
+
+Let $\mathcal F_{t-1}$ contain all completed pairs, structural
+information and any recorded auxiliary randomness. The ordered pair
+is predictable for this filtration. Assume, for a known $\tau>0$,
+\begin{equation}
+ \mathbb E[\exp(u\eta_t)\mid\mathcal F_{t-1}]
+                         \le\exp(u^2\tau^2/2)
+                   \quad(u\in\mathbb R).
+ \label{v14-b-pair-noise}
+\end{equation}
+For two sequential conditionally centered sub-Gaussian assay noises,
+with proxies $\sigma_a^2,\sigma_b^2$ and the second bound valid
+conditional on the first observation as well, iterated conditioning
+gives proxy $\sigma_a^2+\sigma_b^2$. Indeed
+\[
+ \mathbb E[e^{u\epsilon_t^a-u\epsilon_t^b}\mid\mathcal F_{t-1}]
+ \le e^{u^2\sigma_b^2/2}
+       \mathbb E[e^{u\epsilon_t^a}\mid\mathcal F_{t-1}]
+ \le e^{u^2(\sigma_a^2+\sigma_b^2)/2}.
+\]
+No independence beyond these conditional assertions is required.
+Alternatively a jointly centered conditional Gaussian pair with known
+covariance $\Gamma_t$ has exact difference variance
+$(1,-1)\Gamma_t(1,-1)^\top$; a uniform upper bound can be used for
+$\tau^2$. Marginal noise variances alone do not justify the
+independent-pair proxy. Different public predictable pairs or suffixes
+can be used if the same conditional contract holds and both endpoints
+are legally available, but one anchor suffices for the theorem.
+
+\subsection{An anytime confidence bound in the fixed local rank}
+\label{v14-b-confidence-section}
+Fix $\lambda>0$, a prior center $\xi_0$, a known bound
+$\|\xi-\xi_0\|_2\le B$, and $0<\delta<1$. Define
+\begin{equation}
+ G_n=\lambda I_r+\sum_{t=1}^n d_td_t^\top,
+ \qquad
+ \widehat\xi_n=G_n^{-1}
+                 \left(\lambda\xi_0+\sum_{t=1}^nd_tZ_t\right).
+ \label{v14-b-local-state}
+\end{equation}
+
+\begin{theorem}[Self-normalization for fresh matched-pair data]
+\label{v14-b-confidence}
+For $r\ge1$, under \eqref{v14-b-pair-noise}, with probability at
+least $1-\delta$ simultaneously at every completed pair count $n$,
+\begin{equation}
+ \|\widehat\xi_n-\xi\|_{G_n}\le\beta_n,
+ \qquad
+ \beta_n=\tau\sqrt{\log\frac{\det G_n}{\lambda^r}
+                              +2\log(1/\delta)}+\sqrt\lambda B.
+ \label{v14-b-radius}
+\end{equation}
+This confidence statement uses the fixed public rank $r$ and contains
+no suffix-mean parameter or ambient feature dimension.
+\end{theorem}
+\begin{proof}
+Put $S_n=\sum_{t\le n}d_t\eta_t$. For every fixed
+$v\in\mathbb R^r$, predictability and
+\eqref{v14-b-pair-noise} show that
+\[
+ M_n(v)=\exp\left\{v^\top S_n/\tau
+              -\tfrac12v^\top(G_n-\lambda I)v\right\}
+\]
+is a nonnegative supermartingale starting at one. Integrate against
+the fixed Gaussian density with precision $\lambda I_r$.
+Conditional Tonelli preserves the supermartingale property. Completing
+the square gives the mixture
+\[
+ M_n=\left(\frac{\lambda^r}{\det G_n}\right)^{1/2}
+             \exp\left\{\frac{\|S_n\|_{G_n^{-1}}^2}{2\tau^2}\right\}.
+\]
+For completeness, stop this nonnegative supermartingale at its first
+crossing of $1/\delta$ or a finite horizon $N$. Its expectation is
+at most one, so the crossing probability by $N$ is at most $\delta$.
+Taking the increasing union over $N$ proves the same bound for any
+crossing. Outside that event, taking logarithms yields
+\[
+ \|S_n\|_{G_n^{-1}}
+ <\tau\sqrt{\log(\det G_n/\lambda^r)+2\log(1/\delta)}
+ \quad\hbox{for all }n.
+\]
+Finally
+$G_n(\widehat\xi_n-\xi)=S_n-\lambda(\xi-\xi_0)$.
+Since $G_n\succeq\lambda I_r$, the regularization term has
+$G_n^{-1}$ norm at most $\sqrt\lambda B$. The triangle inequality
+proves \eqref{v14-b-radius}. The mixture was chosen in fixed public
+coordinates before the observations; no data-selected dimension was
+inserted into its Gaussian normalization.
+\end{proof}
+
+If $\|d_t\|_2\le L_d$, the eigenvalue arithmetic--geometric mean
+inequality gives the intrinsic determinant bound
+\begin{equation}
+ \log\frac{\det G_n}{\lambda^r}
+       \le r\log\left(1+\frac{nL_d^2}{r\lambda}\right).
+ \label{v14-b-trace}
+\end{equation}
+Thus $\beta_n^2=O(\log(1+n))$ with constants involving $r$,
+the pair-noise proxy, local feature magnitudes and the local parameter
+bound. Rank alone does not remove these other dependencies.
+
+The numerical layer must also respect data capture. If the two fresh
+assays are recorded with certified errors $r_t^a,r_t^b$, the difference
+record has error at most $r_t^a+r_t^b$. Lemma~\ref{v12-recording},
+applied to $d_t$ and $G_n$, permits the additional radius
+\[
+             \sqrt{\sum_{t\le n}(r_t^a+r_t^b)^2}.
+\]
+For example, $r_t^a,r_t^b\le\rho/t$ make this allowance at most
+$\sqrt8\,\rho$. The local rank does not change. V12's rational
+reference statistics and directed enclosures then apply to the recorded
+differences with this inflated valid radius. This is a stated recording
+capability, not recovery of arbitrarily rounded historical data.
+
+\subsection{Complete pair acquisition with finite numerical margins}
+\label{v14-b-gate}
+Use a valid rational radius upper bound
+$\max\{1,\beta_n\}\le b_n\le\beta_n+1$, including any recording
+allowance. Form intervals of width at most $\varepsilon/8$ for
+the root offset scores $m_a=x_a^\top\widehat\xi_n$. Select a root
+$a$ maximizing their lower endpoints. Then
+$m_b-m_a\le\varepsilon/8$ for every $b$.
+For $b\ne a$, form a rational upper cap $U_{ba}^+$ with
+\begin{equation}
+ U_{ba}\le U_{ba}^+\le U_{ba}+\varepsilon/8,
+ \qquad
+ U_{ba}=(x_b-x_a)^\top\widehat\xi_n
+                   +b_n\|x_b-x_a\|_{G_n^{-1}}.
+ \label{v14-b-cap}
+\end{equation}
+Return $a$ when $\max\{0,\max_{b\ne a}U_{ba}^+\}\le\varepsilon$.
+Otherwise some challenger $b$ has cap greater than $\varepsilon$.
+The same two error reserves as V12 give
+\begin{equation}
+ b_n\|x_b-x_a\|_{G_n^{-1}}>a_*,\qquad a_*=3\varepsilon/4.
+ \label{v14-b-pair-reserve}
+\end{equation}
+Unlike the generic singleton geometry, this very contrast is itself
+the feature of a legal prepared pair observation. There is no need
+to select one of two absolute-feature measurements to observe it.
+
+For a permitted pair $p=(u,v)$ with feature $d_p=x_u-x_v$ and
+two-assay cost $c_p$, use the actual local-state information rate
+\[
+ J_n(p)=\frac{\log(1+d_p^\top G_n^{-1}d_p)}{c_p},\qquad
+ T_n=\frac{a_*^2}{c_{\max}(b_n^2+a_*^2)}.
+\]
+By \eqref{v14-b-pair-reserve} and $\log(1+z)\ge z/(1+z)$,
+the active pair $(b,a)$ has $J_n(b,a)>T_n$. All its labels and
+costs are available because preparation materialized both endpoints.
+
+Compute rate intervals of width at most $T_n/8$. A timely valid
+production proposal for a \emph{fresh pair} is accepted if its lower
+endpoint is at least $T_n/2$; otherwise an available pair maximizing
+the lower endpoint passes by the active-pair floor. Permit at most
+$H-1$ further fresh legal pairs before recomputing, where $H\ge1$.
+One may instead use the active pair as a finite fallback, since its
+lower endpoint exceeds $7T_n/8$; a maximum-rate scan is not necessary
+for completeness. Every accepted first pair has rate at least
+$T_n/2$, and every timely proposed pair with rate at least $5T_n/8$
+passes. Here $H\ge1$ is an integer. Optional proposal computations
+have finite budgets.
+
+All comparisons are between rational endpoints at fixed prescribed
+precision. The local matrix update is $G^+=G+d_pd_p^\top$.
+The square-root and logarithm enclosures of V12 therefore establish
+finite refinement in the fixed rank $r$. This does not convert an
+arbitrary one-assay production proposal into a valid pair for free;
+the counterpart assay and its noise/cost contract remain required.
+
+\begin{theorem}[Intrinsic paired completeness and charged cost]
+\label{v14-b-termination}
+Assume the common-suffix model, paid preparation and fresh paired-noise
+contracts above. Let $\varepsilon>0$, $r\ge1$, $H<\infty$,
+$\|d_p\|\le L_d$, and $0<c_{\min}\le c_p\le c_{\max}<\infty$.
+Assume V12's valid recorded-data and finite rational-arithmetic
+contracts for the local state, with no external budget truncation.
+For a prefix of $n$ pairs with at least one measurement checkpoint,
+write $\bar b$ for its largest checkpoint radius. Then
+\begin{equation}
+ C_{\rm pair}\le
+ \frac{2Hc_{\max}^2}{c_{\min}}
+       \left(1+\frac{\bar b^2}{a_*^2}\right)
+       r\log(1+n\kappa),
+ \qquad \kappa=\frac{L_d^2}{r\lambda}.
+ \label{v14-b-cost}
+\end{equation}
+Zero-pair prefixes have zero assay cost without an empty maximum.
+Total oracle cost is $C_{\rm prep}+C_{\rm pair}$, with arithmetic
+and catalog verification separately charged. If
+$b_n^2\le B_0+B_1\log(1+n)$ for finite $B_0>0,B_1\ge0$,
+the rule terminates and is uniformly $\delta$-correct. More explicitly,
+for $n\ge1$ it satisfies $n<256K^2$, where
+\begin{equation}
+ K=\frac{2Hc_{\max}^2}{c_{\min}^2}
+       \left(1+\frac{B_0+B_1}{a_*^2}\right)
+       r\{1+\log(1+\kappa)\}.
+ \label{v14-b-K}
+\end{equation}
+The number of assays is $2n$, not $n$.
+\end{theorem}
+\begin{proof}
+On the simultaneous confidence event, Cauchy--Schwarz bounds every
+root contrast by \eqref{v14-b-cap}. The exact regret identity
+\eqref{v14-b-root-regret} therefore makes the stopping check sound.
+If it does not stop, the active pair has rate greater than $T_n$,
+so the finite-width fallback always supplies an informative legal pair.
+Preparation and every checkpoint take finite time under their stated
+access and computation contracts.
+
+The first pair of any measurement block has determinant increment
+at least
+\[
+       \frac{c_pa_*^2}{2c_{\max}(\bar b^2+a_*^2)}.
+\]
+Its entire block costs at most $Hc_{\max}$, which is at most
+$(Hc_{\max}/c_{\min})c_p$. Charge that cost to the first
+increment. All other increments are nonnegative; telescope the actual
+local-state determinant and apply \eqref{v14-b-trace}. This proves
+\eqref{v14-b-cost}, including a partial final block of a run prefix.
+
+Let $u=\log(1+n)$. Then
+$1+\bar b^2/a_*^2\le\{1+(B_0+B_1)/a_*^2\}(1+u)$ and
+$\log(1+n\kappa)\le\{1+\log(1+\kappa)\}(1+u)$.
+Combining \eqref{v14-b-cost} with $nc_{\min}\le C_{\rm pair}$
+gives $n\le K(1+\log(1+n))^2$. The V12 inequality
+$1+\log(1+n)<4n^{1/4}$ yields $n<256K^2$.
+Consequently infinitely many pairs are impossible. There is a finite
+fallback at every unfinished checkpoint, so termination follows.
+Correctness on the single simultaneous event gives the unconditional
+$1-\delta$ guarantee for the returned action.
+\end{proof}
+
+The radius in \eqref{v14-b-radius} meets the growth assumption by
+\eqref{v14-b-trace}, as does any recording allowance with squared
+size $O(\log(1+n))$. Its constants use only the fixed local model
+and observation contract. If $r=0$, all root offsets are identical
+and the structural model itself certifies any action, with no pair
+assays or anchor preparation needed for that conclusion. An externally
+budgeted variant returns ``uncertified'' on exhaustion.
+
+\subsection{Exponentially many suffix outcomes need not be optimized}
+\label{v14-b-binary-family}
+Take a public binary suffix tree of depth $D\ge1$, identical under
+two roots $0,1$, so $\mathcal S=\{0,1\}^D$. Let
+\[
+ \mu(0,s)=h_s,\qquad \mu(1,s)=\xi+h_s,
+                    \qquad h_s\in\mathbb R\text{ arbitrary}.
+\]
+The decision rank is one, with $x_0=0,x_1=1$, while there are
+$2^D$ arbitrary shared nuisance means. Follow the publicly legal
+all-zero suffix path under each root and register the two terminals.
+This takes $O(D)$ expansions and emitted children per root when the
+binary child lists and labels have the declared constant size; their
+actual encoding and registration costs are still charged. The common
+binary rule proves all suffix correspondences without reading the
+$2^D$ leaves.
+
+Fresh matched pairs at this one suffix have mean $\xi$ and a fixed
+pair-noise proxy. Neither their confidence bound nor the paired-query
+bound depends on $D$ or on the individual $h_s$, under fixed
+$B,\lambda,\tau$, local feature and assay-cost bounds. Yet the
+maximizing suffix can be any leaf and its value is unconstrained.
+The cost of preparation grows with $D$, and recorded data magnitudes
+can affect arithmetic bit lengths; these costs are not erased.
+This is a symbolic decision-versus-outcome separation, not a claim
+that the whole growing-DAG production algorithm attains a universal
+optimal discovery rate.
+
+\subsection{Necessary boundaries: fresh reference, noise and language}
+\label{v14-b-counterexamples}
+\begin{proposition}[Three ways the local confidence contract can fail]
+\label{v14-b-failures}
+Reusing a noisy reference, ignoring within-pair noise correlation, or
+verifying only one common suffix does not justify the theorem above.
+\end{proposition}
+\begin{proof}
+First, let the scalar root contrast be zero and all suffix means zero.
+Observe one reference $R\sim N(0,\sigma^2)$ and reuse it in every
+difference $Z_t=Y_t-R$, where $Y_t$ are independent $N(0,\sigma^2)$
+and independent of $R$. The average differences converge almost surely
+to $-R$, rather than zero. A naive independent-pair radius shrinks
+like $O(\sqrt{\log n/n})$ for the scalar estimate, while the
+estimate has a nonzero limiting error almost surely. In the filtration
+containing the already observed reference, the difference noise has
+conditional mean $-R$ and violates \eqref{v14-b-pair-noise}.
+The raw variance of an individual difference being $2\sigma^2$
+does not fix this dependence. The example invalidates that confidence
+argument; it need not manufacture a wrong decision at a true tie.
+
+Second, a jointly centered Gaussian pair can have
+$\epsilon^a=Z$, $\epsilon^b=-Z$ with $Z\sim N(0,\sigma^2)$.
+Each marginal variance is $\sigma^2$, but the difference variance
+is $4\sigma^2$, not the independent value $2\sigma^2$.
+The sequential conditional-centering hypothesis also fails here;
+one must use the appropriate joint covariance bound instead.
+
+Third, let root A have only suffix $0$, root B have suffixes $0,1$,
+and take $x_A=x_B=0$, $h_0=0$, $h_1=M>\varepsilon$.
+The common anchor $0$ has identical means, so every paired difference
+there is zero in the noiseless case. Nevertheless A has regret $M$.
+The common-language hypothesis is false, and one anchor comparison
+cannot certify the missing suffix. Likewise, even with an identical
+language, an unmodeled action-dependent residual offset $C$ produces
+nonzero paired means despite zero declared root contrast. Shared
+feature cancellation alone does not establish shared mean cancellation.
+\end{proof}
+
+These failures are why the fixed public coordinate system, complete
+root-regret identity and paired observation model are stated before
+the acquisition result. Retrospectively projecting an ambient dataset
+onto an observed low-rank span does not invoke
+Theorem~\ref{v14-b-confidence}. Nor does the generic implicit-DAG
+interface supply a complete common suffix language merely because
+some terminal feature differences cancel. Outside this concrete
+family, V13's broader safeguard or a separately proved complete local
+representation is still needed.
+
+\subsection{Verification and conclusion}
+\label{v14-b-verification}
+The companion \path{program_B_proof_checks_V14.py} checks small
+exact root-regret identities, paired local-state algebra, finite gate
+margins, cost accounting and the deterministic parts of the failure
+examples. It generates no noisy data and executes no production policy.
+The probability arguments above are analytic proofs, not conclusions
+drawn from these finite diagnostics. Cumulative preservation and
+two-pass compilation are bound in
+\path{program_B_version_integrity_V14.json}.
+
+V14 supplies a complete intrinsic-rank route in a declared structural
+family: prove a common suffix language, pay to register one anchor
+under all roots, make fresh matched assays, and certify the finite root
+offset decision. Its value is the connection between exact common-
+environment cancellation and valid local statistical acquisition,
+with the two-assay and discovery costs retained explicitly.
+
+
+% Appended iteration V15; all prior text preserved.
+\clearpage
+\section{V15: sparse permitted pairs and the price of contrast geometry}
+\label{v15-b-scope}
+V14 obtained intrinsic-rank confidence by fresh matched assays, but
+assumed that every ordered pair of roots was available. This iteration
+replaces that requirement by a finite public pair dictionary spanning
+the decision contrasts. A cost-normalized matrix provides a verified
+information floor and a finite-cost safeguard. The resulting geometry
+factor can be large even in rank one; a Gaussian lower bound shows
+that this loss cannot in general be removed.
+
+All work is mathematical. The source context remains checkout
+\texttt{6870895} and the pinned \texttt{692789b} snapshot. Earlier
+notes, production sources and manuscript sources are unchanged; no
+experiment, noisy observation generation, policy run or benchmark is
+performed.
+
+\subsection{The sparse observation contract}
+\label{v15-b-catalog}
+Retain V14's fixed public model
+\[
+ \mu(a,s)=x_a^\top\xi+h_s,
+ \qquad s\in\mathcal S\text{ for every root }a,
+\]
+with a common finite nonempty suffix language, fixed rational root
+coordinates $x_a\in\mathbb Q^r$, and arbitrary shared suffix means.
+The root coordinates are centered at a reference root and span
+$\mathbb R^r$. Thus root regret remains exactly
+$\max_b(x_b-x_a)^\top\xi$. The coordinate basis and the common-
+language proof are public before any assay data are used.
+
+Let $\mathcal E$ be a nonempty finite catalog of permitted ordered
+root pairs. Pair $e=(u_e,v_e)$ has direction
+$d_e=x_{u_e}-x_{v_e}$ and positive rational two-assay cost $c_e$.
+Only these orientations are assumed available. Negative synthesis
+coefficients below do not authorize a new physical pair. Require
+\begin{equation}
+ \operatorname{span}\{d_e:e\in\mathcal E\}
+   =\operatorname{span}\{x_b-x_a:a,b\in\mathcal A\}
+   =\mathbb R^r.
+ \label{v15-b-span}
+\end{equation}
+Rank and all coefficient identities are verified by rational linear
+algebra on the public catalog, not inferred from reward observations.
+
+Pay to find one legal common suffix and materialize the endpoints
+incident to the selected pair catalog. V14's finite constructive-path
+or finite accessible-DAG preparation contract is retained, including
+terminal status, complete child responses and actual registration/access
+costs. The preparation oracle cost is $C_{\rm prep}$; processing and
+verification arithmetic is charged separately. Roots not incident to a
+used pair need not have a terminal assayed or materialized merely to
+compute their public offset contrasts. The model already guarantees
+that every declared root has the common nonempty retained language.
+
+Each selected catalog pair still uses two \emph{fresh} assays chosen
+before either reward in the pair. Its recorded difference has mean
+$d_e^\top\xi$ and obeys V14's predictable conditional noise proxy
+$\tau^2$, with any recording-error allowance explicitly incorporated.
+No assertion of independent reused references or an uncharged second
+assay is made. The local update is
+$G^+=G+d_ed_e^\top$, with $G_0=\lambda I_r$.
+Theorem~\ref{v14-b-confidence} therefore applies in the same fixed
+rank $r$, even though the pair catalog is sparse.
+
+A connected pair graph is sufficient for \eqref{v15-b-span}, since
+edge differences telescope along paths. It is not necessary when the
+public features impose additional relations. More generally any
+spanning catalog contains $r$ independent directions. Restricting to
+those $r$ pairs preserves the span and requires at most $2r$ distinct
+anchor endpoints. Finding this basis and verifying it are finite public
+computations; the restriction can worsen the geometry and is not
+claimed optimal for assay cost.
+
+\subsection{A cost-normalized geometry certificate}
+\label{v15-b-frame}
+Choose rational weights $w_e\ge0$ satisfying
+\begin{equation}
+ \sum_e w_ec_e=1,
+ \qquad M=\sum_e w_ed_ed_e^\top\succ0.
+ \label{v15-b-design}
+\end{equation}
+This requires no optimization oracle: if $p=|\mathcal E|$, the
+choice $w_e=1/(pc_e)$ is valid whenever the catalog spans.
+Alternatively use that rule on any verified spanning subcatalog and
+set the other weights to zero. Exact rank verification proves positive
+definiteness of the resulting matrix. Weight optimization is optional
+and has its own preparation and verification cost.
+
+For a root contrast $g=x_b-x_a$, put
+\begin{equation}
+       \Gamma_g=g^\top M^{-1}g,
+       \qquad\Gamma=\max_{a,b}\Gamma_{x_b-x_a}.
+ \label{v15-b-geometry}
+\end{equation}
+These are finite rational quantities; $\Gamma_g>0$ for $g\ne0$.
+The algorithm needs the current $\Gamma_g$, not the maximum over
+all root pairs. The latter is an analysis constant.
+
+\begin{lemma}[Geometry controls available leverage per unit cost]
+\label{v15-b-leverage}
+For any $G\succ0$, let
+$q=g^\top G^{-1}g$ and $\nu_e=d_e^\top G^{-1}d_e$. Then
+\begin{equation}
+       q\le\Gamma_g\sum_e w_e\nu_e
+              \le\Gamma_g\max_{e\in\mathcal E}\frac{\nu_e}{c_e}.
+ \label{v15-b-leverage-floor}
+\end{equation}
+\end{lemma}
+\begin{proof}
+For every vector $v$, Cauchy--Schwarz in the $M$ metric gives
+$(v^\top g)^2\le(g^\top M^{-1}g)(v^\top Mv)$.
+Thus $gg^\top\preceq\Gamma_g M$. Taking the trace after
+conjugation by $G^{-1/2}$ proves the first inequality. For the second,
+\[
+ \sum_e w_e\nu_e
+   =\sum_e(w_ec_e)\frac{\nu_e}{c_e}
+   \le\max_e\frac{\nu_e}{c_e},
+\]
+because the nonnegative coefficients $w_ec_e$ sum to one.
+\end{proof}
+
+There are two useful ways to inspect this certificate. First, any
+verified synthesis $g=\sum_e\alpha_ed_e$ gives
+\[
+ \sqrt q\le\sum_e|\alpha_e|\sqrt{\nu_e}
+ \le\left(\sum_e|\alpha_e|\sqrt{c_e}\right)
+                         \sqrt{\max_e\nu_e/c_e}.
+\]
+Hence $(\sum_e|\alpha_e|\sqrt{c_e})^2$, or any certified rational
+upper bound on it, is an alternative valid geometry constant.
+The simpler $c_{\max}\|\alpha\|_1^2$ is rational and also valid.
+These alternatives need not be ordered relative to a particular fixed
+matrix $M$. A verifier can keep the smallest validated constant for a
+given contrast; no unverified optimal representation is presumed.
+
+Second, for $\mathcal E_+=\{e:w_e>0\}$ the matrix constant has
+the exact energy representation
+\begin{equation}
+ \Gamma_g=\min\left\{\sum_{e\in\mathcal E_+}\frac{\alpha_e^2}{w_e}:
+                 \sum_{e\in\mathcal E_+}\alpha_ed_e=g\right\}.
+ \label{v15-b-energy}
+\end{equation}
+Indeed $\alpha_e^*=w_ed_e^\top M^{-1}g$ is feasible and has energy
+$g^\top M^{-1}g$. For any other feasible vector
+$\alpha=\alpha^*+z$, the energy cross term is
+$2g^\top M^{-1}\sum_ez_ed_e=0$, so the additional energy is
+$\sum_ez_e^2/w_e\ge0$. In the independent-root-offset incidence
+model, \eqref{v15-b-energy} is precisely the minimum unit-flow
+energy defining effective resistance. The proof supplies that identity
+directly, without an uncharged graph optimization assumption.
+
+\subsection{A finite gate using only permitted pairs}
+\label{v15-b-gate}
+Use V14's valid local confidence state and numerical caps. In
+particular, select the empirical root by lower mean endpoints of
+width at most $\varepsilon/8$, and give each singleton root cap
+upper excess at most $\varepsilon/8$. If a challenger $b$ remains
+above $\varepsilon$, its contrast $g=x_b-x_a$ satisfies
+\begin{equation}
+        q=g^\top G^{-1}g>\frac{a_*^2}{b_n^2},
+        \qquad a_*=3\varepsilon/4,
+ \label{v15-b-reserve}
+\end{equation}
+where $b_n$ is the rational confidence upper radius, not the root
+label. This active $g$ is nonzero; it need not itself be a permitted
+pair direction.
+
+Define $c_{\max}=\max_{e\in\mathcal E}c_e$ and the positive
+rational threshold
+\begin{equation}
+ T_n(g)=\frac{a_*^2}{b_n^2\Gamma_g+c_{\max}a_*^2},
+ \qquad J_n(e)=\frac{\log(1+\nu_e)}{c_e}.
+ \label{v15-b-threshold}
+\end{equation}
+At least one permitted pair has $J_n(e)>T_n(g)$. To prove this,
+choose a pair maximizing $h=\nu_e/c_e$. Lemma~\ref{v15-b-leverage}
+gives $h\ge q/\Gamma_g$. For fixed $h\ge0$,
+\[
+ \frac{\log(1+ch)}{c}=\int_0^h\frac{du}{1+cu}
+\]
+is decreasing in $c>0$. Consequently the selected pair has
+\[
+ J_n(e)\ge\frac{\log(1+c_{\max}h)}{c_{\max}}
+       \ge\frac{h}{1+c_{\max}h}
+       \ge\frac{q}{\Gamma_g+c_{\max}q}>T_n(g).
+\]
+The last strict inequality uses \eqref{v15-b-reserve} and
+$\Gamma_g>0$.
+
+Compute certified rational rate intervals of width at most $T_n(g)/8$.
+Accept a timely legal proposed catalog pair if its lower endpoint is
+at least $T_n(g)/2$. Otherwise scan the \emph{permitted} catalog and
+use a pair with maximum lower endpoint. Its lower endpoint exceeds
+$7T_n(g)/8$, so the fallback succeeds. An unavailable active root
+pair is never queried. Every accepted first pair has true rate at
+least $T_n(g)/2$, and a timely legal proposal of rate at least
+$5T_n(g)/8$ is retained. After it, allow up to $H-1$ further
+fresh permitted pairs, with integer $H\ge1$, before recomputing.
+
+All matrices, catalog costs and geometry certificates used in the
+threshold are rational. The V12 logarithm enclosure and V14 recorded-
+data allowance give finite fixed-width refinement; exact real threshold
+ties are not decision loops. Proposal computations have finite budgets.
+The common-suffix stopping rule, confidence event and charged two-assay
+interface are unchanged.
+
+\begin{theorem}[Sparse-pair completeness with an explicit geometry price]
+\label{v15-b-termination}
+Assume the sparse catalog and preparation contracts above, valid
+fixed-rank confidence and recording bounds, and finite numerical and
+oracle computations. Let $r\ge1$, $\varepsilon>0$,
+$0<c_{\min}\le c_e\le c_{\max}$, and $\|d_e\|_2\le L_d$.
+Use the fixed verified matrix \eqref{v15-b-design}. For a finite
+prefix with $n\ge1$ pairs, let $\bar b$ be the largest radius at
+its measurement checkpoints. Then
+\begin{equation}
+ C_{\rm pair}\le
+ \frac{2Hc_{\max}}{c_{\min}}
+       \left(\frac{\bar b^2\Gamma}{a_*^2}+c_{\max}\right)
+       r\log(1+n\kappa),
+ \qquad\kappa=\frac{L_d^2}{r\lambda}.
+ \label{v15-b-cost}
+\end{equation}
+If $b_n^2\le B_0+B_1\log(1+n)$ for finite $B_0>0,B_1\ge0$,
+the unbudgeted protocol terminates and is uniformly $\delta$-correct.
+In fact $n<256K^2$ for $n\ge1$, where
+\begin{equation}
+ K=\frac{2Hc_{\max}}{c_{\min}^2}
+       \left(\frac{(B_0+B_1)\Gamma}{a_*^2}+c_{\max}\right)
+       r\{1+\log(1+\kappa)\}.
+ \label{v15-b-K}
+\end{equation}
+There are $2n$ assays. Total oracle cost additionally includes
+$C_{\rm prep}$; arithmetic and public-certificate costs remain separate.
+For $n=0$ the pair cost is zero and no maximum radius is required.
+\end{theorem}
+\begin{proof}
+V14's exact root-regret identity and simultaneous local confidence
+event prove correctness of the unchanged stopping check. When it fails,
+\eqref{v15-b-reserve} and the permitted-pair floor guarantee a finite
+legal fallback, even if the active pair is not in the catalog.
+
+The first pair $e$ of any measurement block contributes actual local
+determinant increment at least
+\[
+ \frac{c_ea_*^2}{2(\bar b^2\Gamma+c_{\max}a_*^2)}.
+\]
+The block cost is at most $Hc_{\max}\le
+(Hc_{\max}/c_{\min})c_e$. Charge this cost to the first
+increment and telescope the actual $G$ updates. V14's intrinsic trace
+bound is $r\log(1+n\kappa)$, proving \eqref{v15-b-cost}.
+The argument also covers a prefix ending partway through a block.
+
+With $u=\log(1+n)$, the two factors obey
+\[
+ \frac{\bar b^2\Gamma}{a_*^2}+c_{\max}
+ \le\left(\frac{(B_0+B_1)\Gamma}{a_*^2}+c_{\max}\right)(1+u),
+ \qquad
+ \log(1+n\kappa)\le\{1+\log(1+\kappa)\}(1+u).
+\]
+Since $nc_{\min}\le C_{\rm pair}$, this gives
+$n\le K(1+\log(1+n))^2$. The previously proved inequality
+$1+\log(1+n)<4n^{1/4}$ yields $n<256K^2$.
+Preparation is finite under its explicit access hypothesis, and every
+unfinished checkpoint has a finite informative fallback. Hence the
+run terminates. Correctness on the common confidence event proves the
+claimed unconditional error control. An external budget cutoff must
+return ``uncertified'' if exhausted.
+\end{proof}
+
+An alternative verified contrast geometry can replace $\Gamma_g$ in
+the gate. In particular, choosing the minimum with a rational upper
+bound supplied by an explicit synthesis cannot worsen the displayed
+bound for the fixed frame. Computing or optimizing such certificates
+is optional; an exact fixed frame always supplies a finite fallback.
+
+\subsection{Geometry examples and a lower bound}
+\label{v15-b-examples}
+\paragraph{Disconnected pair access can be sufficient.}
+Take three roots with scalar coordinates $x_0=0,x_1=1,x_2=2$ and
+the sole permitted pair $(1,0)$ of cost $c$. Its direction spans the
+one-dimensional decision space although root 2 is isolated in the
+pair graph. With $w=1/c$, $M=1/c$ and the largest contrast geometry
+is $\Gamma=4c$. Fresh anchor assays are required only under roots
+0 and 1. The public model then determines root 2's offset as $2\xi$;
+certifying or selecting it does not require an assay under root 2.
+This uses the known structural linear relation, not an inferred
+equality between unrelated root means.
+
+\paragraph{Parallel paths improve a fixed-frame energy certificate.}
+Take four roots on a cycle with three unrestricted centered offset
+coordinates, $x_0=0,x_1=e_1,x_2=e_2,x_3=e_3$. Use the same pair cost
+$c$ on each edge and $w_e=1/(4c)$. For the contrast between opposite
+vertices, a single two-edge path has energy $8c$. Orient the cycle
+consistently. Every unit flow between those vertices has edge coefficients
+$(t,t,t-1,t-1)$, and its energy is
+\[
+ 4c\{2t^2+2(t-1)^2\}=16c(t-\tfrac12)^2+4c.
+\]
+Thus the exact matrix geometry is $4c$, achieved by splitting flow
+equally between the two paths. This compares certificates for the
+chosen cost-normalized frame. It does not assert superiority to every
+optimized weighted $\ell_1$ certificate or every possible design.
+
+\paragraph{Rank one still permits an arbitrarily large cost penalty.}
+Let $x_0=0$, $x_1=\eta$, $x_2=1$ with rational
+$0<\eta<1/2$, and permit only pair $(1,0)$ at cost $c$.
+Then $M=\eta^2/c$ and $\Gamma=c/\eta^2$. This factor cannot
+be replaced by a rank-only constant in a uniform statistical bound.
+
+To see this precisely, restrict the observation record to the fresh
+pair differences, with independent Gaussian noise of variance $\tau^2$.
+Consider $\xi_+=2\varepsilon$ and $\xi_-=-2\varepsilon$,
+both within the declared parameter class; for example take prior center
+zero and bound $B\ge2\varepsilon$. The only
+$\varepsilon$-optimal root under $\xi_+$ is root 2, whereas under
+$\xi_-$ roots 0 and 1 are $\varepsilon$-optimal and root 2 is not.
+For $0<\delta<1/2$, any terminating rule uniformly correct on these
+two environments has
+\begin{equation}
+ \mathbb E_+[C_{\rm pair}]
+ \ge \frac{c\tau^2}{8\varepsilon^2\eta^2}
+                  \operatorname{kl}(1-\delta,\delta)
+ =\frac{\Gamma\tau^2}{8\varepsilon^2}
+                  \operatorname{kl}(1-\delta,\delta),
+ \label{v15-b-lower}
+\end{equation}
+where $\operatorname{kl}$ is binary relative entropy.
+
+Here is the proof, including the stopping-time step. Write $N$ for
+the stopping pair count. A difference
+record has respective means $2\varepsilon\eta$ and
+$-2\varepsilon\eta$, so its Gaussian relative entropy is
+$8\varepsilon^2\eta^2/\tau^2$. If the expected pair count is
+infinite, the bound is immediate. Otherwise the stopped log-likelihood
+ratio has expectation equal to that per-pair entropy times the expected
+count. Indeed its increments have uniformly bounded conditional first
+absolute moment, and summing
+$\mathbb E[\mathbf1\{N\ge t\}\Delta L_t]$
+is justified by the finite expected count; each conditional mean is
+the displayed entropy. The stopped likelihood ratio is the product
+of the observed Gaussian density ratios, including any independent
+randomization in the transcript. Applying the log-sum inequality to
+the event ``output root 2'' and its complement lower-bounds this
+expectation by the binary relative entropy of that event. Its two
+probabilities are at least $1-\delta$ and at most $\delta$,
+respectively, giving \eqref{v15-b-lower} after multiplying by $c$.
+
+This lower bound explicitly concerns the difference-data interface.
+The same $\eta^{-2}$ obstruction also holds if both raw endpoint
+assays are retained in the independent Gaussian assay model: take
+each raw variance to be $\sigma^2$, so $\tau^2=2\sigma^2$, and
+fix the common anchor mean to zero in both test environments. Only
+the root-1 raw mean changes. The per-pair entropy is then
+$16\varepsilon^2\eta^2/\tau^2$, so the same proof gives
+\eqref{v15-b-lower} with denominator 16 in place of 8. Raw sums
+can improve constants here, but cannot remove the weak legal direction.
+
+\subsection{What missing span does and does not prove}
+\label{v15-b-nonidentifiability}
+Suppose the legal difference span misses a root contrast. Then there
+is a unit vector $v$ orthogonal to every $d_e$ for which the scalars
+$x_a^\top v$ are not all equal. Let the parameter class contain
+$\xi_\pm=\pm t v$ with
+\begin{equation}
+ t\left(\max_a x_a^\top v-\min_a x_a^\top v\right)>2\varepsilon.
+ \label{v15-b-separation-condition}
+\end{equation}
+For a procedure observing only the permitted pair differences, these
+environments can have identical data laws: every permitted difference
+has mean zero, and choose the same admissible noise law in both.
+Predictable pair choices preserve equality of transcript laws by
+induction. The two sets of $\varepsilon$-optimal roots are disjoint,
+because a common root would force the left side of
+\eqref{v15-b-separation-condition} to be at most $2\varepsilon$.
+The output distribution is identical in both environments, so the
+two success probabilities sum to at most one. An always-returning
+rule therefore cannot be uniformly $\delta$-correct for $\delta<1/2$.
+
+The condition on the parameter class and tolerance is necessary for
+this conclusion: a missing direction with sufficiently small allowed
+effect may already be harmless at tolerance $\varepsilon$.
+Nor is this a general impossibility for histories retaining all raw
+endpoint observations. Across disconnected pair components, raw levels
+at a common anchor can carry contrasts absent from the within-pair
+difference span. Such a richer procedure needs its own valid nuisance
+and covariance analysis.
+
+There is nevertheless a simple stronger catalog-access obstruction.
+Take $x_0=(0,0)$, $x_1=(1,0)$, $x_2=(0,1)$ and only the permitted
+pair $(1,0)$. With shared anchor mean zero and parameters
+$\xi_\pm=(0,\pm M)$, $M>\varepsilon$, both in the declared
+parameter class (for example prior center zero and $B\ge M$),
+even all raw assays of
+the permitted endpoints have identical laws. Root 2 is optimal only
+in the positive environment and is not $\varepsilon$-optimal in
+the negative one; roots 0 and 1 have the converse status. No procedure
+restricted to these permitted endpoint assays can solve both cases
+with error below $1/2$. Assaying the missing root or introducing
+another informative observation would change the access contract.
+
+\subsection{Accounting and verification}
+\label{v15-b-verification}
+The catalog rank, a spanning subcatalog, weights and the matrix $M$
+are public finite certificates. Forming $M$ costs $O(|\mathcal E|r^2)$
+arithmetic operations once the coefficients are available; an exact
+inverse or factorization and its bit lengths are additional work.
+An active geometry evaluation costs $O(r^2)$ with a stored inverse.
+Although the analysis uses $\Gamma$, computing every root-pair value
+is unnecessary: with $x_{a_0}=0$,
+$\Gamma\le4\max_a x_a^\top M^{-1}x_a$ is already a valid
+finite analysis bound. Catalog reads, numerical rate scans, preparation
+paths and all finite-precision checks retain their actual costs.
+
+The companion \path{program_B_proof_checks_V15.py} checks only small
+exact matrix, synthesis, flow-energy and cost identities. It samples
+no observations and executes no acquisition policy. The likelihood
+and identifiability claims above are analytic arguments, not conclusions
+from diagnostics. The cumulative source, proof review and two-pass
+compile are bound by \path{program_B_version_integrity_V15.json}.
+
+V15 removes complete pair access in favor of a verified public spanning
+dictionary. Both the constructive upper bound and the weak-pair lower
+bound expose the resulting geometry cost. The common-language model,
+fresh-assay noise contract and distinction between difference-only and
+raw observation histories remain explicit.
+The inherited zero-rank case still certifies any root without assays;
+the nontrivial matrix and termination statements here concern $r\ge1$.
+
+
+% Appended iteration V16; all prior text preserved.
+\clearpage
+\section{V16: precommitted raw panels and common-nuisance elimination}
+\label{v16-b-scope}
+V15 distinguished pair-difference information from the information in
+the full raw assays. In particular, disconnected permitted pairs can
+hide a direction in their within-pair differences while their raw
+levels at a common anchor reveal it. This iteration gives a valid
+statistical and acquisition contract for that extra information. A
+precommitted panel removes its one shared anchor offset by a validated
+covariance-weighted projection; the entire panel, its dependence, and
+every physical assay are accounted for together.
+
+Weighted nuisance projection is a standard least-squares construction;
+the earlier Program E V3--V4 notes already use nuisance-aware balancing
+and projection. The contribution here is its explicit legal raw-panel
+observation contract, complete local confidence, and finite paid
+certification rule, together with a strict gain over permitted
+pair-difference scores.
+
+The result is a proposed mathematical procedure, not a production
+implementation claim. The source context is unchanged at checkout
+\texttt{6870895}, with the pinned \texttt{692789b} snapshot. Earlier
+notes remain immutable. No experiments, observations, stochastic
+simulations, policy runs or production edits are performed.
+
+\subsection{Legal panels and the joint noise contract}
+\label{v16-b-model}
+Retain V14's public common-suffix model
+$\mu(a,s)=x_a^\top\xi+h_s$, with fixed rational root coordinates
+spanning $\mathbb R^r$, common finite nonempty suffix language, and
+the exact root-regret identity
+$\max_bV(b)-V(a)=\max_b(x_b-x_a)^\top\xi$.
+Fix a legally discovered anchor suffix $s_0$ and pay to materialize
+all endpoints needed by a finite public panel catalog $\mathcal P$.
+The finite-path or finite canonical-DAG preparation conditions of V14
+remain in force. Actual oracle preparation cost is $C_{\rm prep}$;
+complete-list processing, navigation and certificate arithmetic retain
+their separate costs.
+
+Panel $p$ specifies an ordered list of $m_p\ge2$ fresh assays at
+this anchor, with design matrix $X_p\in\mathbb Q^{m_p\times r}$
+whose rows are the corresponding $x_a^\top$. It may consist of
+several permitted pairs, but the \emph{whole list, pairing, order and
+panel type} are chosen before its first reward is observed. The whole
+panel must be jointly legal; individually legal pairs do not by
+themselves prove that their proposed batching is allowed. Repeated
+root labels mean repeated fresh physical assays, not reuse of a stored
+noisy reference. Each is counted in the known positive rational panel cost
+$c_p$, the sum of its assay costs and any declared panel charge.
+
+At panel round $t$, its raw vector has the form
+\begin{equation}
+ Y_t=X_{p_t}\xi+h_{s_0}\mathbf1+\epsilon_t.
+ \label{v16-b-raw}
+\end{equation}
+The type $p_t$ is predictable from the history of completed panels
+and public structural information. For each type, a fixed known
+rational matrix $C_p\succ0$ satisfies the conditional vector bound
+\begin{equation}
+ \mathbb E[\exp(u^\top\epsilon_t)\mid\mathcal F_{t-1}]
+       \le\exp(\tfrac12u^\top C_{p_t}u)
+       \qquad(u\in\mathbb R^{m_{p_t}}).
+ \label{v16-b-vector-mgf}
+\end{equation}
+This is a joint sub-Gaussian proxy, not merely a covariance assertion
+or separate marginal variance bounds. Conditionally centered Gaussian noise
+with covariance at most $C_p$ satisfies it. Sequential conditionally
+centered sub-Gaussian assay noises also give a diagonal proxy by
+iterating their conditional moment bounds, provided those bounds
+remain valid after every preceding observation in the fixed panel.
+More general within-panel dependence is permitted when the joint
+bound is actually established. The proxy is not estimated from the
+same panel and then treated as known without further justification.
+
+\subsection{Removing one common offset while retaining all raw contrasts}
+\label{v16-b-projection}
+For a panel, suppress its index and define
+\begin{equation}
+ A=C^{-1}-C^{-1}\mathbf1
+       (\mathbf1^\top C^{-1}\mathbf1)^{-1}\mathbf1^\top C^{-1},
+ \qquad B=X^\top AX,
+ \qquad z=X^\top AY.
+ \label{v16-b-A}
+\end{equation}
+All these matrix operations are rational for the declared structural
+data. A square root of $C$ is useful for proofs but not needed to
+construct $A$ in the arithmetic implementation.
+
+\begin{lemma}[Projected panel score and its exact noise proxy]
+\label{v16-b-score}
+The matrix $A$ is positive semidefinite,
+$A\mathbf1=0$, and $ACA=A$. Consequently
+\begin{equation}
+ z=B\xi+\zeta,\qquad \zeta=X^\top A\epsilon,
+ \qquad
+ \mathbb E[e^{v^\top\zeta}\mid\mathcal F_{t-1}]
+                       \le e^{v^\top Bv/2}.
+ \label{v16-b-score-mgf}
+\end{equation}
+Moreover $v\in\ker B$ exactly when $Xv$ is constant across all
+rows of the panel. Thus $B$ retains the span of every within-panel
+root contrast, including contrasts between different pairs in that panel.
+\end{lemma}
+\begin{proof}
+Let $u=C^{-1/2}\mathbf1$. Then
+\[
+ A=C^{-1/2}\left(I-\frac{uu^\top}{u^\top u}\right)C^{-1/2}.
+\]
+The middle factor is an orthogonal projector. This proves positivity,
+annihilation of $\mathbf1$, and $ACA=A$. Substituting
+\eqref{v16-b-raw} into $z$ cancels the same $h_{s_0}$ from all
+rows. Apply \eqref{v16-b-vector-mgf} with vector $AXv$; its
+quadratic proxy is $v^\top X^\top ACA Xv=v^\top Bv$.
+
+The displayed projector also shows that $v^\top Bv=0$ exactly
+when $C^{-1/2}Xv$ is in the span of $C^{-1/2}\mathbf1$, which
+is equivalent to $Xv$ being constant. Taking orthogonal complements
+gives the stated contrast-span characterization.
+\end{proof}
+
+\begin{proposition}[Joint centering dominates separate subgroup centering]
+\label{v16-b-joint-versus-separate}
+Partition a precommitted panel into nonempty groups and suppose its
+validated proxy $C$ is block diagonal across these groups. If the
+actual offset is common to the \emph{whole} panel, its matrix $B$
+from \eqref{v16-b-A} dominates the sum of the matrices obtained by
+centering each group separately with its own proxy block. The two
+calculations use the same raw assays and costs, but the domination
+can be strict.
+\end{proposition}
+\begin{proof}
+For any $v$, completing the scalar least-squares square gives
+\[
+ v^\top Bv=\min_h(Xv-h\mathbf1)^\top C^{-1}(Xv-h\mathbf1).
+\]
+Let $Z$ have the group-indicator columns. Allowing a separate group
+offset replaces $h\mathbf1$ by $Z\gamma$, a larger nuisance
+space containing every $h\mathbf1$. The minimum can only decrease.
+With block-diagonal $C$ it separates into the sum of the group
+minima, exactly the separately centered Gram matrices. Thus their
+difference from $B$ is positive semidefinite. This is a statement
+about verified information matrices, not universal superiority of
+one adaptive policy's total assay cost.
+\end{proof}
+
+\subsection{Intrinsic anytime confidence for the block updates}
+\label{v16-b-confidence-section}
+Assume a public prior center $\xi_0$, a bound
+$\|\xi-\xi_0\|\le R$, $\lambda>0$, and $0<\delta<1$.
+For completed panels set
+\begin{equation}
+ G_n=\lambda I_r+\sum_{t\le n}B_{p_t},\qquad
+ \widehat\xi_n=G_n^{-1}
+          \left(\lambda\xi_0+\sum_{t\le n}z_t\right).
+ \label{v16-b-state}
+\end{equation}
+Noise scales are inside the matrices $C_p$ and $B_p$; there is no
+unstated unit-variance assumption.
+
+\begin{theorem}[Fixed-rank confidence from raw panels]
+\label{v16-b-confidence}
+For $r\ge1$, under the joint conditional contract, with probability
+at least $1-\delta$ simultaneously for all $n$,
+\begin{equation}
+ \|\widehat\xi_n-\xi\|_{G_n}
+ \le\beta_n:=\sqrt{\log(\det G_n/\lambda^r)+2\log(1/\delta)}
+                                      +\sqrt\lambda R.
+ \label{v16-b-radius}
+\end{equation}
+The dimension in this formula is the fixed public root-contrast rank,
+not a rank selected after examining raw rewards.
+\end{theorem}
+\begin{proof}
+Let $S_n=\sum_{t\le n}\zeta_t$. For fixed $v\in\mathbb R^r$,
+\eqref{v16-b-score-mgf} makes
+\[
+ \exp\{v^\top S_n-\tfrac12v^\top(G_n-\lambda I)v\}
+\]
+a nonnegative supermartingale starting at one. Mixing against the
+fixed Gaussian density of precision $\lambda I_r$, conditional
+Tonelli and completing the square give another such supermartingale,
+\[
+ M_n=\left(\frac{\lambda^r}{\det G_n}\right)^{1/2}
+                              e^{\|S_n\|_{G_n^{-1}}^2/2}.
+\]
+The stopped nonnegative-supermartingale argument used in
+Theorem~\ref{v14-b-confidence} bounds the probability of any crossing
+of $1/\delta$ by $\delta$. On its complement, taking logarithms
+bounds $\|S_n\|_{G_n^{-1}}$ by the square-root term in
+\eqref{v16-b-radius}. Finally
+$G_n(\widehat\xi_n-\xi)=S_n-\lambda(\xi-\xi_0)$, and
+$G_n\succeq\lambda I_r$ bounds the regularization term by
+$\sqrt\lambda R$ in the same norm. The triangle inequality proves
+the claim for every completed panel count.
+\end{proof}
+
+Recording errors require a block allowance, not an independent-error
+fiction. If the raw panel error is $e_t$, the score
+error is $X_{p_t}^\top A_{p_t}e_t$. Stack the matrices
+$F_t=A_{p_t}^{1/2}X_{p_t}$ and the vectors
+$A_{p_t}^{1/2}e_t$. Since $\sum F_t^\top F_t\preceq G_n$,
+the operator-norm argument of V12 bounds the resulting estimate error
+in $G_n$ norm by
+\begin{equation}
+ \sqrt{\sum_{t\le n}e_t^\top A_{p_t}e_t}
+ \le\sqrt{\sum_{t\le n}\sum_{i,j}
+              |(A_{p_t})_{ij}|\rho_{t,i}\rho_{t,j}},
+ \qquad |e_{t,i}|\le\rho_{t,i}.
+ \label{v16-b-recording}
+\end{equation}
+Add this validated allowance to \eqref{v16-b-radius} for recorded
+rational data. If $\rho_{t,i}\le\rho/t$ and the panel catalog is
+finite, its square is bounded by
+$2\rho^2\max_p\sum_{i,j}|(A_p)_{ij}|$. Nonanticipating recording
+and the confidence filtration must include any capture randomness.
+Large shared means can still increase recording bit lengths; their
+statistical cancellation is not a fixed-word arithmetic guarantee.
+
+\subsection{A legal-panel gate and finite cost}
+\label{v16-b-gate}
+Require the public panel catalog to satisfy
+\begin{equation}
+                  \sum_{p\in\mathcal P}B_p\succ0.
+ \label{v16-b-span}
+\end{equation}
+By Lemma~\ref{v16-b-score}, this means that the within-panel
+contrasts collectively span the fixed root-decision coordinates.
+Choose rational weights $w_p\ge0$ with
+$\sum_pw_pc_p=1$ and
+$M=\sum_pw_pB_p\succ0$. As in V15, the explicit choice
+$w_p=1/(|\mathcal P|c_p)$ suffices, so no design optimization is
+needed. For $g=x_b-x_a$ set
+$\Gamma_g=g^\top M^{-1}g$ and
+$\Gamma=\max_{a,b}\Gamma_{x_b-x_a}$.
+
+Use the valid local confidence state, rational radius upper $b_n$,
+approximate root leader and singleton caps of V14--V15. An unresolved
+root contrast has
+$q=g^\top G_n^{-1}g>a_*^2/b_n^2$, where
+$a_*=3\varepsilon/4$, and $g\ne0$.
+For a panel write
+\[
+ t_p=\operatorname{tr}(G_n^{-1}B_p),\qquad
+ \mathcal I_n(p)=\log\frac{\det(G_n+B_p)}{\det G_n},
+ \qquad J_n(p)=\mathcal I_n(p)/c_p.
+\]
+The actual block update in \eqref{v16-b-state}, not a collection of
+fictitious independent pair differences, defines this increment.
+
+\begin{lemma}[An unresolved contrast has an informative permitted panel]
+\label{v16-b-floor}
+At least one panel has true rate greater than the rational threshold
+\begin{equation}
+ T_n(g)=\frac{a_*^2}{b_n^2\Gamma_g+c_{\max}a_*^2},
+ \qquad c_{\max}=\max_p c_p.
+ \label{v16-b-threshold}
+\end{equation}
+\end{lemma}
+\begin{proof}
+The V15 matrix inequality $gg^\top\preceq\Gamma_gM$ gives
+$q\le\Gamma_g\sum_pw_pt_p\le\Gamma_g\max_p t_p/c_p$.
+For $K=G_n^{-1/2}B_pG_n^{-1/2}\succeq0$, multiplying
+its nonnegative eigenvalue factors gives
+$\det(I+K)\ge1+\operatorname{tr}K=1+t_p$.
+Thus $J_n(p)\ge\log(1+t_p)/c_p$.
+Select a panel attaining $h=\max_p t_p/c_p$. The same integral
+comparison as V15 yields
+\[
+ J_n(p)\ge\frac{\log(1+c_{\max}h)}{c_{\max}}
+ \ge\frac{h}{1+c_{\max}h}
+ \ge\frac{q}{\Gamma_g+c_{\max}q}>T_n(g).
+\]
+\end{proof}
+
+Compute rate intervals of width at most $T_n(g)/8$. Accept a timely
+legal precommitted panel proposal when its lower endpoint is at least
+$T_n(g)/2$; otherwise choose the permitted panel with greatest lower
+endpoint. The lemma makes that fallback greater than $7T_n(g)/8$.
+Every timely legal proposal with true rate at least $5T_n(g)/8$ is
+retained. Execute at most $H$ panels per block, with the first passing
+this gate and subsequent panels still satisfying the fresh, precommitted
+conditional observation contract. Here $H\ge1$ is a fixed integer.
+
+The proxy inverses, nuisance projection, local matrix and determinant
+ratios are rational under the numerical input contract. A determinant
+ratio is at least one, so V12's finite logarithm enclosures apply at
+the prescribed positive width. Validated confidence/recording bounds,
+finite proposal budgets and stopping caps are retained. Exact real
+ties and unvalidated covariance estimates are not numerical fallbacks.
+
+\begin{theorem}[Finite certification from raw panels]
+\label{v16-b-termination}
+Assume the stated finite catalog and preparation conditions, joint
+conditional noise and recording contracts, \eqref{v16-b-span},
+finite arithmetic/oracle responses, $r\ge1$, $\varepsilon>0$,
+and $0<c_{\min}\le c_p\le c_{\max}<\infty$.
+Put $L_B=\max_p\operatorname{tr}B_p$ and
+$\kappa=L_B/(r\lambda)$. For a prefix of $n\ge1$ panels, with
+largest checkpoint radius $\bar b$,
+\begin{equation}
+ C_{\rm panels}\le
+ \frac{2Hc_{\max}}{c_{\min}}
+       \left(\frac{\bar b^2\Gamma}{a_*^2}+c_{\max}\right)
+       r\log(1+n\kappa).
+ \label{v16-b-cost}
+\end{equation}
+If $b_n^2\le B_0+B_1\log(1+n)$ for fixed finite
+$B_0>0,B_1\ge0$, the unbudgeted rule terminates and is uniformly
+$\delta$-correct. More explicitly, $n<256K^2$ for $n\ge1$ with
+\begin{equation}
+ K=\frac{2Hc_{\max}}{c_{\min}^2}
+       \left(\frac{(B_0+B_1)\Gamma}{a_*^2}+c_{\max}\right)
+       r\{1+\log(1+\kappa)\}.
+ \label{v16-b-K}
+\end{equation}
+The physical assay count is $\sum_{t\le n}m_{p_t}\le m_{\max}n$,
+not $2n$ unless every panel has two entries. Total oracle cost adds
+$C_{\rm prep}$, with computation and verification charged separately.
+\end{theorem}
+\begin{proof}
+On the simultaneous confidence event, the root caps bound the exact
+common-suffix root regret, so any certified return is correct. Every
+unfinished checkpoint has a finite informative legal-panel fallback
+by Lemma~\ref{v16-b-floor} and the finite-width comparison rule.
+All panel entries are then observed and charged before updating the
+state or selecting a new panel.
+
+Each block's first panel has determinant increment at least
+$c_pa_*^2/[2(\bar b^2\Gamma+c_{\max}a_*^2)]$.
+The block costs at most $Hc_{\max}\le
+(Hc_{\max}/c_{\min})c_p$. Charging to the first increment and
+telescoping gives the coefficient in \eqref{v16-b-cost} times
+$\log(\det G_n/\lambda^r)$. Since
+$\operatorname{tr}G_n\le r\lambda+nL_B$, the eigenvalue
+arithmetic--geometric mean inequality bounds that logarithm by
+$r\log(1+n\kappa)$, proving \eqref{v16-b-cost}.
+
+The growth assumption and $nc_{\min}\le C_{\rm panels}$ imply
+$n\le K(1+\log(1+n))^2$ exactly as in V15. The inequality
+$1+\log(1+n)<4n^{1/4}$ gives $n<256K^2$.
+Preparation is finite and every checkpoint finishes, so the rule
+must terminate. Its final answer is correct on the common event of
+probability at least $1-\delta$. A prefix with no panels has zero
+assay cost without defining a maximum radius; a budget cutoff returns
+``uncertified'' if it truncates the calculation.
+\end{proof}
+
+The radius \eqref{v16-b-radius} has the required growth by the same
+trace bound. The recording schedule above adds a bounded allowance,
+so it preserves that growth. The zero-rank model still needs no assays:
+all root offsets coincide. These conclusions concern the fixed complete
+decision representation, not a data-selected low-rank confidence claim.
+
+\subsection{A strict raw-panel gain and its necessary boundaries}
+\label{v16-b-example}
+Take four roots with public coordinates
+$x_0=0$, $x_1=e_1$, $x_2=e_2$, $x_3=e_1+e_2$.
+The only permitted pair types are $(1,0)$ and $(3,2)$; both pair
+differences have direction $e_1$. Their difference-only catalog cannot
+observe the second coordinate. Suppose one legal panel executes both
+pairs in the fixed order $(1,0,3,2)$ at the same anchor, with four
+fresh unit-cost assays and joint proxy $C=I_4$. Then
+\begin{equation}
+ X=\begin{pmatrix}1&0\\0&0\\1&1\\0&1\end{pmatrix},\quad
+ A=I_4-\tfrac14\mathbf1\mathbf1^\top,\quad
+ B=X^\top AX=I_2.
+ \label{v16-b-four-panel}
+\end{equation}
+The two pair differences, each of noise proxy two, have combined
+normalized Gram $e_1e_1^\top$. Joint raw centering instead adds
+$e_2e_2^\top$, with no extra assay. Write $Y_a$ for the observation
+at root $a$, so vector order remains $(1,0,3,2)$. The statistic
+$(Y_3+Y_2-Y_1-Y_0)/2$ has mean $\xi_2$ and proxy variance one
+under the declared joint bound. With the single panel of cost four,
+$w=1/4$ gives $M=I_2/4$, so the catalog meets the full-rank gate
+contract. This is an exact information comparison for one precommitted
+panel, not a simulated acquisition result or a universal policy ranking.
+
+There are three substantive limitations. First, common nuisance means
+must actually be shared across the \emph{whole} panel. If the first
+pair has offset $h_1$ and the second has offset $h_2$, the additional
+statistic has mean $\xi_2+h_2-h_1$. An unrestricted offset difference
+is indistinguishable from the claimed second-coordinate signal.
+Projecting the two group indicators instead of $\mathbf1$ gives
+$B=e_1e_1^\top$ and correctly removes that unsupported information.
+Thus legal batching or feature cancellation alone does not prove a
+common mean across different anchors or measurement regimes.
+
+Second, marginal noise proxies are insufficient for the joint formula.
+For example let the noise vector in the displayed row order be
+$(Z,Z,-Z,-Z)$, with $Z\sim N(0,1)$. Every marginal is unit
+sub-Gaussian, but the additional statistic has noise $-2Z$ and
+variance four, not one. The joint proxy $I_4$ is invalid; a correct
+larger covariance proxy must be used. Freshness and joint conditioning
+also prevent silently treating a previously observed reference as a
+new centered random variable.
+
+Third, the span condition concerns the explicitly retained centered
+panel scores. If a panel catalog fails it, full raw histories across
+multiple panels might still carry levels discarded by those separate
+projections. The theorem does not claim an impossibility for that richer
+history, nor that the retained scores are sufficient for all raw
+history when the same nuisance is shared across panels. Conversely,
+a declared joint panel cannot be selected after
+viewing one of its responses and then inserted into the predictable
+mixture proof as though the whole design had been fixed earlier.
+Such adaptive within-panel selection needs a separate valid argument.
+
+\subsection{Computational accounting and verification}
+\label{v16-b-verification}
+The catalog supplies the full conditional proxy and legal batching
+contract; a numerical covariance estimate alone does not verify them.
+Factoring each $m_p\times m_p$ proxy, forming its projection and
+$r\times r$ Gram, verifying the span and a cost-normalized frame,
+and computing determinant ratios are charged finite matrix operations.
+Their bit lengths and the input sizes of panel lists are additional
+costs. Rational formulas avoid a hidden exact-whitening oracle, while
+certified raw-data capture remains an explicit assumption. A sparse
+panel catalog can reduce the scan but is not supplied free of charge.
+
+The companion \path{program_B_proof_checks_V16.py} verifies small
+exact projection identities, score-proxy identities, block determinant
+and gate inequalities, group-centering domination, recording allowances,
+and the four-assay example. It draws no noise samples and runs no
+policy. The confidence arguments are analytic proofs, not empirical
+conclusions. Cumulative preservation and compilation are bound in
+\path{program_B_version_integrity_V16.json}.
+
+V16 supplies one rigorous way to use raw assays that V15's pairwise
+differences deliberately discarded. The gain comes from a verified
+shared nuisance and a joint precommitted observation contract, with
+the full panel cost and dependence retained in the analysis.
+
 \end{document}

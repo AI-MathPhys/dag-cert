@@ -3874,4 +3874,2301 @@ remain unmeasured. General instance optimality, unknown-variance
 integration, post-validation witness optimization, and uniformly valid
 inference outside the stated Gaussian models remain separate problems.
 
+
+% Appended iteration V9; all prior text preserved.
+\clearpage
+\section{Iteration V9: bounded validation, completion, and cost}
+\label{sec:c9-bounded}
+\noindent\textbf{Added 28 November 2026; mathematics only.}
+This continuation addresses the reliability question left after B16 and
+E16: a working GP may propose an action and useful retained mixtures, but
+its posterior need not describe the observation law. We prove safety using
+fresh bounded observations, and give a specified policy that also completes
+with finite expected total cost. The distinction matters: an arbitrary
+proposal is safe to test, but need not ever pass. A deterministic pilot-margin
+check and a fallback retaining a pilot maximizer supply the missing power.
+All V1--V8 material above is preserved; the model and proposed policy below
+are explicitly different from the historical Gaussian and production policies.
+
+\paragraph{What is and is not added.}
+The fixed-block safety argument is the bounded-observation counterpart of
+Theorem~\ref{thm:v8-safety}, using the classical intersection--union principle
+already attributed there to
+\href{https://doi.org/10.1214/ss/1032280304}{Berger and Hsu (1996)}.
+We do not claim a new testing principle. The additional results are a
+cheap, explicitly scored allocation with no exploration floor on unused
+retained coordinates, an exact common-mixture allocation calculation, and
+a complete fallback policy with observation, tail, and arithmetic bounds.
+The proof permits conditionally bounded martingale observations, not only
+independent observations. It does not prove instance optimality, variance
+adaptation, production integration, or improvement on an empirical benchmark.
+
+\subsection{Observation contract and a weighted conditional bound}
+Let $K\ge2$, $0<\varepsilon<1$, and $0<\delta<1$. A known finite nonempty
+action family has nonempty proper retained sets
+$S_a\subset\{1,\ldots,K\}$ with $\bigcup_a S_a=\{1,\ldots,K\}$.
+All terminals can be sampled. Set $\theta\in[0,1]^K$ and call $a$ correct if
+\[
+ R(a,\theta):=\max_i\theta_i-\max_{y\in S_a}\theta_y\le\varepsilon.
+\]
+If some action retains every terminal, it may be returned immediately;
+if $\varepsilon\ge1$, every action is correct. These cases need no sampling.
+Zero tolerance is outside the completion theorem.
+
+Write $I_t$ for the terminal sampled at raw observation time $t$, chosen
+before observing $Y_t$. The substantive statistical assumption is
+\begin{equation}\label{eq:c9-model}
+ 0\le Y_t\le1,\qquad
+ \E[Y_t\mid\mathcal F_{t-1}]=\theta_{I_t}
+ \quad\hbox{almost surely},\qquad
+ I_t\ \hbox{is }\mathcal F_{t-1}\hbox{-measurable}.
+\end{equation}
+The filtration contains all previously observed values and the planner's
+randomization. Thus fresh independent observations with fixed means are
+included. More general dependence is allowed only when this conditional
+mean contract remains true. A misspecified GP does not invalidate the
+contract, but drift, selection-induced mean changes, or treating a repeated
+cached noisy measurement as a fresh assay can invalidate it. Boundedness
+alone is insufficient. A known common range $[A,B]$ can be rescaled, with
+$\varepsilon$ replaced by $\varepsilon/(B-A)$ for $B>A$.
+
+At the start of a validation block, condition on its entire planning
+history $\mathcal H$. Freeze one action $a$, one mixture
+$p_z\in\Delta(S_a)$ for every outsider $z\notin S_a$, and the counts $N_i$.
+Put
+\begin{equation}\label{eq:c9-contrasts}
+ g_z=e_z-\sum_{y\in S_a}p_{z,y}e_y,\qquad
+ \widehat\mu_z=\sum_i g_{z,i}\overline Y_i,\qquad
+ v_z=\sum_{i:g_{z,i}\ne0}\frac{g_{z,i}^2}{N_i}.
+\end{equation}
+Require $N_i\ge1$ whenever any selected contrast uses coordinate $i$;
+other coordinates can have $N_i=0$ and do not enter the sums. The block's
+sampling order and counts are fixed given $\mathcal H$, and each block
+uses new raw observations. Contrasts may share these observations.
+
+\begin{lemma}[Conditional weighted Hoeffding bound]\label{lem:c9-hoeffding}
+Under \eqref{eq:c9-model}, for every selected contrast, every real $\lambda$,
+and every $u\ge0$,
+\begin{align}
+ \E[\exp\{\lambda(\widehat\mu_z-g_z^\top\theta)\}\mid\mathcal H]
+       &\le\exp(\lambda^2v_z/8),\label{eq:c9-mgf}\\
+ \Pr(\widehat\mu_z-g_z^\top\theta\ge u\mid\mathcal H)
+       &\le e^{-2u^2/v_z},\label{eq:c9-tail}
+\end{align}
+and the same tail bound holds with the centered contrast negated.
+\end{lemma}
+\begin{proof}
+For a variable $X$ in an interval of length $b$, the second derivative of
+$\log\E e^{\lambda X}$ is its variance under exponential tilting.
+That variance is at most $b^2/4$: subtracting the interval midpoint bounds
+the second moment by $b^2/4$, and variance is no larger. Integrating this
+derivative bound twice, with centered log moment and first derivative zero
+at the origin, proves
+$\E e^{\lambda(X-\E X)}\le e^{\lambda^2b^2/8}$ for either sign of
+$\lambda$. Apply this argument conditionally at each raw observation.
+Its coefficient is $g_{z,i}/N_i$, so its conditional range length is
+$|g_{z,i}|/N_i$ and its conditional centered mean is zero.
+Iterating conditional expectations over the frozen block gives
+\eqref{eq:c9-mgf}, since the sum of squared range lengths is $v_z$.
+Markov's inequality with $\lambda=4u/v_z$ proves
+\eqref{eq:c9-tail}; use negative $\lambda$ for the other tail.
+Each contrast has its outsider coefficient equal to one, so $v_z>0$.
+No independence between contrasts or additional independence between
+blocks was used.
+\end{proof}
+
+\subsection{Safety under arbitrary proposals and repeated attempts}
+For attempted block $j=0,1,\ldots$, spend
+\begin{equation}\label{eq:c9-spending}
+ \alpha_j=\frac{\delta}{(j+1)(j+2)},\qquad
+ \log(1/\alpha_j)\le T_j\le\log(1/\alpha_j)+1.
+\end{equation}
+An upper logarithm enclosure is enough for safety; the upper bound by
+one extra unit is used for the cost theorem. Return the frozen action iff
+\begin{equation}\label{eq:c9-test}
+ \widehat\mu_z+\sqrt{v_zT_j/2}\le\varepsilon
+       \quad\hbox{for every outsider }z.
+\end{equation}
+Equivalently, with $d_z=\varepsilon-\widehat\mu_z$, check
+$d_z\ge0$ and $d_z^2\ge v_zT_j/2$. This avoids computing a square root
+in the acceptance test; its sign condition is indispensable.
+
+\begin{theorem}[Safety independently of the working GP]\label{thm:c9-safety}
+Under \eqref{eq:c9-model}, the probability of ever returning an incorrect
+action using \eqref{eq:c9-test} is at most $\delta$. Proposals, mixtures,
+and positive counts on their active coordinates can be arbitrary functions
+of the history before each validation block. Failed validation blocks may
+be used in all later planning. No error-budget split across outsiders,
+mixtures considered during planning, or candidate actions is required.
+\end{theorem}
+\begin{proof}
+Condition on a reached block's planning history. If its action is wrong,
+let $z_*$ be the least-index outsider with
+$\theta_{z_*}-\max_{y\in S_a}\theta_y>\varepsilon$. This index is fixed
+under the conditioning, although the procedure need not know it.
+Since a mixture cannot exceed the maximum retained mean,
+$g_{z_*}^\top\theta>\varepsilon$. Acceptance of all contrasts therefore
+implies
+\[
+ \widehat\mu_{z_*}-g_{z_*}^\top\theta
+       <-\sqrt{v_{z_*}T_j/2}.
+\]
+Lemma~\ref{lem:c9-hoeffding} bounds this conditional event by
+$e^{-T_j}\le\alpha_j$. If the action is correct its error event is empty.
+Average over the planning history and the event of reaching this block,
+then sum over $j$. The telescoping identity
+$\sum_{j\ge0}[(j+1)(j+2)]^{-1}=1$ gives the result.
+\end{proof}
+
+This is a bound on $\Pr(\text{incorrect action and return})$, or on ever
+issuing an incorrect certificate. It is not, without an almost-sure return
+theorem, a bound on $\Pr(\text{incorrect}\mid\text{return})$. Nor are all
+the displayed upper endpoints asserted to cover simultaneously. Witnesses
+cannot be refitted to the same validation block under its old budget.
+Within-block outcome-dependent counts or repeated inspections also need
+a separate sequential argument. Time-uniform and empirical-Bernstein
+methods exist, for example
+\href{https://arxiv.org/abs/1810.08240}{Howard et al. (2021)}, but are not
+silently substituted into this fixed-block theorem.
+
+\subsection{A pilot-margin gate and cheap localized allocations}
+Let $c\in\R^K$ be the vector of pilot means. For a proposed portfolio
+$(a,\{p_z\})$, define its pilot margins
+\begin{equation}\label{eq:c9-margin}
+ m_z=\varepsilon-g_z^\top c.
+\end{equation}
+Keep only portfolios satisfying $m_z\ge\varepsilon/2$ for every outsider.
+This deterministic check makes no claim that $c$ is accurate. Always add
+the following fallback: choose a global maximizer $y_*$ of $c$, choose
+a fixed action retaining $y_*$, and set $p_z=e_{y_*}$ for each outsider.
+Support coverage guarantees that such an action exists, and its margins
+are at least $\varepsilon$. A support-to-action lookup can be prepared once.
+
+For an allocation $w\in\Delta_K$ positive on all used coordinates, define
+\begin{equation}\label{eq:c9-score}
+ \mathcal R(c,a,p,w)=\max_{z\notin S_a}
+      \frac{1}{m_z^2}\sum_{i:g_{z,i}\ne0}\frac{g_{z,i}^2}{w_i}.
+\end{equation}
+This is a computable upper-cost score, not a claim of KL-optimal design.
+Include the uniform allocation for every surviving portfolio. Additional
+legal proposed allocations, the V8 menu, and the construction below may be
+scored without solving a new optimization problem. Choose the smallest
+score among the finite candidates, with fixed tie breaking. In particular,
+comparison with the fallback and uniform allocation always gives
+\begin{equation}\label{eq:c9-score-cap}
+       \mathcal R_j\le\frac{2K}{\varepsilon^2}.
+\end{equation}
+Indeed, a singleton contrast has squared Euclidean norm two and the
+fallback margin is at least $\varepsilon$. Coordinates unused by the chosen
+contrasts need not receive positive validation weight.
+
+\begin{lemma}[True margins from a checked pilot]\label{lem:c9-margin}
+If $\|c-\theta\|_\infty\le\varepsilon/8$, then every retained portfolio
+satisfies $\varepsilon-g_z^\top\theta\ge m_z/2$ for every outsider.
+For $N_i=\lceil n w_i\rceil$ on the positive weights, its contrasts satisfy
+$v_z\le\mathcal R m_z^2/n$.
+\end{lemma}
+\begin{proof}
+Every contrast has $\|g_z\|_1=2$. Therefore its true margin is at least
+$m_z-\varepsilon/4\ge m_z/2$. Also $N_i\ge n w_i$, and substituting this
+inequality into \eqref{eq:c9-contrasts} and then
+\eqref{eq:c9-score} gives the second assertion.
+\end{proof}
+
+The following allocation uses only the specified mixtures. Write
+$q=K-|S_a|$, $b_y=\max_{z\notin S_a}p_{z,y}$, and
+$B=\sum_{y\in S_a}b_y$. Then
+$1\le B\le\min\{|S_a|,q\}$. For $0<t<1$, allocate
+\begin{equation}\label{eq:c9-envelope-design}
+ w_z=\frac{1-t}{q}\quad(z\notin S_a),\qquad
+ w_y=\frac{t b_y}{B}\quad(y\in S_a).
+\end{equation}
+If $b_y=0$, the latter weight is zero and this coordinate is unused.
+
+\begin{proposition}[Explicit mixture allocation bound]\label{prop:c9-allocation}
+Let $m_{\min}=\min_zm_z>0$. The allocation
+\eqref{eq:c9-envelope-design} satisfies
+\begin{equation}\label{eq:c9-allocation-bound}
+ \mathcal R\le\frac{q/(1-t)+B/t}{m_{\min}^2}.
+\end{equation}
+Choosing $t=\sqrt B/(\sqrt q+\sqrt B)$ makes its numerator
+$(\sqrt q+\sqrt B)^2$. A rational construction attains a numerator at
+most $\tfrac98(\sqrt q+\sqrt B)^2$ using $O(1+\log K)$ extra rational
+operations and comparisons after the $b_y$ have been formed.
+\end{proposition}
+\begin{proof}
+Since $p_{z,y}\le b_y$, summing gives
+$\sum_{y:b_y>0}p_{z,y}^2/b_y\le\sum_y p_{z,y}=1$.
+Thus the retained contribution is at most $B/t$ and the outsider
+contribution is $q/(1-t)$. This proves the bound. The identity
+\[
+ \frac q{1-t}+\frac Bt-(\sqrt q+\sqrt B)^2
+ =\frac{(\sqrt q\,t-\sqrt B(1-t))^2}{t(1-t)}
+\]
+gives the minimizer. For rational data, start with $r=1$ and halve until
+$(r/2)^2<B/q\le r^2$, then take $t=r/(1+r)$. Such a dyadic $r$ exists
+because $1/K\le B/q\le1$; equality at a lower endpoint is handled by
+another halving. Write $r=k\sqrt{B/q}$ with $1\le k<2$. The numerator is
+\[
+ (1+r)(q+B/r)=q+B+\sqrt{qB}(k+k^{-1})
+ \le q+B+\tfrac52\sqrt{qB}
+ \le\tfrac98(\sqrt q+\sqrt B)^2.
+\]
+The last inequality uses $q+B\ge2\sqrt{qB}$.
+\end{proof}
+
+The factor $9/8$ is a certified bound for this dyadic construction, not a
+claimed sharp approximation ratio for the full design problem. In practice
+the comparison uses the actual score \eqref{eq:c9-score}, not just this
+upper bound. Forming $b_y$ and scoring a supplied allocation costs
+$O(K+q+\sum_z|\operatorname{supp}p_z|)$ operations.
+
+\begin{proposition}[Exact common-mixture allocation]\label{prop:c9-common}
+If all $p_z=p$ and all pilot margins equal a positive $m$, then the
+infimum of \eqref{eq:c9-score} over all allocations is
+\begin{equation}\label{eq:c9-common-optimum}
+                  \mathcal R_*=(\sqrt q+1)^2/m^2.
+\end{equation}
+It is attained by allocating total retained mass
+$t=1/(1+\sqrt q)$ proportionally to $p$, with the remaining mass uniform
+on outsiders. The coefficient does not depend on the support size of $p$;
+integer rounding still costs at most one observation per active coordinate.
+\end{proposition}
+\begin{proof}
+Let $t$ be the total weight on $\operatorname{supp}p$. Every feasible
+allocation has $0<t<1$. Cauchy--Schwarz gives
+$\sum_y p_y^2/w_y\ge(\sum_y p_y)^2/t=1/t$.
+The outsiders have total weight at most $1-t$, so some outsider has weight
+at most $(1-t)/q$. Consequently
+$m^2\mathcal R\ge q/(1-t)+1/t\ge(\sqrt q+1)^2$.
+The stated allocation gives equality in both inequalities.
+\end{proof}
+
+For example, $q=4$ and a common mixture uniform on nine retained terminals
+give coefficient $9$ in \eqref{eq:c9-common-optimum}. Uniform allocation
+on all thirteen used terminals gives coefficient $130/9$, since
+$13(1+1/9)=130/9$. This is an exact design calculation, not an observation
+experiment. Pilot cost, validation rounding, and completion multiplicity
+remain; the result does not eliminate all dependence on the number of
+terminals.
+
+\subsection{A specified policy and its finite total-cost theorem}
+We now specify the entire continuation after an initial history costing
+$N_{\rm init}<\infty$ observations. All of these are charged. The initial
+history can come from any GP-guided exploration respecting
+\eqref{eq:c9-model}; condition on it in the proof. At epoch $j\ge0$:
+\begin{enumerate}
+\item Put $n_j=2^j$. Collect $\lceil n_j/K\rceil$ new pilot observations
+per terminal and form $c$. A planner may use this pilot and all old data
+to propose finitely many portfolios and allocations. It acquires no
+unaccounted observations inside this step.
+\item Check their supports, simplex constraints, and pilot margins;
+discard invalid proposals. Add the fallback and its uniform allocation.
+Score the remaining candidates, optionally including
+\eqref{eq:c9-envelope-design}, and select the smallest score.
+\item Freeze this candidate and take new validation counts
+$N_{j,i}=\lceil n_jw_{j,i}\rceil$ for $w_{j,i}>0$, and zero otherwise.
+Apply \eqref{eq:c9-test} once at the end of the block. Upon failure,
+advance the epoch. Old observations may inform future plans, but are
+not counted as fresh observations in future validation blocks.
+\end{enumerate}
+For an actual finite computation guarantee, impose a deterministic
+planning-work cap and a finite output-size cap; a planner that exceeds
+them supplies no proposal and the fallback proceeds. These are part of
+the mathematical policy, not claims about an existing implementation.
+
+\begin{theorem}[Safety, almost-sure completion, and explicit total cost]
+\label{thm:c9-completion}
+Under the stated finite-support, sampling, and policy assumptions, this
+policy returns almost surely and its returned action is incorrect with
+probability at most $\delta$. Let $\tau$ be its total observations, including
+$N_{\rm init}$, and let $H$ be the number of reached epochs. Define
+\begin{equation}\label{eq:c9-constants}
+ D=\frac{32K}{\varepsilon^2},\quad \gamma=\frac1{2D},\quad
+ A_0=\log(2/\delta)+1.
+\end{equation}
+Let $j_0\ge1$ be the first integer satisfying
+\begin{equation}\label{eq:c9-j0}
+ 2^{j_0}\ge D\max\{A_0+2j_0\log2,\ 2\log(3K)\},\qquad
+ t_0=2^{j_0},\quad u=\gamma t_0,\quad e_0=e^{-u/2}.
+\end{equation}
+Then $j_0$ is finite, and
+\begin{align}
+ \E[\tau\mid\mathcal F_{\rm init}]
+ &\le N_{\rm init}+4t_0+2K(j_0+1)
+       +\left(\frac8\gamma+\frac{4K}{\gamma t_0}\right)e_0,
+       \label{eq:c9-total-cost}\\
+ \E[H\mid\mathcal F_{\rm init}]
+ &\le j_0+1+\frac{2e_0}{\gamma t_0}.\label{eq:c9-epochs}
+\end{align}
+For every $j\ge j_0$,
+\begin{equation}\label{eq:c9-cost-tail}
+ \Pr\{\tau>N_{\rm init}+4\cdot2^j+2K(j+1)
+           \mid\mathcal F_{\rm init}\}\le e^{-\gamma2^j}.
+\end{equation}
+The bounds are uniform over $\theta$, the covered support family, and the
+working GP. They require the specified gate and fallback; they do not
+hold for an arbitrary sequence of unmodified GP proposals.
+If the initial history itself has random cost, the unconditional expected
+bound replaces $N_{\rm init}$ by $\E N_{\rm init}$ and requires this
+expectation to be finite. Almost-sure finiteness of initial cost alone
+does not imply a finite unconditional expectation.
+\end{theorem}
+\begin{proof}
+Condition on the history before any reached epoch. By
+Lemma~\ref{lem:c9-hoeffding} applied to individual pilot means and a union
+bound, the pilot-good event $G_j=\{\|c-\theta\|_\infty\le\varepsilon/8\}$
+satisfies
+\begin{equation}\label{eq:c9-pilot-failure}
+ \Pr(G_j^c\mid\text{history})
+ \le2K\exp\{-n_j\varepsilon^2/(32K)\}=2Ke^{-n_j/D}.
+\end{equation}
+Condition next on the entire pilot and selected candidate. On $G_j$,
+Lemma~\ref{lem:c9-margin} gives true margins at least $m_z/2$ and
+$v_z\le\mathcal R_jm_z^2/n_j$. Hence
+\[
+ \Pr\{\widehat\mu_z-g_z^\top\theta>m_z/4\mid\text{pilot, history}\}
+ \le\exp\{-n_j/(8\mathcal R_j)\}\le e^{-2n_j/D},
+\]
+where \eqref{eq:c9-score-cap} gives the final inequality. If none of these
+at most $K$ deviations occurs, every observed margin is at least $m_z/4$.
+Whenever $n_j\ge8\mathcal R_jT_j$, its validation radius is at most $m_z/4$,
+so all tests accept. The stronger deterministic condition $n_j\ge DT_j$
+suffices because $8\mathcal R_j\le D/2$. Thus
+\begin{equation}\label{eq:c9-fail}
+ \Pr(\text{epoch fails}\mid\text{history, reached})
+       \le2Ke^{-n_j/D}+Ke^{-2n_j/D}\le3Ke^{-n_j/D}
+       \quad(n_j\ge DT_j).
+\end{equation}
+The outsider union bound occurs here in power, not in safety.
+
+For $j\ge1$, $(j+1)(j+2)\le2^{2j+1}$, so
+$T_j\le A_0+2j\log2$. Exponential growth makes $j_0$ finite. Both
+conditions in \eqref{eq:c9-j0} persist after $j_0$: doubling the left side
+dominates the constant increment $2\log2$ in the first condition, and the
+second condition is fixed. Consequently \eqref{eq:c9-fail} implies
+\[
+ \Pr(\text{reach }j+1\mid\mathcal F_{\rm init})
+       \le e^{-\gamma2^j}\quad(j\ge j_0).
+\]
+Indeed $\log(3K)\le2^j/(2D)$, and averaging the conditional failure
+bound suffices; independence of different reach events is not required.
+The right side tends to zero, proving almost-sure return. Safety follows
+from Theorem~\ref{thm:c9-safety}.
+
+Ceilings cost at most $K$ observations per pilot and at most $K$ per
+validation block. Thus one epoch costs at most $2\cdot2^j+2K$.
+The cost through epoch $j_0$ is less than $4t_0+2K(j_0+1)$.
+For $v>0$, integration over $[2^{r-1},2^r]$ gives
+\begin{equation}\label{eq:c9-dyadic-sums}
+ \sum_{r\ge0}2^re^{-v2^r}\le\frac2v e^{-v/2},\qquad
+ \sum_{r\ge0}e^{-v2^r}\le\frac2v e^{-v/2}.
+\end{equation}
+At epoch $j=j_0+1+r$, its cost is at most $4t_0 2^r+2K$ and its reach
+probability is at most $e^{-u2^r}$. Apply
+\eqref{eq:c9-dyadic-sums} to sum these costs and reach probabilities;
+this proves \eqref{eq:c9-total-cost}--\eqref{eq:c9-epochs} by Tonelli's
+theorem for nonnegative terms. If return occurs by epoch $j$, the cost
+is less than the threshold in \eqref{eq:c9-cost-tail}; its complement
+requires reaching $j+1$, proving the tail bound.
+\end{proof}
+
+\paragraph{A closed upper bound for the threshold.}
+The finite integer in \eqref{eq:c9-j0} can be found by doubling, without
+knowledge of $\theta$. An explicit upper bound is also available. Put
+\[
+ Q=A_0+2\log(3K)+2\log(16D)+4,
+ \qquad \bar j=\lceil\log_2(8DQ)\rceil.
+\]
+Then $j_0\le\bar j$ and $t_0<16DQ$. To check this, note $Q>4$ and
+$\bar j\log2\le\log(16DQ)$. Therefore
+\[
+ A_0+2\bar j\log2
+ \le A_0+2\log(16D)+2\log Q
+ \le Q+2\log Q\le2Q.
+\]
+Also $2\log(3K)\le Q$, while $2^{\bar j}\ge8DQ$.
+Thus $\bar j$ satisfies both required inequalities. In particular the
+expected observation bound has the sufficient order
+\[
+ N_{\rm init}+
+ O\!\left(\frac K{\varepsilon^2}
+       \left[\log\frac1\delta+\log\frac K{\varepsilon^2}\right]\right)
+\]
+over $K\ge2$, $0<\varepsilon,\delta<1$, with absolute constants. This is a
+uniform upper bound for the specified policy, not a minimax lower bound.
+For a target tail probability $\eta$, take any $j\ge j_0$ with
+$2^j\ge\gamma^{-1}\log(1/\eta)$ in \eqref{eq:c9-cost-tail}.
+
+\subsection{Arithmetic, preparation, and observation resolution}
+Let $I=\sum_a|S_a|$ be the input support-incidence size. Building a lookup
+of an action retaining each terminal takes $O(I+K)$ operations. This cost
+and any charged initial preparation are additional to the observation
+bound. Every outsider of a candidate is included: the theorem does not
+assume free screening, free discovery, or access to unenumerated terminals.
+
+For the arithmetic claim, use rational encoded observations, proposals,
+and confidence input, or the verified-enclosure version below. Count
+arithmetic operations and comparisons, including integer ceiling divisions;
+this is not a bit-cost model. Suppose that, per epoch, planning is capped
+at $P$ such operations, at
+most $L$ portfolios are emitted, their total mixture encoding has size at
+most $U$, and at most the uniform and envelope designs are scored for each.
+Additional designs are allowed if their checking and score costs are added.
+Support membership, simplex checks, margins, mixture maxima, and scores
+then cost
+\[
+ O\bigl(P+(L+1)K+U+(L+1)\log(K+1)\bigr)
+\]
+operations per epoch. Candidate count and encoding caps include a malformed
+proposal's parsing cost; otherwise a purported computation cap would be
+meaningless. The fallback and selected validation checks are included.
+Summing observations costs $O(\tau-N_{\rm init})$ further operations.
+
+For rational $\delta$, Lemma~\ref{lem:v8-log} constructs $T_j$ by rational
+operations with upper error at most one. Range reduction can be performed
+by a number of comparisons bounded by $O(1+\log(1/\delta)+\log(j+2))$;
+the series length is no larger in order. Thus there are fixed finite constants
+$W_0,W_1$, depending on these fixed per-epoch size and planning caps and
+the confidence input, such that non-observation work at epoch $j$ is at
+most $W_0+W_1(j+1)$. This is an arithmetic-operation model; rational input
+encoding and integer arithmetic are not unit-cost bit operations.
+
+For completeness, define
+\[
+ X_0=\frac{(j_0+1)(j_0+2)}2+
+                    \frac{2(j_0+3)e_0}{\gamma t_0}.
+\]
+The same reach bounds prove
+\begin{equation}\label{eq:c9-arithmetic}
+ \E\!\left[\sum_{j\text{ reached}}(j+1)\,\middle|\,
+             \mathcal F_{\rm init}\right]\le X_0.
+\end{equation}
+Indeed the early sum is triangular; for $j=j_0+1+r$, use
+$j_0+2+r\le(j_0+3)2^r$ and \eqref{eq:c9-dyadic-sums}.
+Consequently the expected total arithmetic-operation count is at most the
+initial work plus
+\[
+ O(I+K)+c_{\rm obs}\E[\tau-N_{\rm init}\mid\mathcal F_{\rm init}]
+       +W_0\E[H\mid\mathcal F_{\rm init}]+W_1X_0,
+\]
+where $c_{\rm obs}$ charges one observation update. Unbounded GP optimization
+or unbounded graph preparation is not hidden inside this expression.
+An unconditional expected-work claim likewise requires integrable initial
+preparation work.
+
+\begin{corollary}[A finite-resolution version]\label{cor:c9-resolution}
+Suppose the recorded pilot center differs from the ideal pilot means by
+at most $\varepsilon/16$ per coordinate. Use exact encoded mixtures and
+weights in planning and in the conditional test. Suppose validation
+arithmetic supplies an upper contrast endpoint $\widetilde\mu_z$ with
+$0\le\widetilde\mu_z-\widehat\mu_z\le m_z/8$ and an upper proxy
+$\widetilde v_z$ with
+$v_z\le\widetilde v_z\le2\mathcal R_jm_z^2/n_j$.
+Use these upper values in \eqref{eq:c9-test}, with outward comparisons.
+Then all safety and cost conclusions hold after replacing
+$D$ by $128K/\varepsilon^2$ and recomputing $\gamma,j_0,t_0,e_0$.
+\end{corollary}
+\begin{proof}
+Acceptance using upper values implies the exact test, so safety transfers.
+The ideal pilot error is at most $\varepsilon/16$ except on an event
+of probability $2K\exp\{-n_j\varepsilon^2/(128K)\}$. Adding recording
+error makes the recorded center accurate to $\varepsilon/8$, preserving
+Lemma~\ref{lem:c9-margin}. For validation, require the centered contrast
+error to be at most $m_z/8$ instead of $m_z/4$; its failure probability
+is at most $\exp\{-n_j/(32\mathcal R_j)\}\le e^{-2n_j/D}$.
+Adding the endpoint width uses another $m_z/8$, leaving observed margin
+at least $m_z/4$. The upper radius is at most $m_z/4$ if
+$n_j\ge16\mathcal R_jT_j$, which follows from $n_j\ge DT_j$.
+Thus \eqref{eq:c9-fail} and every subsequent cost calculation remain valid
+with the larger $D$. The cost of constructing the verified enclosures must
+be added to the arithmetic caps.
+\end{proof}
+
+\subsection{Interpretation, verification, and stopping point}
+The conclusions separate three tasks. Arbitrary GP-guided proposals have
+valid fresh-block safety. Checked margins plus a fallback give uniform
+power and finite total cost. Cheap contrast-dependent allocation can
+reduce the validation coefficient without needing a full design game.
+The fallback and total cost are part of the theorem; they are not free
+consequences of intersection--union testing. Conditional-on-return risk is
+at most $\delta$ for the complete policy because it returns almost surely.
+
+For constrained DAG applications, the finite terminal universe, retained
+supports, and assay access must first be justified and their preparation
+charged. B's legal contrast measurements and E's structural covers can
+help only after their respective assumptions are verified. Gaussian
+posterior evaluation in E alone does not supply the bounded-observation
+contract or a frequentist screening rule for omitted outsiders.
+
+The accompanying \href{run:program_C_checks_V9.py}{deterministic checks}
+audit rational allocation identities, dyadic design inequalities,
+rounding and power constants, and the explicit doubling threshold.
+They do not generate observations or estimate performance. The
+\href{run:program_C_validation_review_V9.json}{review record} reports the
+scope of proof review and document verification. These checks supplement
+the written proofs; they are not formal verification or independent
+empirical confirmation. No production or manuscript source was modified,
+and no campaign, simulation, or benchmark was run for this continuation.
+
+This closes the requested bounded-observation safety/completion/cost
+objective under the explicit contract. The basic concentration substitution
+is modest; the allocation and fallback accounting make the proposed
+validation path concrete. Further generalization is not needed to claim
+this result. Its practical competitiveness, adaptive variance reduction,
+and safe within-block witness refitting remain unproved and unmeasured.
+
+
+% Appended iteration V10; all prior text preserved.
+\clearpage
+\section{Iteration V10: variance-sensitive validation and cost}
+\label{sec:c10-variance}
+\noindent\textbf{Added 28 November 2026; mathematics only.}
+C9 closed bounded-observation safety and completion, but its sufficient
+cost always used the largest possible noise scale. This continuation proves
+a concrete improvement: an observed-residual validation test adapts to
+small conditional variance, while a Hoeffding branch retains the previous
+worst-case order. The pilot is charged and also concentrates at the smaller
+variance scale; there is no hidden $\varepsilon^{-2}$ pilot left behind.
+A two-terminal lower bound shows that a linear $\varepsilon^{-1}$ term
+cannot in general be removed even at a deterministic instance.
+All earlier source text is preserved. This is a proposed mathematical
+policy, not a modification or empirical assessment of production code.
+
+\paragraph{Relation to existing concentration theory.}
+Predictably centered empirical-Bernstein bounds and betting constructions
+are established tools; see
+\href{https://arxiv.org/abs/1810.08240}{Howard, Ramdas, McAuliffe, and
+Sekhon (2021), \emph{Time-uniform, nonparametric, nonasymptotic confidence
+sequences}}. We do not claim a new general concentration principle.
+We give the elementary bounds needed here in full, then account for
+pilot-selected signed contrasts, a finite tuning grid, the range of a
+single weighted observation, all repeated attempts, and total cost.
+The theorem does not require independence or stationary variances beyond
+C9's conditional-mean model. A uniform conditional-variance bound is used
+only to describe power; its value is not supplied to the procedure.
+
+\subsection{An empirical radius for a frozen signed contrast}
+Retain C9's finite covered terminal universe, $0<\varepsilon,\delta<1$,
+and observation contract \eqref{eq:c9-model}. Condition on the history
+before a validation block. The pilot center $c\in[0,1]^K$, one candidate
+action, its mixtures, and its validation counts are fixed at this point.
+For one contrast $g=e_z-p_z$, let
+\begin{align}
+ \widehat\mu&=\sum_i g_i\overline Y_i,
+ &v&=\sum_{i:g_i\ne0}g_i^2/N_i,
+ &b&=\max_{i:g_i\ne0}|g_i|/N_i,\label{eq:c10-stats}\\
+ Q&=\sum_{i:g_i\ne0}\sum_{k=1}^{N_i}
+             \frac{g_i^2}{N_i^2}(Y_{i,k}-c_i)^2.
+ &&&&\nonumber
+\end{align}
+The sums contain only freshly acquired observations. The quantity $Q$ is
+an observed sum of squared residuals around the frozen pilot, not a claim
+that a fitted GP variance or an unadjusted sample variance is correct.
+In particular, pointwise
+\begin{equation}\label{eq:c10-Q-range}
+                   0\le Q\le v\le2b.
+\end{equation}
+The last inequality follows by summing $a^2\le b|a|$ over the raw
+observation coefficients $a=g_i/N_i$, whose absolute values sum to two.
+
+\begin{lemma}[Predictably centered exponential bound]\label{lem:c10-empirical}
+For every $0<\lambda\le1/(2b)$ fixed before the block,
+\begin{equation}\label{eq:c10-exponential}
+ \E\!\left[\exp\{\lambda(g^\top\theta-\widehat\mu)-\lambda^2Q\}
+                   \mid\mathcal H\right]\le1.
+\end{equation}
+Consequently, for $T>0$,
+\begin{equation}\label{eq:c10-one-radius}
+ \Pr\{g^\top\theta-\widehat\mu\ge\lambda Q+T/\lambda
+                         \mid\mathcal H\}\le e^{-T}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+For $x\ge-1/2$, $\log(1+x)\ge x-x^2$. Indeed the derivative of
+$\log(1+x)-x+x^2$ is $x(1+2x)/(1+x)$; integration from zero gives
+nonnegativity on both sides of zero in this domain. Thus
+$e^{x-x^2}\le1+x$. At one raw observation of coordinate $i$, put
+$a=g_i/N_i$, $x=-\lambda a(Y-c_i)$, and
+$d=\lambda a(\theta_i-c_i)$. Then $|x|,|d|\le1/2$, and
+\[
+ \E\!\left[e^{\lambda a(\theta_i-Y)-\lambda^2a^2(Y-c_i)^2}
+                   \mid\mathcal F_{t-1}\right]
+ \le e^d(1-d)\le1.
+\]
+The last inequality follows from $\log(1-d)\le-d$.
+This proof accommodates either sign of $a$. Iterating the conditional
+bound over the frozen block proves \eqref{eq:c10-exponential}; Markov's
+inequality gives \eqref{eq:c10-one-radius}. In particular, $Q$ may use
+the same observations as $\widehat\mu$; no independence between them was
+assumed.
+\end{proof}
+
+At epoch $j$, take $n_j=2^j$ and $N_i=\lceil n_jw_i\rceil$ on active
+coordinates as in C9. Then $1/n_j\le b\le1$: an outsider has coefficient
+one and its count is at most $n_j$. Use the finite grid
+\begin{equation}\label{eq:c10-grid}
+ \lambda_{j,k}=\frac{1}{2b\,2^k}\quad(0\le k\le j),\qquad
+ R_E(T)=\min_{0\le k\le j}\{\lambda_{j,k}Q+T/\lambda_{j,k}\},
+ \qquad R_H(T)=\sqrt{vT/2}.
+\end{equation}
+Although $b$ and this grid depend on the pilot and design, they are fixed
+before validation. Minimize over the grid only after accounting for its
+size in the error budget. The tuning parameter may be selected using
+validation; the action, witnesses, and counts still may not be refitted
+using that block.
+
+\begin{lemma}[Finite grid approximation]\label{lem:c10-grid}
+For $T\ge1$ and the preceding grid,
+\begin{equation}\label{eq:c10-radius-bound}
+          R_E(T)\le\tfrac52\sqrt{QT}+4bT.
+\end{equation}
+\end{lemma}
+\begin{proof}
+If $Q=0$, the first grid point gives $R_E(T)=2bT$.
+For $Q>0$, the unrestricted minimizer of $\lambda Q+T/\lambda$ is
+$\lambda_*=\sqrt{T/Q}$. If $\lambda_*\ge1/(2b)$, then
+$Q\le4b^2T$ and the first grid point gives $R_E(T)\le4bT$.
+Otherwise the grid reaches low enough: its smallest element is
+$1/(2bn_j)\le1/2$, whereas \eqref{eq:c10-Q-range} gives
+$\lambda_*\ge\sqrt{T/(2b)}\ge1/\sqrt2$.
+Hence some grid point has $\lambda/\lambda_*\in[1/2,1]$.
+At that point the objective is at most
+$(1/2+2)\sqrt{QT}$. These two cases imply the displayed bound.
+\end{proof}
+
+\subsection{Safety of the combined validator}
+Spend the same epoch budgets $\alpha_j=\delta/[(j+1)(j+2)]$ as C9, but
+choose a logarithm enclosure
+\begin{equation}\label{eq:c10-budget}
+ \log\frac{j+2}{\alpha_j}\le T_j\le
+                    \log\frac{j+2}{\alpha_j}+1.
+\end{equation}
+In particular $T_j>1$. Compute \eqref{eq:c10-stats} separately for each
+frozen outsider contrast and accept iff
+\begin{equation}\label{eq:c10-test}
+ \widehat\mu_z+\min\{R_{H,z}(T_j),R_{E,z}(T_j)\}\le\varepsilon
+                    \quad\hbox{for every outsider }z.
+\end{equation}
+The two branches share one set of observations. Adding a branch is not
+free: \eqref{eq:c10-budget} pays for the $j+1$ empirical choices and the
+one Hoeffding choice for an offending outsider.
+
+\begin{theorem}[Ever-error safety with observed-residual tuning]
+\label{thm:c10-safety}
+Under C9's bounded conditional-mean model, the probability that this
+procedure ever returns an incorrect action is at most $\delta$.
+Arbitrary history-based planning and shared observations between contrasts
+are allowed, with the frozen-block conditions above. No error allocation
+over the number of outsiders is needed.
+\end{theorem}
+\begin{proof}
+Condition on a reached block and its complete planning history. For a wrong
+action, choose the least-index offending outsider as in
+Theorem~\ref{thm:c9-safety}; its true mixture contrast exceeds
+$\varepsilon$. Acceptance implies a false upper bound for this one
+contrast under at least one of the $j+2$ radius choices. The empirical
+choices each have probability at most $e^{-T_j}$ by
+Lemma~\ref{lem:c10-empirical}, and the Hoeffding choice has the same bound
+by Lemma~\ref{lem:c9-hoeffding}. Their union has probability at most
+$(j+2)e^{-T_j}\le\alpha_j$. Average and telescope the epoch budgets.
+The proof does not union over all outsiders, nor does it require them
+to make the same radius choice.
+\end{proof}
+
+\subsection{Why a range constraint is needed in the allocation}
+Keep C9's pilot gate $m_z=\varepsilon-g_z^\top c\ge\varepsilon/2$ and
+fallback retaining a pilot maximizer. For an allocation define
+\begin{equation}\label{eq:c10-design-geometry}
+ \mathcal R=\max_z\frac1{m_z^2}\sum_i\frac{g_{z,i}^2}{w_i},\qquad
+ \mathcal L=\max_{z,i:g_{z,i}\ne0}\frac{|g_{z,i}|}{w_i m_z}.
+\end{equation}
+As always, sums omit unused zero coordinates; all used coordinates have
+positive weight. Discard an allocation if
+$\mathcal L>K/\varepsilon$. Among those remaining, choose the smallest
+$\mathcal R$. The singleton fallback with uniform allocation satisfies
+$\mathcal L\le K/\varepsilon$ and
+$\mathcal R\le2K/\varepsilon^2$, so the menu is never empty and the
+selected design obeys both caps. Previous mixture designs may still be
+used when they pass this extra check. They are not asserted always to pass.
+
+This extra check is material. For $K=3$, one outsider, mixture
+$p=(h,1-h)$, $0<h\le1/2$, and a zero pilot, take outsider weight $1/2$
+and retained weights $h^2/2,(1-h^2)/2$. Its sole margin is $\varepsilon$,
+and a direct calculation gives
+\[
+ \varepsilon^2\mathcal R=4+\frac{2(1-h)}{1+h}\le6=2K,
+ \qquad \mathcal L\ge\frac2{h\varepsilon}.
+\]
+Thus even C9's actual cap on $\mathcal R$ permits a diverging range score.
+The range term in Bernstein's bound needs its own accounting.
+
+For the selected rounded design, directly from its definitions,
+\begin{equation}\label{eq:c10-rounded}
+        v_z\le\mathcal R m_z^2/n_j,
+        \qquad b_z\le\mathcal L m_z/n_j.
+\end{equation}
+These inequalities do not require a positive validation weight on unused
+retained coordinates.
+
+\subsection{Power under an unknown conditional-variance bound}
+Let $0\le s_*\le1/4$ be any deterministic number for which
+\begin{equation}\label{eq:c10-variance-contract}
+       \operatorname{Var}(Y_t\mid\mathcal F_{t-1})\le s_*
+                      \quad\hbox{almost surely for every assay}.
+\end{equation}
+Such a number always exists, since $s_*=1/4$ is valid for bounded
+observations. Smaller valid bounds describe quieter observation laws.
+The algorithm does not receive or estimate $s_*$ to justify its safety.
+Conditioning on past data does not permit replacing it by an unverified
+fitted variance.
+
+\begin{lemma}[Two conditional Bernstein bounds]\label{lem:c10-bernstein}
+Suppose a fixed block has raw signed coefficients bounded in magnitude by
+$b$, squared sum $v$, and a frozen center obeying
+$\|c-\theta\|_\infty\le h$. Put $V=s_*v$ and $W=(s_*+h^2)v$.
+For every $u>0$, except on an event of conditional probability at most
+$2e^{-u}$, both
+\begin{align}
+ \widehat\mu-g^\top\theta&\le\sqrt{2Vu}+bu/3,
+       \label{eq:c10-mean-upper}\\
+ Q&\le W+\sqrt{2b^2Wu}+b^2u/3
+                  \le2W+\tfrac56b^2u
+       \label{eq:c10-Q-upper}
+\end{align}
+hold.
+\end{lemma}
+\begin{proof}
+For a mean-zero conditional increment $X$ with $|X|\le b$,
+$|\E[X^r\mid\mathcal F]|\le b^{r-2}\E[X^2\mid\mathcal F]$ for
+$r\ge2$. Using $r!\ge2\cdot3^{r-2}$ in the exponential series gives
+\[
+ \E[e^{\lambda X}\mid\mathcal F]
+ \le\exp\!\left\{\frac{\lambda^2\E[X^2\mid\mathcal F]}
+                           {2(1-\lambda b/3)}\right\}
+       \quad(0\le\lambda<3/b).
+\]
+For the raw centered contrast increments their variance bounds sum to $V$.
+Iterating and applying exponential Markov gives
+\eqref{eq:c10-mean-upper} with failure probability $e^{-u}$: for $V>0$
+choose $\lambda=a/(1+ba/3)$, where $a=\sqrt{2u/V}$, to obtain exponent
+exactly $-u$ at the stated threshold. When $V=0$, the centered increments
+vanish almost surely and the claim is immediate.
+
+For the residual sum let $Z=a_i^2(Y-c_i)^2$, so $0\le Z\le b^2$ and
+its conditional mean is at most $d_i=a_i^2(s_*+h^2)$.
+Convexity of the exponential on $[0,b^2]$ gives
+\[
+ \E[e^{\lambda(Z-d_i)}\mid\mathcal F]
+ \le\exp\!\left\{\frac{d_i}{b^2}
+                    (e^{\lambda b^2}-1-\lambda b^2)\right\}.
+\]
+The same series bound, followed by iteration, makes $Q-W$ satisfy the
+preceding exponential inequality with variance parameter $b^2W$ and
+scale $b^2/3$. This proves its upper tail with failure $e^{-u}$.
+Finally $\sqrt{2b^2Wu}\le W+b^2u/2$ gives the second inequality in
+\eqref{eq:c10-Q-upper}. If $W=0$, all residual terms vanish almost surely.
+Union the two failure events; their independence is not needed.
+\end{proof}
+
+\begin{lemma}[A sufficient empirical acceptance margin]\label{lem:c10-power}
+On a pilot with $\|c-\theta\|_\infty\le\varepsilon/8$, take $u\ge T_j$.
+For one contrast, except with conditional probability $2e^{-u}$,
+\begin{equation}\label{eq:c10-power-error}
+ \widehat\mu-g^\top\theta+R_E(T_j)
+       \le5\sqrt{Wu}+7bu,\qquad
+                W=(s_*+\varepsilon^2/64)v.
+\end{equation}
+In particular its empirical test accepts whenever the right side is at
+most $m_z/2$.
+\end{lemma}
+\begin{proof}
+The grid radius is increasing in its argument, so bound it by $R_E(u)$.
+Use Lemmas~\ref{lem:c10-grid} and \ref{lem:c10-bernstein}, with $V\le W$.
+The coefficient of $\sqrt{Wu}$ is at most
+$(5/2)\sqrt2+\sqrt2=7/\sqrt2\le5$. The coefficient of $bu$ is at most
+$(5/2)\sqrt{5/6}+4+1/3\le7$. This proves
+\eqref{eq:c10-power-error}. The true margin is at least $m_z/2$ by
+Lemma~\ref{lem:c9-margin}, which proves the acceptance assertion.
+\end{proof}
+
+\subsection{Completion, all observation costs, and the improved rate}
+Use C9's complete policy: fresh uniform pilot counts
+$\lceil n_j/K\rceil$, bounded planning and output size, the checked
+fallback, and fresh rounded validation counts. Modify only the allocation
+range check and the final test as above. Define
+\begin{equation}\label{eq:c10-D}
+ D_H=\frac{32K}{\varepsilon^2},\qquad
+ D_E=K\left(\frac{800s_*}{\varepsilon^2}+\frac{32}{\varepsilon}\right),
+ \qquad D=\min\{D_H,D_E\}.
+\end{equation}
+None of these quantities is an input needed by the policy.
+
+\begin{theorem}[Variance-sensitive completion with a Hoeffding fallback]
+\label{thm:c10-completion}
+Under \eqref{eq:c9-model} and \eqref{eq:c10-variance-contract}, the
+specified combined policy is $\delta$-safe and returns almost surely.
+Set $\gamma=1/(2D)$ and $A_0=\log(4/\delta)+1$. Let $j_0\ge1$ be the
+first integer satisfying
+\begin{equation}\label{eq:c10-j0}
+ 2^{j_0}\ge D\max\{A_0+3j_0\log2,\ 2\log(4K)\},
+ \qquad t_0=2^{j_0},\quad e_0=e^{-\gamma t_0/2}.
+\end{equation}
+Conditional on a fixed initial history of charged cost $N_{\rm init}$,
+the total observation count $\tau$ and number of reached epochs $H$ obey
+\begin{align}
+ \E[\tau\mid\mathcal F_{\rm init}]
+ &\le N_{\rm init}+4t_0+2K(j_0+1)
+       +\left(\frac8\gamma+\frac{4K}{\gamma t_0}\right)e_0,
+       \label{eq:c10-total}\\
+ \E[H\mid\mathcal F_{\rm init}]
+ &\le j_0+1+\frac{2e_0}{\gamma t_0}.\label{eq:c10-epochs}
+\end{align}
+For $j\ge j_0$ the tail bound is
+\begin{equation}\label{eq:c10-tail}
+ \Pr\{\tau>N_{\rm init}+4\cdot2^j+2K(j+1)
+                \mid\mathcal F_{\rm init}\}\le e^{-\gamma2^j}.
+\end{equation}
+For random initial histories, unconditional expected costs require
+integrable initial observation and preparation costs, as in C9.
+\end{theorem}
+\begin{proof}
+Safety is Theorem~\ref{thm:c10-safety}. We first prove a power bound with
+$D_E$. At a reached epoch put $u=n_j/D_E$ and suppose $u\ge T_j$.
+For each pilot mean, its centered increments have variance sum at most
+$Ks_*/n_j$ and maximum magnitude at most $K/n_j$. The Bernstein argument
+in Lemma~\ref{lem:c10-bernstein}, applied in both directions, gives
+\[
+ |c_i-\theta_i|\le\sqrt{2Ks_*u/n_j}+Ku/(3n_j)
+\]
+except with conditional probability $2e^{-u}$. This bound is at most
+$\varepsilon/8$: the two terms are at most $\varepsilon/16$ when
+$n_j\ge512Ks_*u/\varepsilon^2$ and
+$n_j\ge16Ku/(3\varepsilon)$, respectively. Both follow from the definition
+of $D_E$. A union bound thus makes the pilot good except with probability
+$2Ke^{-u}$.
+
+On the good pilot, \eqref{eq:c10-rounded} and the two design caps imply
+\[
+ W\le(s_*+\varepsilon^2/64)\mathcal R m_z^2/n_j,
+ \qquad b\le\mathcal L m_z/n_j.
+\]
+The first term of \eqref{eq:c10-power-error} is at most $m_z/4$ when
+$n_j\ge400(s_*+\varepsilon^2/64)\mathcal R u$; its second is at most
+$m_z/4$ when $n_j\ge28\mathcal L u$. These follow from
+\[
+ 400(s_*+\varepsilon^2/64)\mathcal R
+ \le800Ks_*/\varepsilon^2+\tfrac{25}{2}K\le D_E,
+ \qquad28\mathcal L\le28K/\varepsilon\le D_E.
+\]
+Each contrast therefore accepts except with conditional probability
+$2e^{-u}$. Summing over at most $K$ outsiders and adding the pilot failure
+gives an epoch-failure bound $4Ke^{-n_j/D_E}$ whenever $n_j\ge D_ET_j$.
+
+Independently, the Hoeffding branch and C9's proof give
+$3Ke^{-n_j/D_H}$ whenever $n_j\ge D_HT_j$. The extra range filter does
+not change the fallback or the bound on $\mathcal R$. Selecting the
+smaller of the two sufficient scales proves
+\begin{equation}\label{eq:c10-failure}
+ \Pr(\text{epoch fails}\mid\text{history, reached})
+           \le4Ke^{-n_j/D}\quad(n_j\ge DT_j).
+\end{equation}
+This selects a proof bound, not a variance estimate used by the procedure.
+
+For $j\ge1$, $(j+1)(j+2)^2\le2^{3j+2}$, so
+$T_j\le A_0+3j\log2$. The finite threshold in \eqref{eq:c10-j0} persists
+after $j_0$, since doubling dominates the increment $3\log2$ and
+$A_0>3\log2$. Absorbing $4K$ in \eqref{eq:c10-failure} gives
+$\Pr(\text{reach }j+1\mid\mathcal F_{\rm init})\le e^{-\gamma2^j}$.
+This tends to zero, proving almost-sure return. One epoch still costs at
+most $2\cdot2^j+2K$ observations: residual computation adds no assays.
+Summing these reached-epoch costs with the two dyadic sums
+\eqref{eq:c9-dyadic-sums} proves \eqref{eq:c10-total} and
+\eqref{eq:c10-epochs}. The same reach bound gives
+\eqref{eq:c10-tail}. Thus all pilot and unsuccessful validation costs are
+included, rather than only the successful final block.
+\end{proof}
+
+\paragraph{An explicit finite threshold and the rate gain.}
+For a closed upper bound, set
+\[
+ Q_0=A_0+2\log(4K)+3\log(32D)+6,
+ \qquad\bar j=\lceil\log_2(16DQ_0)\rceil.
+\]
+Then $j_0\le\bar j$ and $t_0<32DQ_0$. Indeed
+$\bar j\log2\le\log(32DQ_0)$, so
+$A_0+3\bar j\log2\le Q_0+3\log Q_0\le2Q_0$ since $Q_0\ge6$;
+also $2\log(4K)\le Q_0$ and $2^{\bar j}\ge16DQ_0$.
+As $D\ge32K/\varepsilon$, the resulting sufficient order is
+\begin{equation}\label{eq:c10-order}
+ \E\tau\le N_{\rm init}+
+        O\!\left(D\,[\log(1/\delta)+\log D]\right)
+\end{equation}
+for fixed initial history, with absolute constants. At $s_*=0$,
+$D=32K/\varepsilon$ exactly, instead of C9's $32K/\varepsilon^2$.
+More generally $s_*\le C\varepsilon$ gives
+$D=O_C(K/\varepsilon)$. For arbitrary bounded noise, $D\le D_H$ and the
+worst-case order from C9 is retained. The new error budget does include
+an additional logarithmic grid cost: this is not pathwise domination of
+C9, nor a promise of smaller constants on every instance.
+
+\subsection{The linear term cannot uniformly disappear}
+\begin{theorem}[A deterministic-instance lower bound]\label{thm:c10-lower}
+Let $0<\varepsilon\le1/4$ and $0<\delta<1/2$. Consider two terminals
+and the two singleton retained actions. Any adaptive procedure that is
+$\delta$-safe for every pair of independent identically distributed
+$[0,1]$-valued terminal observation laws, and that returns almost surely
+at the instance with both observations identically zero, has
+\begin{equation}\label{eq:c10-lower}
+           \E_0\tau\ge\frac{\log(1/(2\delta))}{8\varepsilon}.
+\end{equation}
+Here $\tau$ counts all observations, including any pilot or exploration.
+\end{theorem}
+\begin{proof}
+If $\E_0\tau$ is infinite there is nothing to prove. Otherwise, under the
+all-zero instance some returned singleton $a$ has probability $p\ge1/2$.
+Let $A$ denote that return event. Change only the other terminal's law to
+Bernoulli$(2\varepsilon)$. In this alternative, action $a$ has regret
+$2\varepsilon>\varepsilon$, so safety gives $\Pr_1(A)\le\delta$.
+Let $N$ count samples of the changed terminal. Along an all-zero transcript
+the procedure takes exactly the same actions as under the original law,
+and its transcript likelihood is multiplied by $(1-2\varepsilon)^N$.
+This can be checked on every finite stopped transcript, including the
+procedure's independent randomization, and summed over finite stopping
+times; almost-sure return under the original law justifies that sum.
+Consequently
+\[
+ \delta\ge\Pr_1(A\hbox{ and every observation is zero})
+       =\E_0[\boldsymbol1_A(1-2\varepsilon)^N].
+\]
+Put $d=-\log(1-2\varepsilon)$. Conditional Jensen gives a lower bound
+$p\exp\{-d\E_0[N\mid A]\}$ for the last expression. Therefore
+\[
+ \E_0\tau\ge\E_0N\ge
+       \frac{p\log(p/\delta)}d
+       \ge\frac{\log(1/(2\delta))}{2d}.
+\]
+The last inequality follows because $p\log(p/\delta)$ is increasing for
+$p\ge1/2$ when $\delta<1/2$. Finally
+$d\le2\varepsilon/(1-2\varepsilon)\le4\varepsilon$.
+\end{proof}
+
+The lower bound concerns a method required to be safe over the whole
+bounded-law class, even though the particular evaluated instance has zero
+variance. If determinism were known in advance as a restriction on every
+admissible observation law, the Bernoulli alternative would be excluded
+and this lower bound would not apply. The result explains the linear term;
+it does not prove optimal dependence on $K$, logarithmic factors, or
+heterogeneous terminal variances.
+
+\subsection{Computation, scope, and verification}
+Maintain the sum and squared sum of observations at each active terminal.
+Then each residual sum in \eqref{eq:c10-stats} is computed using
+\[
+ \sum_{k=1}^{N_i}(Y_{i,k}-c_i)^2
+    =\sum_kY_{i,k}^2-2c_i\sum_kY_{i,k}+N_i c_i^2.
+\]
+This takes constant extra work per observation and the usual
+contrast-support work at the end of a block. Testing all $j+1$ empirical
+grid points costs $O((j+1)q)$ additional arithmetic operations for $q$
+outsiders. The range filter has the same encoding-size order as the
+existing score. With C9's finite planning and encoding caps the
+per-epoch non-observation work remains bounded by
+$W_0+W_1(j+1)$, with updated constants. Hence its expected total is bounded
+by the C9 arithmetic formula \eqref{eq:c9-arithmetic}, using the new
+$j_0,\gamma,t_0,e_0$. Input supports, preparation, and initial work are
+still charged. Arithmetic counts are not bit-complexity claims.
+
+For rational input, logarithm enclosures come from
+Lemma~\ref{lem:v8-log}. Every empirical-grid acceptance comparison is
+rational: $\widehat\mu_z+\lambda Q_z+T_j/\lambda\le\varepsilon$.
+The Hoeffding branch uses C9's sign-and-square comparison. No numerical
+optimization of the tuning parameter or Gaussian quantile is required.
+Outward upper enclosures of $\widehat\mu,Q,v$ transfer safety by making
+acceptance more restrictive. The small-variance completion rate additionally
+requires their widths to be charged against the margins; the exact-data
+rate above is not asserted for arbitrarily coarse recording or arithmetic.
+
+All outsiders are covered. The theorem does not supply an unverified
+screening rule, access to undiscovered DAG terminals, arbitrary
+within-block adaptive counts, or validation-selected mixtures. The GP
+affects proposal quality but is absent from the statistical validity
+assumptions. Shared conditional-mean data remain permitted; no unannounced
+independence assumption was added to the upper-bound theorem.
+
+The accompanying \href{run:program_C_checks_V10.py}{deterministic checks}
+verify rational range examples, grid and rounding inequalities, constants,
+budget accounting, and threshold comparisons. They generate no observations.
+The \href{run:program_C_validation_review_V10.json}{review record} records
+proof self-review, cumulative preservation, compilation, and page inspection.
+Finite diagnostics are not formal verification or empirical evidence.
+
+The substantive advance over C9 is an actual sufficient-rate improvement
+at quiet observation laws, with the entire pilot-and-validation cost
+included and an elementary obstruction to removing the remaining linear
+term. This completes the targeted variance refinement. It does not justify
+another broad round of generalization or a practical speed claim without
+separate evidence.
+
+
+% Appended iteration V11; all prior text preserved.
+\clearpage
+\section{Iteration V11: heterogeneous coordinate validation}
+\label{sec:c11-heterogeneous}
+\noindent\textbf{Added 28 November 2026; mathematics only.}
+C10 adapts its total cost to a common upper bound on conditional variance.
+Its uniform pilot can still pay for the noisiest terminal at every
+coordinate. Here we replace that pilot, and the validation allocation, by
+separate adaptive precision routines. Their costs add over the actual
+terminal variance bounds. The resulting validator also permits choosing
+a retained witness after validation, with an explicitly paid simultaneous
+coverage guarantee over a predetermined retained set.
+
+This is an alternative coordinate-interval certificate, not a dominance
+claim over C10's direct contrast certificate. It gives up some possible
+mixture and correlation gains. Every old source body is preserved, and no
+production or manuscript code is changed. Sequential confidence methods
+are classical; see the
+\href{https://arxiv.org/abs/1810.08240}{Howard et al. (2021)} reference in
+C10. The contribution here is the specified conditional-mean construction,
+full pilot-and-validation accounting, witness-selection scope, and a
+$K$-terminal lower bound. We claim neither a new general concentration
+inequality nor instance optimality.
+
+\subsection{Model and a single-terminal precision routine}
+Keep the finite known covered action family and bounded fixed conditional
+means from \eqref{eq:c9-model}. For each terminal $i$, suppose
+\begin{equation}\label{eq:c11-variances}
+ \operatorname{Var}(Y_t\mid\mathcal F_{t-1})\le s_i
+ \quad\hbox{when }I_t=i,\qquad 0\le s_i\le1/4.
+\end{equation}
+These are deterministic bounds describing the observation law, not inputs
+provided to the algorithm. The choice $s_i=1/4$ is always available for
+analysis. Independence and stationary variances are not assumed. Future
+variances are not extrapolated from a pilot variance estimate.
+
+Define a routine $\operatorname{Estimate}(i,r,\eta)$, with
+$0<r\le1/16$ and $0<\eta<1$, entered at any history. At stage
+$\ell=0,1,\ldots$, put $n_\ell=2^\ell$. Collect $n_\ell$ new calibration
+observations from $i$ and let $a_\ell\in[0,1]$ be their mean. Then collect
+$n_\ell$ new evaluation observations from the same terminal and set
+\begin{equation}\label{eq:c11-single-stats}
+ c_\ell=\frac1{n_\ell}\sum_{k=1}^{n_\ell}Y_k,
+ \qquad Q_\ell=\frac1{n_\ell^2}\sum_{k=1}^{n_\ell}(Y_k-a_\ell)^2,
+ \qquad b_\ell=v_\ell=1/n_\ell.
+\end{equation}
+All sums in this display use the evaluation block. Spend
+\begin{equation}\label{eq:c11-stage-budget}
+ \eta_\ell=\frac{\eta}{(\ell+1)(\ell+2)},\qquad
+ \log\frac{2(\ell+2)}{\eta_\ell}\le T_\ell
+       \le\log\frac{2(\ell+2)}{\eta_\ell}+1.
+\end{equation}
+With $\lambda_{\ell,k}=1/(2b_\ell2^k)$ for $0\le k\le\ell$, define
+\begin{equation}\label{eq:c11-radius}
+ R_\ell=\min\left\{\sqrt{T_\ell/(2n_\ell)},\ 
+       \min_{0\le k\le\ell}
+        (\lambda_{\ell,k}Q_\ell+T_\ell/\lambda_{\ell,k})\right\}.
+\end{equation}
+At the first stage with $R_\ell\le r$, return $c=c_\ell$ and
+\[
+ [L,U]=[\max\{0,c_\ell-r\},\min\{1,c_\ell+r\}].
+\]
+No acceptance is inspected partway through a block. Counts are adaptive
+across these paid stages; C10's fixed-count theorem is not applied naively
+at an unadjusted stopping time. Old observations may inform future
+planning, but are not relabeled as new calibration or evaluation assays.
+
+\begin{lemma}[Validity and termination]
+\label{lem:c11-single-safety}
+Conditional on any entry history, the precision routine terminates
+after finitely many observations, and its returned interval covers
+$\theta_i$ with conditional probability at least $1-\eta$. On coverage,
+$|c-\theta_i|\le r$, $U\le\theta_i+2r$, and $L\ge\theta_i-2r$.
+The observation bound for termination can be chosen deterministically
+from $r,\eta$, independently of the data.
+\end{lemma}
+\begin{proof}
+Condition on the stage's calibration block. The proof of
+Lemma~\ref{lem:c10-empirical}, with raw coefficients $1/n_\ell$
+or $-1/n_\ell$, gives each one-sided empirical bound with error at most
+$e^{-T_\ell}$. The Hoeffding choice has the same bound in each direction.
+The $\ell+1$ empirical choices and the one Hoeffding choice therefore
+give a two-sided error at most $2(\ell+2)e^{-T_\ell}\le\eta_\ell$.
+Averaging over calibration and entry histories and summing the stage
+budgets bounds the probability of any false evaluated interval by $\eta$.
+It therefore also bounds a false interval selected at the stopping stage.
+Enlarging its radius to $r$ and clipping to $[0,1]$ preserves coverage.
+The stated inequalities follow from the returned interval's radius $r$.
+
+The Hoeffding radius alone is at most $r$ once
+$2^\ell\ge T_\ell/(2r^2)$. For $\ell\ge1$,
+\begin{equation}\label{eq:c11-T-linear}
+ T_\ell\le A(\eta)+3\ell\log2,
+                   \qquad A(\eta)=\log(8/\eta)+1.
+\end{equation}
+This follows from $(\ell+1)(\ell+2)^2\le2^{3\ell+2}$.
+Exponential growth eventually exceeds the displayed linear bound.
+Hence the stopping stage has a finite deterministic upper bound, whether
+or not the coverage event occurs.
+\end{proof}
+
+\subsection{An explicit cost for each terminal}
+For fixed $i,r$, define
+\begin{equation}\label{eq:c11-D}
+ D_i=\min\left\{\frac1{2r^2},\ 
+              128\left(\frac{s_i}{r^2}+\frac1r\right)\right\},
+ \qquad\gamma_i=\frac1{2D_i}.
+\end{equation}
+Since $r\le1/16$, $D_i\ge8/r\ge128$.
+For a supplied confidence level $\eta$, let $h_i\ge1$ be the first integer
+satisfying
+\begin{equation}\label{eq:c11-single-threshold}
+ 2^{h_i}\ge D_i\max\{A(\eta)+3h_i\log2,\ 2\log3\},
+ \qquad t_i=2^{h_i},\quad e_i=e^{-\gamma_i t_i/2}.
+\end{equation}
+These constants are used only in the analysis.
+
+\begin{theorem}[Cost of adaptive coordinate precision]\label{thm:c11-single-cost}
+If $N_i(r,\eta)$ is the total number of observations in one call, then,
+conditional on every entry history,
+\begin{equation}\label{eq:c11-single-cost}
+ \E N_i(r,\eta)\le4t_i+\frac8{\gamma_i}e_i
+                         \le B_i(\eta),
+\end{equation}
+where the following closed bound is convenient:
+\begin{align}
+ Q_i(\eta)&=A(\eta)+2\log3+3\log(32D_i)+6,\nonumber\\
+ B_i(\eta)&=128D_iQ_i(\eta)+16D_i.\label{eq:c11-B}
+\end{align}
+For $\ell\ge h_i$, the conditional probability of reaching stage
+$\ell+1$ is at most $e^{-\gamma_i2^\ell}$.
+\end{theorem}
+\begin{proof}
+First use $D_E=128(s_i/r^2+1/r)$ and put $u=n_\ell/D_E$, assuming
+$u\ge T_\ell$. Conditional Bernstein bounds for the calibration mean give
+\[
+ |a_\ell-\theta_i|\le\sqrt{2s_i u/n_\ell}+u/(3n_\ell)
+\]
+except with probability $2e^{-u}$. The two terms are at most $r/2$ under
+$n_\ell\ge8s_i u/r^2$ and $n_\ell\ge2u/(3r)$, both implied by $D_E$.
+On this calibration-good event, the residual proof of
+Lemma~\ref{lem:c10-bernstein} gives
+\[
+ Q_\ell\le\frac{2(s_i+r^2)}{n_\ell}
+                        +\frac{5u}{6n_\ell^2}
+\]
+except with conditional probability $e^{-u}$.
+The finite-grid proof of Lemma~\ref{lem:c10-grid} also applies here:
+$Q_\ell\le v_\ell=b_\ell\le2b_\ell$ and the smallest grid point is $1/2$.
+It bounds the empirical radius, using $T_\ell\le u$, by
+\[
+ \frac52\sqrt{Q_\ell u}+\frac{4u}{n_\ell}
+ \le4\sqrt{\frac{(s_i+r^2)u}{n_\ell}}+
+                                      \frac{7u}{n_\ell}.
+\]
+Each term is at most $r/2$ under
+$n_\ell\ge64(s_i/r^2+1)u$ and $n_\ell\ge14u/r$, again implied by $D_E$.
+Thus the stage fails to stop with probability at most $3e^{-n_\ell/D_E}$
+when $n_\ell\ge D_ET_\ell$.
+
+Alternatively $n_\ell\ge T_\ell/(2r^2)$ makes the Hoeffding branch stop
+deterministically. Taking the smaller sufficient scale proves a stage
+failure bound $3e^{-n_\ell/D_i}$ whenever $n_\ell\ge D_iT_\ell$.
+The threshold \eqref{eq:c11-single-threshold} persists at later stages,
+because doubling dominates the increment $3\log2$ in
+\eqref{eq:c11-T-linear}. Absorbing the factor three gives the stated
+reach bound.
+
+Each stage costs exactly $2\cdot2^\ell$ observations, including calibration.
+The early stages through $h_i$ cost less than $4t_i$. Subsequent expected
+costs sum to at most $8e_i/\gamma_i$ by
+\eqref{eq:c9-dyadic-sums}. No independence between stage reach events is
+used. For the closed bound, take
+$\bar h=\lceil\log_2(16D_iQ_i(\eta))\rceil$.
+As in C10, $Q_i(\eta)\ge6$ implies
+$A(\eta)+3\bar h\log2\le Q_i(\eta)+3\log Q_i(\eta)\le2Q_i(\eta)$.
+Hence $h_i\le\bar h$, $t_i<32D_iQ_i(\eta)$, and
+$8e_i/\gamma_i\le16D_i$, proving \eqref{eq:c11-B}.
+\end{proof}
+
+\subsection{A fixed-action validator with data-selected retained witnesses}
+Condition on the planning history of attempt $j$. Freeze one action $a$
+and a nonempty set $U\subseteq S_a$ of retained terminals to be measured.
+Every outsider $z\notin S_a$ is included. Let
+$\alpha_j=\delta/[(j+1)(j+2)]$ and assign the coordinate confidence levels
+\begin{equation}\label{eq:c11-validation-budgets}
+ \eta_{j,z}=\min\{\alpha_j/2,1/(16K)\}\quad(z\notin S_a),\qquad
+ \eta_{j,y}=\min\{\alpha_j/(2|U|),1/(16K)\}\quad(y\in U).
+\end{equation}
+Run fresh calls to $\operatorname{Estimate}(i,r,\eta_{j,i})$ for every
+coordinate in $(\{1,\ldots,K\}\setminus S_a)\cup U$, in a fixed order.
+Each call may stop at its own stage. Return this action iff
+\begin{equation}\label{eq:c11-coordinate-test}
+                  U_z\le\varepsilon+\max_{y\in U}L_y
+                         \quad\hbox{for every outsider }z.
+\end{equation}
+Here $U_z$ denotes the upper endpoint; the set $U$ is the retained set
+declared before validation. They are distinguished by the subscript.
+
+\begin{theorem}[Safety with adaptive coordinate counts and witness selection]
+\label{thm:c11-safety}
+Using \eqref{eq:c11-coordinate-test} over repeated attempts gives
+ever-error probability at most $\delta$. The retained witness
+attaining the displayed maximum may be chosen after all validation data
+are observed. More generally, validation-selected mixtures on the fixed
+set $U$ may be used via $U_z-\sum_{y\in U}p_{z,y}L_y\le\varepsilon$.
+No error split across the number of outsiders is required. The action and
+the eligible retained set $U$ are fixed before validation.
+\end{theorem}
+\begin{proof}
+Fix a reached attempt and its planning history. For a wrong action, take
+the least-index outsider $z_*$ with
+$\theta_{z_*}>\varepsilon+\max_{y\in S_a}\theta_y$.
+If its upper interval endpoint is valid and every retained lower endpoint
+is valid, then
+\[
+ U_{z_*}\ge\theta_{z_*}>
+       \varepsilon+\max_{y\in S_a}\theta_y
+                  \ge\varepsilon+\max_{y\in U}L_y.
+\]
+Acceptance is impossible on this event. Each routine's conditional
+coverage holds at its entry history, including observations from preceding
+calls; averaging gives the same bound conditional on the full planning
+history. A union bound over this one outsider and the retained set gives
+\[
+ \Pr(\text{incorrect return at }j\mid\text{planning})
+ \le\eta_{j,z_*}+\sum_{y\in U}\eta_{j,y}\le\alpha_j.
+\]
+All retained endpoints are covered simultaneously on this event, so their
+maximizer, or any convex mixture of them, may depend on validation.
+Finally sum the attempt budgets. No union over all outsiders was used.
+\end{proof}
+
+The price for this permitted witness selection is explicit simultaneous
+coverage over $U$. Taking a convex mixture cannot exceed the largest
+retained lower endpoint, so mixtures do not improve this particular
+coordinate-interval certificate. C10's directly tested mixtures are a
+different certificate and can still have advantages. The theorem does
+not permit choosing a different action, enlarging $U$ without accounting
+for it, or discarding untested outsiders based on validation.
+The $1/(16K)$ caps serve completion and still introduce $\log K$ in
+cost. Absence of an outsider split in the safety argument does not mean
+multiplicity-free sample complexity.
+
+\subsection{A complete policy and heterogeneous total cost}
+Set $r=\varepsilon/16$ and $\eta_p=1/(16K)$. At attempt $j\ge0$:
+\begin{enumerate}
+\item Obtain a fresh pilot vector $c$ by calling
+$\operatorname{Estimate}(i,r,\eta_p)$ once for every terminal.
+An arbitrary capped planner may use all available history and these pilots.
+\item Retain only proposed portfolios $(a,\{p_z\})$ with
+$\varepsilon-(e_z-p_z)^\top c\ge\varepsilon/2$ for all outsiders.
+Always include the fallback action retaining a pilot maximizer, with that
+terminal as every mixture witness. Choose any passing portfolio using
+planning data alone. Fix $U\subseteq S_a$ containing all its mixture
+supports; extra retained terminals may be included at this point.
+\item Run the validation calls \eqref{eq:c11-validation-budgets} and test
+\eqref{eq:c11-coordinate-test}. On failure advance $j$. All calibration,
+evaluation, pilot, and unsuccessful validation observations are charged.
+\end{enumerate}
+As in C9, known support coverage supplies the fallback, and a bounded
+planner with bounded output size cannot prevent it from proceeding.
+Only this specified policy has the completion guarantee below; an
+unconstrained planner alone need not complete.
+
+\begin{theorem}[Completion and explicit heterogeneous total cost]
+\label{thm:c11-total}
+The policy is $\delta$-safe and returns almost surely. If $H$ counts
+attempts, then conditional on every initial history,
+\begin{equation}\label{eq:c11-attempts}
+       \Pr(H>j)\le(1/8)^j\quad(j\ge0),\qquad \E H\le8/7.
+\end{equation}
+Use \eqref{eq:c11-D} with $r=\varepsilon/16$ and write
+$S_D=\sum_iD_i$ and $S_B=\sum_iB_i(\eta_p)$.
+For a fixed initial history of charged observation cost $N_{\rm init}$,
+\begin{equation}\label{eq:c11-total-cost}
+ \E\tau\le N_{\rm init}+\frac{16}{7}S_B
+       +\frac{1024}{7}S_D\log\frac2\delta
+       +\frac{2048\log2}{49}S_D.
+\end{equation}
+In particular, with absolute implicit constants,
+\begin{equation}\label{eq:c11-order}
+ \E\tau\le N_{\rm init}+
+ O\!\left[\left(\frac{\sum_i s_i}{\varepsilon^2}
+                          +\frac K\varepsilon\right)
+             \left(\log\frac K\delta+\log\frac1\varepsilon\right)\right].
+\end{equation}
+Random initial costs require integrability for an unconditional expected
+bound. No $s_i$ is needed as a policy input.
+\end{theorem}
+\begin{proof}
+Conditional on any attempt's entry history, all pilot errors are at most
+$r$ except with probability $K\eta_p=1/16$. This follows by averaging the
+conditional bounds for the sequential calls and unioning their failures;
+the pilot outputs need not be independent. Conditional on the planning
+history, all validation intervals cover except with probability at most
+$1/16$, since at most $K$ disjoint active coordinates are measured and
+each confidence level is at most $1/(16K)$.
+
+On these two good events, each original passing pilot mixture satisfies
+\[
+ (e_z-p_z)^\top\theta
+ \le(e_z-p_z)^\top c+2r\le\varepsilon/2+2r.
+\]
+The validation intervals have widths bounded as in
+Lemma~\ref{lem:c11-single-safety}. Hence
+\[
+ U_z-\sum_{y\in U}p_{z,y}L_y
+ \le(e_z-p_z)^\top\theta+4r
+ \le\varepsilon/2+6r=7\varepsilon/8<\varepsilon.
+\]
+Their convex mixture is no larger than $\max_{y\in U}L_y$, so the actual
+test accepts. Each attempt therefore fails with conditional probability
+at most $1/8$. Each coordinate routine and the capped planning step finish
+in finite time. Multiplying the conditional failure bounds proves
+\eqref{eq:c11-attempts} and almost-sure return. Safety is
+Theorem~\ref{thm:c11-safety}; pilot confidence budgets are used for power,
+not accumulated as a separate error budget across attempts.
+
+Every reached pilot has conditional expected cost at most $S_B$.
+For every validation coordinate its confidence input is at least
+\[
+ \eta_{\min,j}=\min\{\alpha_j/(2K),1/(16K)\}.
+\]
+Because $B_i(\eta)$ is affine in $\log(1/\eta)$ with slope $128D_i$,
+and
+\[
+ \log(1/\eta_{\min,j})
+ \le\log(16K)+\log(1/\delta)+\log((j+1)(j+2))
+ \le\log(16K)+\log(1/\delta)+(2j+1)\log2,
+\]
+the validation cost is at most
+$S_B+128S_D[\log(2/\delta)+2j\log2]$ in conditional expectation.
+This bound sums over all terminals and therefore covers any selected
+active subset. Multiplying total attempt costs by their reach probabilities
+and using
+\[
+ \sum_{j\ge0}(1/8)^j=8/7,\qquad
+ \sum_{j\ge0}j(1/8)^j=8/49
+\]
+proves \eqref{eq:c11-total-cost}. The calculation uses conditional cost
+bounds; it does not assume independence of attempt cost and attempt success.
+Finally $D_i=O(s_i/\varepsilon^2+1/\varepsilon)$ and
+$D_i\le128/\varepsilon^2$. Substitution in \eqref{eq:c11-B} gives
+\eqref{eq:c11-order}.
+\end{proof}
+
+\paragraph{A genuine difference from a common-variance bound.}
+If one terminal has variance bound $1/4$ and the other $K-1$ are
+deterministic, the new coefficient is of order
+$\varepsilon^{-2}+K\varepsilon^{-1}$ instead of the common-variance
+coefficient $K\varepsilon^{-2}$. For $K$ of order $1/\varepsilon$, these
+are respectively of orders $\varepsilon^{-2}$ and $\varepsilon^{-3}$,
+before logarithms. This compares proved sufficient bounds, not measured
+stopping times or optimal instance complexities. The improvement would
+not follow from changing only the final validation allocation while leaving
+the uniform C10 pilot in place.
+
+\subsection{Charged arithmetic and a uniform tail bound}
+Let $D_H=1/(2r^2)$, $\eta_{\rm ref}=\delta/(32K)$, and let $L_0\ge1$
+be the first integer satisfying
+\begin{equation}\label{eq:c11-L0}
+ 2^{L_0}\ge D_H[\log(8/\eta_{\rm ref})+1+3L_0\log2].
+\end{equation}
+Every coordinate call in attempt $j$ stops by stage $L_0+j$ deterministically.
+To verify this, its confidence level is at least $\eta_{\min,j}$, or is
+$\eta_p\ge\eta_{\rm ref}$. Thus the linear upper bound for $T_\ell$ is
+at most $A_{\rm ref}+2j\log2+3\ell\log2$, where
+$A_{\rm ref}=\log(8/\eta_{\rm ref})+1$.
+At $\ell=L_0+j$, the right side is
+$B_0+5j\log2$, with $B_0=A_{\rm ref}+3L_0\log2>5\log2$.
+Since $2^j-1\ge j$, multiplying \eqref{eq:c11-L0} by $2^j$
+verifies the sufficient Hoeffding stopping condition.
+
+One call then costs fewer than $4\cdot2^{L_0+j}$ observations. There are
+at most $2K$ calls per attempt. Summing attempts through $J$ and using
+\eqref{eq:c11-attempts} gives the additional uniform tail statement
+\begin{equation}\label{eq:c11-total-tail}
+ \Pr\{\tau>N_{\rm init}+16K\,2^{L_0+J}\}
+                         \le(1/8)^{J+1}\qquad(J\ge0).
+\end{equation}
+This conservative tail uses the worst-case Hoeffding cap; the heterogeneous
+improvement is in the explicit expectation bound, not claimed for this cap.
+
+At a coordinate stage, first and second sums suffice for calibration,
+evaluation, and residual calculation. With exact arithmetic, checking
+$R_\ell\le r$ does not require a square root: the Hoeffding check is
+$T_\ell\le2n_\ell r^2$, and an empirical check is
+$\lambda Q_\ell+T_\ell/\lambda\le r$. Enclosed logarithms use
+Lemma~\ref{lem:v8-log}. The returned radius is the prescribed $r$, so
+its endpoints are also rational when the observations and $r$ are rational.
+There is no need to represent a square-root endpoint. The statistical
+theorem concerns exact data and arithmetic. Outward enclosures transfer
+safety, but their additional width and computation cannot be ignored in
+a completion claim.
+
+Grid work through a call's terminal stage is $O((L_0+j+2)^2)$;
+observation updates cost $O(N_i)$. Logarithm enclosure construction must
+also be charged. With direct range reduction its per-stage operation
+count is $O(1+\log(K/\delta)+j+\log(\ell+2))$ under the budgets above.
+Thus, putting $M=L_0+2+\log(32K/\delta)$, all this scalar work per call
+is $O((M+j)^2)$. Support preparation and bounded proposal work are charged
+as in C9. Using $\sum j^2(1/8)^j=72/343$, its expected total is bounded
+by an absolute constant times
+\begin{equation}\label{eq:c11-grid-work}
+ K\left[\frac87M^2+\frac{16}{49}M+\frac{72}{343}\right].
+\end{equation}
+Add a constant multiple of $\E(\tau-N_{\rm init})$ for observation
+updates and $8/7$ times the per-attempt bounded planning work. These are
+arithmetic-operation counts, not unit-cost bit bounds. Input support
+construction and integrable initial computation remain additional charges.
+
+\subsection{The linear terminal-count term is necessary in general}
+\begin{theorem}[A $K$-terminal deterministic-instance lower bound]
+\label{thm:c11-lower}
+Let the actions be the $K\ge2$ singleton retained sets,
+$0<\varepsilon\le1/4$, and $0<\delta<1/2$.
+Any procedure that is $\delta$-safe over all bounded iid terminal laws
+and returns almost surely at the all-zero deterministic instance satisfies
+\begin{equation}\label{eq:c11-lower}
+ \E_0\tau\ge
+ \frac{(K-1)\log((K-1)/(K\delta))}{-\log(1-2\varepsilon)}
+ \ge\frac{K-1}{4\varepsilon}\log\frac1{2\delta}.
+\end{equation}
+All exploration, pilot, and validation observations are counted.
+\end{theorem}
+\begin{proof}
+It suffices to consider finite $\E_0\tau$. Let $p_i$ be the probability
+of returning terminal $i$ under the all-zero law; almost-sure return gives
+$\sum_i p_i=1$. Set $q_i=1-p_i$ and $d=-\log(1-2\varepsilon)$.
+For each $i$, change only terminal $i$ to Bernoulli mean $2\varepsilon$.
+Every returned terminal other than $i$ is then incorrect. As in the
+stopped-transcript proof of Theorem~\ref{thm:c10-lower}, if $N_i$ counts
+samples of terminal $i$ and $A_i$ is the event of returning a different
+terminal, safety gives
+\[
+ \delta\ge\E_0[\boldsymbol1_{A_i}e^{-dN_i}].
+\]
+For $q_i>0$, conditional Jensen yields
+$\E_0N_i\ge q_i\log(q_i/\delta)/d$. A negative right side is still a
+valid lower bound; for $q_i=0$ interpret $q_i\log(q_i/\delta)$ as zero.
+The function $x\log(x/\delta)$ is convex on $[0,1]$. Since
+$\sum_iq_i=K-1$, summing and using Jensen gives
+\[
+ \E_0\tau=\sum_i\E_0N_i
+       \ge\frac1d\sum_i q_i\log(q_i/\delta)
+       \ge\frac{K-1}{d}\log\frac{K-1}{K\delta}.
+\]
+Finally $d\le4\varepsilon$ and $(K-1)/K\ge1/2$.
+\end{proof}
+
+Thus the $K/\varepsilon$ component of the upper bound cannot uniformly
+vanish even when every observed instance variance is zero. This lower
+bound applies to the singleton-action family and uniform safety over the
+full bounded-law class; it is not asserted for every overlapping-support
+family, or when determinism is known in advance. It does not match the
+remaining $\log K$ factors or prove a lower bound for the variance sum.
+
+\subsection{Scope and verification}
+The resolved issue is heterogeneous total cost, including a pilot that
+adapts separately at every coordinate. The validator also permits a
+specific form of validation-selected retained witness, paid by simultaneous
+retained-coordinate coverage. It remains conditional-mean robust and does
+not use a working GP variance as a statistical certificate.
+
+All terminals in the declared finite universe are still covered; this
+is not a free discovery theorem for constrained DAGs. Direct mixture
+geometry, correlation benefits, validation-selected actions, and sharp
+instance optimality are not supplied by this construction. C10 and C11
+are complementary proposed validators with different costs and strengths.
+
+The \href{run:program_C_checks_V11.py}{deterministic diagnostics} check
+budget algebra, width and margin constants, explicit thresholds, and cost
+summations. They generate no observations or empirical performance claims.
+The \href{run:program_C_validation_review_V11.json}{review record} records
+proof self-review, version preservation, compilation, and visual inspection.
+These checks are not formal verification or an independent novelty audit.
+No experiments, simulations, production changes, or manuscript edits were
+made in this round. Further development should be driven by a concrete
+remaining application gap rather than adding generality for its own sake.
+
+
+% Appended iteration V12; all prior text preserved.
+\clearpage
+\section{Iteration V12: reusable certificates and gap-sensitive cost}
+\label{sec:c12-reuse}
+\noindent\textbf{Added 28 November 2026; mathematics only.}
+C11 resolves heterogeneous noise but still estimates every terminal to a
+precision proportional to the final tolerance. The worthwhile remaining
+gap is to avoid that work when a terminal is already inferior, or one
+action retains all the difficult near-maximizers. Here we reuse valid
+interval records, stop measuring resolved terminals, and allow the final
+action to be selected from the same observations. We prove an
+\emph{unconditional} expected observation bound, including the cost of
+rare erroneous eliminations. A statement only on a good event would not
+establish that bound.
+
+Confidence-based elimination is classical: see
+\href{https://www.jmlr.org/papers/v7/evendar06a.html}{Even-Dar, Mannor,
+and Mansour (2006), JMLR 7, 1079--1105}, and the sequential-confidence
+reference in C10. We do not claim invention of elimination or general
+confidence sequences. The result below combines C11's conditional-mean,
+unknown-variance precision routine with retained-set certificates,
+explicit action-search costs, and control of the bad-event contribution.
+No experiment or production implementation is supplied.
+
+\subsection{Declaration, budgets, and persistent records}
+Condition on an initial history of charged cost $N_{\rm init}$.
+Keep C9's finite known sampleable universe $[K]$, $K\ge2$, and a finite
+family $\mathcal A$ of nonempty proper retained sets $S_a\subset[K]$.
+Assume $\bigcup_a S_a=[K]$, and fix a known map $f$ with $i\in S_{f(i)}$.
+Support construction is an input cost, not a free DAG-discovery oracle.
+Keep the bounded fixed conditional means and conditional variance bounds
+\eqref{eq:c9-model}, \eqref{eq:c11-variances}; no independence or stationary
+variance is required. Let $0<\varepsilon\le1/4$ and $0<\delta<1/2$.
+
+Declare a possibly empty pool $\mathcal A_0\subseteq\mathcal A$ before
+the new observations. Every action in this pool will be checked each
+outer round. The pool controls computation, and may be the whole family
+if that scan is affordable. The mandatory fallback $f(i)$ is available
+regardless of the pool. Define
+\begin{equation}\label{eq:c12-schedule}
+ r_m=2^{-m}/16,\qquad
+ M=\min\{m\ge0:r_m\le\varepsilon/8\},\qquad
+ \zeta=\frac{\delta\varepsilon^2}{64},\qquad
+ \eta=\frac{\zeta}{K(M+1)}.
+\end{equation}
+In particular $M\ge1$ and $\varepsilon/16<r_M\le\varepsilon/8$.
+The smaller internal error budget $\zeta$ is intentional: it controls
+expected cost on bad histories as well as correctness. Its logarithmic
+price is included below.
+
+Initialize $L_i=0$, $U_i=1$ and the active set $A=[K]$.
+When $\operatorname{Estimate}(i,r_m,\eta)$ from C11 returns
+$[\ell_i,u_i]$, update only
+\begin{equation}\label{eq:c12-records}
+                 L_i\leftarrow\max\{L_i,\ell_i\},\qquad
+                 U_i\leftarrow\min\{U_i,u_i\}.
+\end{equation}
+These are persistent endpoint records. They are not declared to be new
+observations or independent estimates. On exceptional histories they can
+cross; the rules below remain defined even when $L_i>U_i$.
+No repair, restart, or uncharged resampling is hidden in that case.
+
+At outer round $m=0,\ldots,M$, proceed as follows.
+\begin{enumerate}
+\item Call $\operatorname{Estimate}(i,r_m,\eta)$ once for every currently
+active terminal in a fixed order, updating the records after each call.
+All its calibration and evaluation observations are new and charged.
+\item Set $b=\max_i L_i$ and choose the least index $w$ attaining it.
+Check every action in $\mathcal A_0$ and the fallback $f(w)$.
+Return any one passing
+\begin{equation}\label{eq:c12-action-test}
+             \max_{z\notin S_a}U_z
+                   \le\varepsilon+\max_{y\in S_a}L_y.
+\end{equation}
+The choice among passing actions may use all observations. Additional
+boundedly many proposed actions may also be checked by this same test.
+\item If none passes, archive every active $i$ satisfying
+\begin{equation}\label{eq:c12-archive}
+                         U_i\le b+\varepsilon/2.
+\end{equation}
+Keep its endpoint records, remove it from $A$, and advance the round.
+\end{enumerate}
+An archived terminal is still represented in every relevant outsider
+maximum. Thus archiving stops measurements; it does not silently drop a
+constraint. The quantity $b$ is nondecreasing, so every archived terminal
+continues to satisfy $U_i\le b+\varepsilon/2$ at later rounds.
+
+\subsection{Safety under data-dependent action selection}
+\begin{theorem}[Simultaneous reuse and safety]\label{thm:c12-safe}
+Conditional on every initial history, with probability at least $1-\zeta$,
+all endpoint records at all decision rounds cover their terminal means.
+On this event every action passing \eqref{eq:c12-action-test} is
+$\varepsilon$-correct, even if its action, retained witness, and selection
+time depend on the observations. In particular, the policy is
+$\delta$-safe.
+\end{theorem}
+\begin{proof}
+There are at most $K(M+1)$ possible calls. A reached call has conditional
+coverage failure probability at most $\eta$ by
+Lemma~\ref{lem:c11-single-safety}, conditional on its entire entry history.
+An unreached call contributes no failure. Averaging these conditional
+bounds and taking a union bound gives an event $\mathcal G$ of probability
+at least $1-K(M+1)\eta=1-\zeta$ on which every returned interval covers.
+The initial intervals cover because $\theta_i\in[0,1]$. Taking the maximum
+of valid lower bounds and the minimum of valid upper bounds preserves
+$L_i\le\theta_i\le U_i$ at every subsequent decision, including for
+archived terminals. Hence, for any passing action,
+\[
+ \max_{z\notin S_a}\theta_z\le\max_{z\notin S_a}U_z
+ \le\varepsilon+\max_{y\in S_a}L_y
+ \le\varepsilon+\max_{y\in S_a}\theta_y.
+\]
+The implication holds simultaneously for all actions because it is a
+deterministic consequence of the coordinate event. No error union over
+actions, witnesses, or selection times is needed. Finally $\zeta\le\delta$.
+\end{proof}
+
+Unlike C11's one-offending-outsider argument, this proof pays for
+simultaneous coverage of all queried coordinates and rounds. It therefore
+permits action selection and endpoint reuse that C11 did not permit.
+It does not grant unrestricted peeking inside an Estimate block: C11's
+internal paid stages remain unchanged.
+
+\begin{theorem}[Completion on every observation path]\label{thm:c12-finite}
+The policy returns by the end of round $M$, on every path with bounded
+observations. This does not require the coverage event $\mathcal G$.
+Every precision call and every finite action scan also terminates.
+\end{theorem}
+\begin{proof}
+After a current call, its returned endpoints have width at most $2r_m$.
+For a terminal active at the start of the round, its updated records obey
+$U_i\le u_i\le\ell_i+2r_m\le b+2r_m$, irrespective of coverage or
+crossed old records. Archived terminals have $U_i\le b+\varepsilon/2$.
+If the active set were empty, this latter inequality would hold for every
+terminal and the fallback would already pass. Otherwise, at round $M$,
+$2r_M\le\varepsilon/4$, so every terminal satisfies
+$U_i\le b+\varepsilon/2$. Since $w\in S_{f(w)}$ and $L_w=b$, the
+fallback passes \eqref{eq:c12-action-test}. Each call terminates by C11's
+deterministic Hoeffding cap; there are only finitely many calls and
+bounded scans. In particular, the policy never needs to execute a round
+beyond $M$.
+\end{proof}
+
+\subsection{Terminal gaps and the benefit of retaining a near-optimal group}
+Define the analysis-only quantities
+\begin{align}
+ \theta_*&=\max_i\theta_i,\qquad \Delta_i=\theta_*-\theta_i,\nonumber\\
+ \Gamma_0&=\max_{a\in\mathcal A_0}
+                   \left(\theta_*-\max_{z\notin S_a}\theta_z\right),
+ \qquad \max\varnothing:=0,\label{eq:c12-gap}\\
+ g_i&=\max\{\varepsilon,\Delta_i,\Gamma_0\},\qquad
+ k_i=\min\{m\ge0:r_m\le g_i/8\}.\nonumber
+\end{align}
+Thus $\varepsilon\le g_i\le1$ and $0\le k_i\le M$.
+An action omitting any global maximizer has displayed gap zero.
+A positive $\Gamma_0$ means the searched pool contains an action retaining
+all global maximizers and separated from its outsiders. Neither the
+means, these gaps, nor the variance bounds are supplied to the policy.
+
+\begin{lemma}[No late queries on the coverage event]\label{lem:c12-stop-gaps}
+On $\mathcal G$, terminal $i$ is never queried in a round $m>k_i$.
+\end{lemma}
+\begin{proof}
+First ignore $\Gamma_0$, and let $m_i$ be the first round with
+$r_{m_i}\le\max\{\varepsilon,\Delta_i\}/8$.
+When $\Delta_i<\varepsilon$, $m_i=M$ and the claim follows from
+Theorem~\ref{thm:c12-finite}. For $\Delta_i\ge\varepsilon$, suppose
+terminal $i$ is still active at round $m_i$ and the policy has not returned.
+Fix a global maximizer $i_*$. If it was active at the start of this round,
+then on $\mathcal G$ its new lower endpoint gives $b\ge\theta_*-2r_{m_i}$.
+Also $U_i\le\theta_i+2r_{m_i}$, so
+\[
+                    U_i-b\le-\Delta_i+4r_{m_i}
+                                  \le-\Delta_i/2\le\varepsilon/2.
+\]
+If $i_*$ was archived earlier, its valid upper bound at archiving implies
+$\theta_*\le b_{\rm old}+\varepsilon/2$. Monotonicity gives
+$b\ge\theta_*-\varepsilon/2$, and hence
+\[
+          U_i-b\le-\Delta_i+2r_{m_i}+\varepsilon/2
+                        \le-3\Delta_i/4+\varepsilon/2\le\varepsilon/2.
+\]
+Thus $i$ is archived by the end of round $m_i$, unless return occurs first.
+
+Next suppose $\Gamma_0>\varepsilon$ and let $m_0$ be the first round
+with $r_{m_0}\le\Gamma_0/8$. Choose a pool action $a_0$ attaining
+$\Gamma_0$. If a global maximizer was active in this round, then
+$b\ge\theta_*-2r_{m_0}>\theta_*-\Gamma_0$.
+If it was previously archived, then
+$b\ge\theta_*-\varepsilon/2>\theta_*-\Gamma_0$.
+Since every lower endpoint is valid on $\mathcal G$, a terminal attaining
+$b$ cannot be outside $S_{a_0}$. Therefore
+$\max_{y\in S_{a_0}}L_y=b$.
+Archived outsiders satisfy $U_z\le b+\varepsilon/2$.
+For an active outsider, $U_z\le\theta_*-\Gamma_0+2r_{m_0}$, while
+\[
+ b\ge\theta_*-\max\{2r_{m_0},\varepsilon/2\}.
+\]
+Consequently
+\[
+ U_z-b\le-\Gamma_0+2r_{m_0}
+                    +\max\{2r_{m_0},\varepsilon/2\}<0.
+\]
+The mandatory scan of $a_0$ therefore passes, and the policy returns
+by this round. When $\Gamma_0\le\varepsilon$, use the deterministic
+round-$M$ bound instead. Combining the terminal and global stopping
+rounds gives exactly $k_i$ in \eqref{eq:c12-gap}.
+\end{proof}
+
+The pool qualification matters. A large gap for an action never checked
+does not improve this theorem. Taking $\mathcal A_0=\varnothing$ gives
+the ordinary terminal-gap guarantee with only one fallback scan per round;
+taking a larger fixed pool trades more checking work for a possible gain
+from retaining the whole difficult group.
+
+\subsection{Unconditional expected total observations}
+For every terminal and outer round, use C11's scales
+\begin{equation}\label{eq:c12-D}
+ D_{i,m}=\min\left\{\frac1{2r_m^2},\
+                  128\left(\frac{s_i}{r_m^2}+\frac1{r_m}\right)\right\}.
+\end{equation}
+Define common explicit constants
+\begin{align}
+ D_H&=\frac1{2r_M^2},\nonumber\\
+ Q_*&=\log(8/\eta)+1+2\log3+3\log(32D_H)+6,
+ \qquad C_*=128Q_*+16.\label{eq:c12-constants}
+\end{align}
+The conditional expected cost of a reached call $(i,m)$ is at most
+$C_*D_{i,m}$ by Theorem~\ref{thm:c11-single-cost}; this includes every
+calibration, evaluation, and failed internal precision stage.
+
+\begin{theorem}[Explicit gap-sensitive expected cost]\label{thm:c12-cost}
+For every fixed initial history, the policy satisfies
+\begin{align}
+ \E\tau
+ &\le N_{\rm init}+2C_*\sum_i
+                       (D_{i,k_i}+\zeta D_{i,M})\nonumber\\
+ &\le N_{\rm init}+2C_*(1+\delta/64)\sum_i D_{i,k_i}.
+                                                        \label{eq:c12-cost}
+\end{align}
+In particular, with absolute implicit constants,
+\begin{equation}\label{eq:c12-order}
+ \E\tau\le N_{\rm init}+
+ O\!\left[\sum_{i=1}^K\left(\frac{s_i}{g_i^2}+\frac1{g_i}\right)
+                \left(\log\frac K\delta+\log\frac1\varepsilon\right)\right].
+\end{equation}
+This is an unconditional expected bound over the new observations, not
+an expectation conditional on $\mathcal G$. A random initial cost requires
+integrability when the initial history is averaged out.
+\end{theorem}
+\begin{proof}
+Let $E_{i,m}$ be the event that call $(i,m)$ is entered. Its cost is zero
+if it is not entered. Conditional on its entry history, its expected cost
+is at most $C_*D_{i,m}$. The tower property therefore bounds its
+unconditional expected contribution by
+$\Pr(E_{i,m})C_*D_{i,m}$. No independence between a call's length and
+the confidence event is assumed. For $m\le k_i$ use probability at most
+one. For $m>k_i$, Lemma~\ref{lem:c12-stop-gaps} implies
+$E_{i,m}\subseteq\mathcal G^c$, and thus $\Pr(E_{i,m})\le\zeta$.
+
+Halving the precision multiplies each branch in \eqref{eq:c12-D}
+by a factor between two and four, so
+\[
+ 2D_{i,m}\le D_{i,m+1}\le4D_{i,m},\qquad
+                         \sum_{m=0}^q D_{i,m}\le2D_{i,q}.
+\]
+Summing the call contributions gives the first line of
+\eqref{eq:c12-cost}. More generally, for $r'\le r$, each branch obeys
+$D_i(r')\le(r/r')^2D_i(r)$; the same holds for their minimum.
+Since $r_{k_i}\le1/16$ and $r_M>\varepsilon/16$,
+\[
+ D_{i,M}\le\varepsilon^{-2}D_{i,k_i},\qquad
+                 \zeta D_{i,M}\le(\delta/64)D_{i,k_i}.
+\]
+This proves the second line, including the bad-history cost.
+
+Minimality of $k_i$ gives $r_{k_i}\ge g_i/16$ (including $k_i=0$).
+Hence
+\[
+ D_{i,k_i}\le32768\frac{s_i}{g_i^2}+2048\frac1{g_i}.
+\]
+Also $D_H<128/\varepsilon^2$ and
+$\log(1/\eta)=\log(64K(M+1)/(\delta\varepsilon^2))$.
+Since $M=O(1+\log(1/\varepsilon))$, substitution in
+\eqref{eq:c12-constants} proves \eqref{eq:c12-order}.
+\end{proof}
+
+The smaller internal budget is not cosmetic. If one merely used global
+coverage error $\delta$, this argument would leave a term proportional to
+$\delta\sum_iD_{i,M}$, which can restore an inverse-square dependence on
+$\varepsilon$ even when all relevant gaps are large. Spending
+$\delta\varepsilon^2/64$ absorbs that term while adding only logarithmic
+cost. This is a sufficient construction, not an optimal confidence schedule.
+
+\subsection{Deterministic caps and charged computation}
+Let $\ell_*$ be the first integer at least one such that
+\begin{equation}\label{eq:c12-cap}
+ 2^{\ell_*}\ge D_H[\log(8/\eta)+1+3\ell_*\log2].
+\end{equation}
+C11's Hoeffding argument shows that every call terminates by internal
+stage $\ell_*$, since its precision is at least $r_M$.
+Both blocks together cost fewer than $4\cdot2^{\ell_*}$ observations.
+Thus, pathwise,
+\begin{equation}\label{eq:c12-pathwise}
+          \tau-N_{\rm init}<4K(M+1)2^{\ell_*}.
+\end{equation}
+This cap also covers incorrect interval histories. The gap-sensitive
+gain is in \eqref{eq:c12-cost}, not in the conservative cap.
+
+Write $J=|\mathcal A_0|$. With supplied membership tables, a direct
+certificate scan costs $O(K)$ per action, hence $O(K(J+1))$ per round
+including the fallback. Endpoint updates and archiving cost $O(K)$ per
+round. If extra proposals are allowed, include their bounded construction
+and scan cost $P$ per round. There is no optimization oracle hidden here.
+Support reading and building the map $f$ have a separate initial charge
+$C_{\rm support}$.
+
+The internal grid work per call is $O((\ell_*+1)^2)$; observation updates
+are linear in its observation count. As in C11, logarithm enclosure
+construction at internal stage $\ell$ costs
+$O(1+\log(1/\eta)+\log(\ell+2))$ scalar operations.
+Consequently a valid expected arithmetic-operation bound is
+\begin{align}
+ C_{\rm support}+C_{\rm init}
+ +O\bigl(&\E(\tau-N_{\rm init})
+ +K(M+1)(\ell_*+1)
+       [\ell_*+1+\log(1/\eta)+\log(\ell_*+2)]\nonumber\\
+ &+(M+1)[K(J+1)+P]\bigr).\label{eq:c12-work}
+\end{align}
+These are scalar-operation counts, not bit-complexity bounds. C11's
+square-root-free comparisons and prescribed rational output radii still
+apply. The proofs concern exact data/arithmetic; outward enclosures
+preserve safety, but their widths must be charged for any completion
+bound. A huge searched action pool can erase the observation savings in
+wall-clock computation, which is why $J$ is explicit.
+
+\subsection{What improves, and what remains open}
+For a concrete symbolic example, suppose a pool action retains a nonempty
+proper group of terminals of mean $3/4$, and all its outsiders have mean
+$1/4$. The coverage assumption is supplied by the full action family, not
+necessarily by this one-action pool. Then $\Gamma_0=1/2$ and every
+$g_i\ge1/2$. Bound \eqref{eq:c12-order} becomes
+\[
+ N_{\rm init}+O\!\left[(\sum_i s_i+K)
+              (\log(K/\delta)+\log(1/\varepsilon))\right].
+\]
+It does not require resolving ties within the retained group to accuracy
+$\varepsilon$. In contrast, C11's sufficient bound uses precision
+$\varepsilon/16$ at every coordinate. This is a comparison of mathematical
+upper bounds, not simulated or measured performance. The logarithmic
+dependence on $\varepsilon$ remains in this construction.
+
+If the pool is empty, the terminal gaps still permit early archiving;
+there is no promised group-retention improvement for an action never
+checked. If all relevant gaps vanish, $g_i=\varepsilon$ and the order
+reduces to C11's worst-case scale. The singleton-action lower bound in
+C11 is consistent: at its all-zero instance all these gaps are zero.
+
+The result closes a specific gap: reuse of certified evidence, safe
+adaptive action selection, and an expected total cost sensitive to both
+terminal gaps and a searched action's outsider separation. It still
+requires the finite known covered universe, measures every terminal at
+least in the first round, and uses coordinate rather than direct-mixture
+geometry. Unknown DAG discovery, general optimal instance complexity,
+and sharp removal of logarithmic factors remain outside the claim.
+
+The \href{run:program_C_checks_V12.py}{deterministic algebra diagnostics}
+check schedules, margin inequalities, geometric sums, scale comparisons,
+and the symbolic group example. They generate no reward observations.
+The \href{run:program_C_validation_review_V12.json}{review record}
+documents primary-agent proof self-review, cumulative preservation,
+compilation, and visual inspection. Neither constitutes formal verification
+or an independent novelty review. No experiments, simulations, production
+changes, or manuscript edits were performed.
+
+
+% Appended iteration V13; all prior text preserved.
+\clearpage
+\section{Iteration V13: scale budgets and exact separated certificates}
+\label{sec:c13-scale}
+\noindent\textbf{Added 28 November 2026; mathematics only.}
+C12's bound still pays $\log(1/\varepsilon)$ even when a checked action
+retains a well-separated group. Its internal budget is chosen in advance
+as $\delta\varepsilon^2/64$ to protect against costly erroneous
+eliminations. Here we replace that global protection by finite restarted
+epochs with confidence budgets determined by the current scale.
+The resulting expected bound is independent of $\varepsilon$ whenever
+the searched action pool has a fixed positive outsider separation.
+It also permits exact certification at $\varepsilon=0$ under that
+separation condition.
+
+This improvement has a price: coarse terminals can be measured again in
+later epochs. We quantify that repetition rather than claiming uniform
+dominance over C12. Evidence is retained within an epoch and deliberately
+reset between epochs. All repeated observations and action scans are
+charged. The concentration and elimination ingredients remain those of
+C11--C12, with classical background in
+\href{https://www.jmlr.org/papers/v7/evendar06a.html}{Even-Dar et al.
+(2006)} and \href{https://arxiv.org/abs/1810.08240}{Howard et al. (2021)}.
+No new general concentration inequality, optimality theorem, experiment,
+or implementation is claimed.
+
+\subsection{A policy whose budgets do not use the final tolerance}
+Keep C12's finite known covered universe, proper nonempty supports,
+fallback map $f$, fixed fully checked pool $\mathcal A_0$, and conditional
+mean and variance assumptions. Condition throughout on an initial history
+with charged cost $N_{\rm init}$. Allow
+$0\le\varepsilon\le1/4$, $0<\delta<1/2$.
+For epochs $h=0,1,\ldots$, set
+\begin{equation}\label{eq:c13-budgets}
+ r_m=2^{-m}/16,\qquad
+ \zeta_h=\frac{\delta}{16^{h+1}},\qquad
+ \eta_h=\frac{\zeta_h}{K(h+1)},\qquad \rho=\delta/16<1/32.
+\end{equation}
+These confidence levels do not depend on $\varepsilon$.
+
+At entry to epoch $h$, initialize $L_i=0$, $U_i=1$, and all terminals
+active. Run the C12 endpoint-update, action-test, and archiving rules for
+inner rounds $m=0,\ldots,h$, using
+$\operatorname{Estimate}(i,r_m,\eta_h)$ for each active terminal.
+Thus a passing action satisfies
+\begin{equation}\label{eq:c13-test}
+        \max_{z\notin S_a}U_z
+               \le\varepsilon+\max_{y\in S_a}L_y,
+\end{equation}
+and otherwise a terminal is archived when $U_i\le b+\varepsilon/2$,
+where $b=\max_iL_i$.
+Every inner round checks all actions in $\mathcal A_0$ and the fallback
+$f(w)$ for a maximizer $w$ of the stored lower endpoints.
+If an action passes, return it. If no action passes by the end of inner
+round $h$, end this epoch and begin epoch $h+1$ with fresh records.
+
+All calls use new calibration and evaluation observations. Within an
+epoch, archived upper bounds remain in the outsider tests. Across epochs,
+old observations may remain in the transcript, but neither old records nor
+old samples are inserted as fresh certified data. Extra bounded proposals
+are allowed only through the same certificate and with their costs charged.
+The specified fixed pool is still checked in full.
+
+\begin{theorem}[Safety across epochs]\label{thm:c13-safe}
+The probability of ever returning an incorrect action is at most
+$\sum_{h\ge0}\zeta_h=\delta/15<\delta$.
+This holds also at $\varepsilon=0$, without a separation assumption.
+Each individual epoch terminates after finitely many observations and
+scalar operations, even on an incorrect-interval history.
+\end{theorem}
+\begin{proof}
+Conditional on any epoch entry history, there are at most $K(h+1)$
+possible precision calls. Each reached call has conditional coverage error
+at most $\eta_h$. A union bound after averaging over call entry histories
+gives an epoch event $\mathcal G_h$ of conditional probability at least
+$1-\zeta_h$ on which every returned interval covers. All stored endpoint
+records then cover. The deterministic implication in
+Theorem~\ref{thm:c12-safe} makes every passing action correct, including
+one selected from the same data. That implication remains valid at
+$\varepsilon=0$. Sum the conditional epoch error bounds over reached
+epochs. The geometric sum is $\delta/15$; no independence of epochs is
+used. A precision call has a finite deterministic cap by C11, and an epoch
+has finitely many calls and bounded action scans whether or not coverage
+holds. Failure to certify at its horizon advances the epoch rather than
+waiting indefinitely inside it.
+\end{proof}
+
+\subsection{Conditional progress and completion}
+Use the analysis-only gaps
+\begin{align}
+ \theta_*&=\max_i\theta_i,\qquad \Delta_i=\theta_*-\theta_i,\nonumber\\
+ \Gamma_0&=\max_{a\in\mathcal A_0}
+       \left(\theta_*-\max_{z\notin S_a}\theta_z\right),
+       \qquad\max\varnothing:=0,\nonumber\\
+ G&=\max\{\varepsilon,\Gamma_0\},\qquad
+ g_i=\max\{G,\Delta_i\}.\label{eq:c13-gaps}
+\end{align}
+For the completion and cost results assume $G>0$ and define
+\begin{equation}\label{eq:c13-thresholds}
+ H=\min\{m\ge0:r_m\le G/8\},\qquad
+ k_i=\min\{m\ge0:r_m\le g_i/8\}.
+\end{equation}
+Then $0\le k_i\le H$. The policy does not know these quantities.
+In particular, at zero tolerance the sufficient condition is
+$\Gamma_0>0$: a searched action retains every global maximizer and has
+strictly smaller means outside it.
+
+\begin{lemma}[Progress inside one good epoch]\label{lem:c13-progress}
+On $\mathcal G_h$, no terminal $i$ is queried at an inner round greater
+than $k_i$. If $h\ge H$, the epoch returns an action by inner round $H$.
+The assertions refer only to rounds within the epoch horizon.
+\end{lemma}
+\begin{proof}
+If $G=\varepsilon>0$, the pathwise argument of
+Theorem~\ref{thm:c12-finite} makes the fallback pass by inner round $H$,
+regardless of coverage: active upper records are at most $b+2r_H$, and
+archived ones at most $b+\varepsilon/2$.
+If $G=\Gamma_0>\varepsilon$, choose a pool action $a_0$ attaining
+$\Gamma_0$. At inner round $H$, a global maximizer either is active,
+giving $b\ge\theta_*-2r_H$, or was archived, giving
+$b\ge\theta_*-\varepsilon/2$ on coverage. Hence
+$b>\theta_*-\Gamma_0$, and a terminal attaining the valid lower bound
+$b$ must belong to $S_{a_0}$. Archived outsiders have
+$U_z\le b+\varepsilon/2$, while active outsiders obey
+\[
+ U_z-b\le-\Gamma_0+2r_H+\max\{2r_H,\varepsilon/2\}<0.
+\]
+Thus $a_0$ passes. This reasoning includes $\varepsilon=0$ and covers
+the possible archiving of a maximizer: in that case coverage forces
+$b\ge\theta_*$.
+
+It remains to consider $k_i<H$. Then $g_i=\Delta_i>G\ge\varepsilon$.
+If terminal $i$ is still active at inner round $k_i$, the same two cases
+for a global maximizer give respectively
+\[
+ U_i-b\le-\Delta_i+4r_{k_i}\le-\Delta_i/2,
+ \quad\hbox{or}\quad
+ U_i-b\le-\Delta_i+2r_{k_i}+\varepsilon/2
+                          \le-3\Delta_i/4+\varepsilon/2.
+\]
+Both imply the archiving inequality. Thus $i$ is archived by the end of
+that round unless return occurs first. If $k_i=H$, the global stopping
+argument already proves the claim. No C12 assertion requiring positive
+tolerance has been assumed for the zero-tolerance case.
+\end{proof}
+
+\begin{theorem}[Completion and epoch tail]\label{thm:c13-complete}
+When $G>0$, the policy returns almost surely. If $T$ is the number of
+epochs executed, then
+\begin{equation}\label{eq:c13-epoch-tail}
+ \Pr\{\text{epoch }H+t\text{ is entered}\}\le\rho^t\quad(t\ge0),
+ \qquad \E T\le H+1+\frac{\rho}{1-\rho}.
+\end{equation}
+For $\varepsilon>0$, return additionally occurs on every bounded-data path
+by epoch $M=\min\{m:r_m\le\varepsilon/8\}$.
+At $\varepsilon=0$ the asserted termination is almost sure under
+$\Gamma_0>0$, not a uniform deterministic horizon.
+\end{theorem}
+\begin{proof}
+For every reached epoch $h\ge H$, conditional on its full entry history,
+failure to return implies $\mathcal G_h^c$ and has probability at most
+$\zeta_h\le\rho$. Multiply these conditional failure bounds to obtain
+\eqref{eq:c13-epoch-tail}, and sum the epoch reach probabilities for
+the expectation. Each epoch is finite by Theorem~\ref{thm:c13-safe}, so
+the vanishing tail proves almost-sure finite return. For positive tolerance,
+the horizon-$M$ epoch contains the deterministic fallback round from C12;
+resetting records cannot invalidate its pathwise width argument.
+\end{proof}
+
+\subsection{Cost of an epoch, including erroneous elimination}
+Use the C11 scales and bounds with variable precision, writing
+\begin{align}
+ D_{i,m}&=\min\{1/(2r_m^2),128(s_i/r_m^2+1/r_m)\},\nonumber\\
+ B_{i,m}(\eta)&=128D_{i,m}
+  [\log(8/\eta)+1+2\log3+3\log(32D_{i,m})+6]+16D_{i,m}.
+                                                        \label{eq:c13-B}
+\end{align}
+The conditional expected observation cost of a reached call $(i,m)$ in
+epoch $h$ is at most $B_{i,m}(\eta_h)$ by C11. Let
+\begin{equation}\label{eq:c13-Cdelta}
+                  C_\delta=2(1+5\delta/32).
+\end{equation}
+
+\begin{lemma}[Conditional epoch cost]\label{lem:c13-epoch-cost}
+Conditional on every entry history of epoch $h$, its expected observation
+cost is at most
+\begin{equation}\label{eq:c13-epoch-cost}
+                C_\delta\sum_i B_{i,\min\{k_i,h\}}(\eta_h).
+\end{equation}
+This bounds the entire epoch, on good and bad histories together.
+\end{lemma}
+\begin{proof}
+Put $q_i=\min\{k_i,h\}$. Inner calls at $m\le q_i$ have entry probability
+at most one. If $m>q_i$, entry implies $\mathcal G_h^c$ by
+Lemma~\ref{lem:c13-progress}, so its probability conditional on epoch entry
+is at most $\zeta_h$. At each call's entry history, its expected cost is
+bounded as above. The tower property therefore bounds its expected
+contribution by its entry probability times $B_{i,m}(\eta_h)$.
+This does not condition call cost on successful coverage.
+
+For fixed $\eta$, halving $r_m$ multiplies $D_{i,m}$ by a factor between
+two and four and increases its logarithmic factor. Thus
+\[
+              \sum_{m=0}^q B_{i,m}(\eta)\le2B_{i,q}(\eta).
+\]
+Consequently the epoch cost is at most
+$2\sum_i[B_{i,q_i}(\eta_h)+\zeta_h B_{i,h}(\eta_h)]$.
+For $q\le h$, let $A_h=\log(8/\eta_h)+1$.
+Since $A_h\ge4(h+1)\log2$, the scale ratio and the change of logarithmic
+factor give
+\begin{align*}
+ D_{i,h}/D_{i,q}&\le4^{h-q},\qquad
+ 3\log(D_{i,h}/D_{i,q})\le6(h-q)\log2\le\tfrac32 A_h,\\
+ B_{i,h}(\eta_h)&\le\tfrac52\,4^{h-q}B_{i,q}(\eta_h).
+\end{align*}
+The additive $16D$ term is included by viewing $B/(128D)$ as its bracket
+plus $1/8$, which is at least $A_h$. Therefore
+\[
+ \zeta_h B_{i,h}(\eta_h)
+ \le\frac{5\delta}{32}\,4^{-h-q}B_{i,q}(\eta_h)
+ \le\frac{5\delta}{32}B_{i,q}(\eta_h).
+\]
+Substitution proves \eqref{eq:c13-epoch-cost}. This is where scale-based
+budgets control costly bad histories without using a final tolerance.
+\end{proof}
+
+\subsection{Explicit expected total cost and its tradeoff}
+Let $c_0=4\log2+1$. All quantities below are conditional on the fixed
+initial history.
+\begin{theorem}[Expected cost without a final-tolerance logarithm]
+\label{thm:c13-total}
+If $G>0$, the total observation count satisfies
+\begin{align}
+ \E\tau\le N_{\rm init}+C_\delta\sum_i\Bigg[
+ &\left(H-k_i+2+\frac{\rho}{1-\rho}\right)B_{i,k_i}(\eta_H)
+ \nonumber\\[-2pt]
+ &+128D_{i,k_i}c_0\frac{\rho}{(1-\rho)^2}\Bigg].
+                                                        \label{eq:c13-total}
+\end{align}
+In particular, with absolute implicit constants,
+\begin{equation}\label{eq:c13-order}
+ \E\tau\le N_{\rm init}+
+ O\!\left[\sum_i\left(\frac{s_i}{g_i^2}+\frac1{g_i}\right)
+       \left(1+\log\frac{g_i}{G}\right)
+       \left(\log\frac K\delta+\log\frac1G\right)\right].
+\end{equation}
+All calibration, evaluation, failed precision stages, failed epochs, and
+repeated coarse measurements are included. Random initial costs require
+integrability when averaging the initial history.
+\end{theorem}
+\begin{proof}
+For epochs $h\le H$ bound the entry probability by one and use
+Lemma~\ref{lem:c13-epoch-cost}. For each terminal, monotonicity in the
+confidence error and geometric growth in the precision level give
+\begin{align*}
+ \sum_{h=0}^{k_i-1} B_{i,h}(\eta_h)
+ &\le\sum_{h=0}^{k_i-1} B_{i,h}(\eta_H)
+ \le B_{i,k_i}(\eta_H),\\
+ \sum_{h=k_i}^{H}B_{i,k_i}(\eta_h)
+ &\le(H-k_i+1)B_{i,k_i}(\eta_H).
+\end{align*}
+The empty first sum when $k_i=0$ is harmless. For $h=H+t$, $t\ge1$,
+the epoch entry probability is at most $\rho^t$, and
+\[
+ \log(1/\eta_{H+t})-\log(1/\eta_H)
+ =4t\log2+\log\frac{H+t+1}{H+1}\le c_0t.
+\]
+Since $B_{i,k_i}$ is affine in $\log(1/\eta)$ with slope $128D_{i,k_i}$,
+its tail contribution is bounded using
+$\sum_{t\ge1}\rho^t=\rho/(1-\rho)$ and
+$\sum_{t\ge1}t\rho^t=\rho/(1-\rho)^2$.
+Applying the conditional epoch cost bound at each reached epoch proves
+\eqref{eq:c13-total}; epoch length and epoch success need not be independent.
+
+For the order bound, minimality of $k_i$ gives
+$r_{k_i}\ge g_i/16$, including the case $k_i=0$. Thus
+$D_{i,k_i}\le32768s_i/g_i^2+2048/g_i$.
+Also $r_H\ge G/16$ and $r_{k_i}\le g_i/8$, so
+$H-k_i\le1+\log_2(g_i/G)$.
+We have $H=O(1+\log(1/G))$, and
+\[
+ \log(1/\eta_H)
+     =\log(K(H+1)/\delta)+4(H+1)\log2,
+ \qquad D_{i,k_i}\le128/g_i^2.
+\]
+Since $g_i\ge G$, substitution in \eqref{eq:c13-B} bounds its logarithmic
+factor by $O(\log(K/\delta)+\log(1/G))$.
+The geometric tail constants are uniformly bounded because $\rho<1/32$.
+This proves \eqref{eq:c13-order}.
+\end{proof}
+
+The factor $1+\log(g_i/G)$ is the price of restarting: terminals resolved
+at coarse scales can be revisited while the policy searches for the
+global certificate scale. It can make this bound worse than C12 when
+some terminals are easy but $G$ is small. We have removed C12's artificial
+dependence on an arbitrarily tiny requested tolerance in the separated
+case, not proved that restarting always improves sampling.
+
+\subsection{Exact certification and a necessary limitation}
+\begin{corollary}[Uniform bound down to zero tolerance]\label{cor:c13-exact}
+Fix a declared action pool with $\Gamma_0>0$. For every
+$0\le\varepsilon\le\min\{1/4,\Gamma_0\}$, the policy is $\delta$-safe,
+returns almost surely, and has the same upper bound
+\eqref{eq:c13-total} with
+$G=\Gamma_0$ and $g_i=\max\{\Gamma_0,\Delta_i\}$.
+At $\varepsilon=0$ its returned action retains a global maximizer except
+with probability at most $\delta/15$.
+\end{corollary}
+\begin{proof}
+All displayed gaps, cutoff indices, and confidence levels in the bound
+are independent of $\varepsilon$ throughout this range. Apply the previous
+theorems. At zero tolerance, correctness is exactly
+$\max_{z\notin S_a}\theta_z\le\max_{y\in S_a}\theta_y$, which means the
+retained set contains at least one global maximizer. Multiple equal
+maximizers inside a separated retained set cause no difficulty.
+\end{proof}
+
+For example, if a checked action retains all terminals of mean $3/4$ and
+its outsiders have mean $1/4$, then $G=1/2$, $g_i=1/2$, and $H=k_i=0$.
+The expected observation bound is
+$N_{\rm init}+O((\sum_i s_i+K)\log(K/\delta))$, even at zero tolerance.
+No simulation or performance comparison is being asserted.
+
+\begin{proposition}[No universal exact completion at a tie]
+\label{prop:c13-tie}
+For $K\ge2$ singleton actions and $\delta<1-1/K$, no procedure that is
+$\delta$-safe at zero tolerance over all bounded iid terminal laws can
+return after finitely many observations almost surely at the all-zero
+instance.
+\end{proposition}
+\begin{proof}
+Suppose it could. Let $N_i$ be its number of observations of terminal $i$
+at return, and let $A_i$ be the event of returning another terminal, all
+under the zero law. Change only terminal $i$ to Bernoulli mean $0<p<1$.
+Every return in $A_i$ is wrong at zero tolerance. The stopped-transcript
+likelihood argument of Theorem~\ref{thm:c11-lower} gives
+\[
+            \delta\ge\E_0[\boldsymbol1_{A_i}(1-p)^{N_i}].
+\]
+As $p\downarrow0$, almost-sure finite return makes $N_i$ finite almost
+surely. Monotone convergence gives $\Pr_0(A_i)\le\delta$.
+But if exactly one singleton is returned,
+$\sum_i\Pr_0(A_i)=K-1$, contradicting $K\delta<K-1$.
+The argument does not assume a finite expected stopping time.
+\end{proof}
+
+This establishes why the zero-tolerance completion claim needs an
+instance condition. Positive searched-pool separation is sufficient here;
+it is not claimed necessary on every overlapping-support family.
+
+\subsection{Arithmetic accounting and scope}
+Let $J=|\mathcal A_0|$ and $L=\log(16K/\delta)$.
+At epoch $h$, put $D_{H,h}=1/(2r_h^2)$, $A_h=\log(8/\eta_h)+1$ and
+\[
+ Q_h=A_h+2\log3+3\log(32D_{H,h})+6,\qquad
+ \bar\ell_h=\left\lceil\log_2(16D_{H,h}Q_h)\right\rceil.
+\]
+C11's closed-threshold argument gives
+$2^{\bar\ell_h}\ge D_{H,h}(A_h+3\bar\ell_h\log2)$.
+Thus every call in this epoch stops by internal stage $\bar\ell_h$,
+and $\bar\ell_h=O(L+h+1)$. The epoch has a deterministic observation cap
+$4K(h+1)2^{\bar\ell_h}$. This cap is only used for finiteness, not in
+place of the variance-sensitive expectation proof.
+
+There are at most $K(h+1)$ calls. Their grid and logarithm-construction
+work, excluding observation updates, is
+$O(K(h+1)(L+h+1)^2)$. Scans, record resets, and archiving cost
+$O((h+1)[K(J+1)+P])$, where $P$ bounds any extra proposal work and scans
+per inner round. Initial support preparation remains a separate charge.
+Summing through $H$, then using the geometric epoch reach bound and
+the finite first three geometric moments, gives
+\begin{align}
+ \E[\text{scalar operations}]\le C_{\rm support}+C_{\rm init}
+ +O\bigl(&\E(\tau-N_{\rm init})
+       +K(H+1)^2(L+H+1)^2\nonumber\\
+       &+[K(J+1)+P](H+1)^2\bigr).\label{eq:c13-work}
+\end{align}
+For completeness, with $a=H+1$ and $b=L+H+1$, the tail polynomial is
+$(a+t)(b+t)^2=ab^2+(b^2+2ab)t+(2b+a)t^2+t^3$.
+Each sum against $\rho^t$, $t\ge1$, is uniformly bounded by its standard
+geometric-moment formula for $\rho<1/32$. The pre-$H$ sum is at most
+$a(a+1)b^2/2$. This proves the stated order and counts the repeated
+computation. At fixed positive $\Gamma_0$, the arithmetic bound is also
+uniform as $\varepsilon\downarrow0$.
+
+All bounds concern the known finite covered universe, exact data, and
+scalar arithmetic. Finite-precision enclosures need their own charged
+widths; these are not bit-complexity bounds. No hidden action discovery,
+free screening, or general instance optimality is supplied. Every epoch
+starts by measuring every terminal. C12 can be preferable when avoiding
+repetition matters more than removing the final-tolerance logarithm.
+
+The \href{run:program_C_checks_V13.py}{deterministic diagnostics} check
+confidence sums, gap margins, scale ratios, bad-history absorption,
+restart sums, geometric moments, and the symbolic separated-group case.
+They generate no reward observations. The
+\href{run:program_C_validation_review_V13.json}{review record} records
+primary-agent proof self-review, source preservation, compilation, and
+visual review. These are not formal verification or an independent
+novelty audit. No experiments, simulations, production changes, or
+manuscript edits were made.
+
 \end{document}

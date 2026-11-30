@@ -1,14 +1,20 @@
 /-
-Joint Root Certification: reviewer-facing index of all 62 numbered results of the manuscript.
+Joint Root Certification: reviewer-facing index of the 62 numbered results of the earlier
+manuscript version (the 87 results added later are indexed in `Manuscript2.lean`,
+`Manuscript3.lean` and `Manuscript4.lean`).
 -/
 import JointRootCert
 
 /-!
 # Index of the manuscript's numbered results
 
-One section per numbered result of `manuscript/joint_cert_manuscript.tex` (62 results), in the
-order of the LaTeX source, which is also the order of the "Result-by-result status" table in
-`lean/README.md`. Numbers (Theorem 2.1, Lemma A.1, ...) are those of the compiled manuscript.
+This file covers the 62 numbered results of the earlier version of
+`manuscript/joint_cert_manuscript.tex`, one section per result, in the order of the LaTeX source.
+The current manuscript has 149 numbered results; the 87 added later are covered, with the same
+conventions, by `Manuscript2.lean`, `Manuscript3.lean` and `Manuscript4.lean`. Numbers (Theorem
+2.1, Lemma A.1, ...) are those of the compiled earlier version; the current source has new
+appendix sections, so the appendix letters after B have moved (for example `lem:bay-cs`, Lemma
+C.1 here, is Lemma D.1 in the current source). The LaTeX labels are unchanged.
 
 Each section contains
 
@@ -43,14 +49,14 @@ set_option linter.unusedVariables false
 
 namespace JointRootCert.Manuscript
 
-/-! ### `thm:bay-main-dual`: Theorem 2.1 (Exact joint ellipsoidal certificate and sparse witnesses) -/
+/-! ### `thm:bay-main-dual`: Theorem 2.1 (Exact minimax certification and sparse witnesses) -/
 
-/-- **Theorem 2.1** `thm:bay-main-dual`: Exact joint ellipsoidal certificate and sparse witnesses.
+/-- **Theorem 2.1** `thm:bay-main-dual`: Exact minimax certification and sparse witnesses.
 
-Manuscript: For any proper support S(a), its worst-case regret over the ellipsoid Θ_t is R_t(a) =
+Manuscript: For any proper support S(a), the worst-case regret over Θ_t is R_t(a) =
 [max_{z ∉ S(a)} D_t(z, S(a))]_+, where D_t(z, S) = min_{p ∈ Δ(S)} [g_{z,p}ᵀ m_t + β_t ‖L_tᵀ
-g_{z,p}‖₂]. There exists an optimal inside mixture with at most rank(L_t) + 1 nonzero entries. Any
-feasible mixture yields a certifying upper bound on D_t, also for singular covariance.
+g_{z,p}‖₂]. An optimal mixture exists with at most rank(L_t) + 1 nonzero entries. Every feasible
+mixture gives a certifying upper bound on D_t, including when the covariance is singular.
 
 Lean: `ellipsoid_certificate_iff` (`JointRootCert/Ellipsoid.lean`). The ellipsoid is `m +
 L(B₂(β))` for a linear map `L` between finite-dimensional inner product spaces, with no rank
@@ -107,7 +113,7 @@ theorem thm_bay_main_dual_value
       robustRegret S hS (env φ '' ellipsoid m L β) = max 0 (Sᶜ.sup' hSc (ellD φ S m L β)) :=
   @robustRegret_ellipsoid Z _ _ _ E _ _ _ F _ _ _ S β hS hSc hβ φ m L
 
-/-- Companion to Theorem 2.1 `thm:bay-main-dual`: an optimal inside mixture with at most rank(L) + 1
+/-- Companion to Theorem 2.1 `thm:bay-main-dual`: an optimal mixture with at most rank(L) + 1
 nonzero entries. Lean: `ellipsoid_sparse_witness` (`JointRootCert/Sparse.lean`). -/
 theorem thm_bay_main_dual_sparse
     {Z : Type u_1}
@@ -135,23 +141,27 @@ theorem thm_bay_main_dual_sparse
           Finset.card {y : ↥S | p y ≠ (0 : ℝ)} ≤ Module.finrank ℝ ↥(LinearMap.range L) + (1 : ℕ) :=
   @ellipsoid_sparse_witness Z _ _ _ E _ _ _ F _ _ _ S hS β hβ φ m L z
 
-/-! ### `thm:t4-finite-sample`: Theorem 2.2 (Finite-sample cost of safeguarded CD-Joint) -/
+/-! ### `thm:t4-finite-sample`: Theorem 2.2 (Finite-sample information progress) -/
 
-/-- **Theorem 2.2** `thm:t4-finite-sample`: Finite-sample cost of safeguarded CD-Joint.
+/-- **Theorem 2.2** `thm:t4-finite-sample`: Finite-sample information progress.
 
-Manuscript: Assume the fixed-feature, unit-noise model, a positive, nondecreasing self-normalized
-radius β_t, anytime-valid at level 0 < δ < 1, with liminf_{t→∞} β_t² log t / t = 0, a query
-dictionary containing all terminal features, and 0 < c_x ≤ c_max. Let L_φ = max_x ‖φ_x‖₂ and ε >
-0. On simultaneous confidence coverage, exact CD-Joint returns an ε-optimal root action and its
-cumulative query cost satisfies Σ_{t=1}^{τ} c_{x_t} ≤ 16 c_max (1 + L_φ²/λ) β_{τ-1}² / ε² ·
-log(det V_τ / λ^d).
+Manuscript: Assume the fixed-feature unit-noise model with λ > 0, a finite query dictionary
+containing all terminal features, costs 0 < c_x ≤ c_max, and a positive nondecreasing
+anytime-valid radius β_t at level 1 − δ satisfying liminf_{t→∞} β_t² log t / t = 0. Let L_φ =
+max_x ‖φ_x‖₂ and ε > 0. On simultaneous coverage, exact CD-Joint returns an ε-optimal action with
+cumulative cost C_τ = Σ_{s=1}^{τ} c_{x_s} bounded by C_τ ≤ 16 c_max (1 + L_φ²/λ) β_{τ-1}² / ε² ·
+log(det V_τ / λ^d). More generally, a safeguarded policy retaining at least γ of cumulative
+cost-weighted contrast progress, as ensured by the credit gate, returns under the same conditions
+with the right-hand side multiplied by 1/γ (for τ = 0, the cost is zero).
 
 Lean: `LiteralF1.t4_finite_sample` (`JointRootCert/LiteralF1.lean`). A run of Algorithm 1 is an
 infinite sequence with the first certified time `cdStop`; no stopping time is presupposed. The
-liminf is taken in `EReal`. The main theorem holds for any radius with the stated properties; the
-companion discharges every hypothesis jointly for i.i.d. standard Gaussian noise on `ℕ → ℝ`, with
-a causal policy making the algorithm's choices in its order with fixed tie-breaking (so the main
-theorem is not vacuous). -/
+liminf is taken in `EReal`. The main theorem is the bound for exact CD-Joint and holds for any
+radius with the stated properties; the companion `thm_t4_finite_sample_gaussian` discharges every
+hypothesis jointly for i.i.d. standard Gaussian noise on `ℕ → ℝ`, with a causal policy making the
+algorithm's choices in its order with fixed tie-breaking (so the main theorem is not vacuous).
+The closing clause on policies retaining a fraction γ of the progress is the companion
+`thm_t4_finite_sample_gate`. -/
 theorem thm_t4_finite_sample
     {n : Type u_1}
     [Fintype n]
@@ -351,6 +361,99 @@ theorem thm_t4_finite_sample_gaussian
                                   (regret (supp r) (hne r) fun z => φ (ι z) ⬝ᵥ θs) ≤ ε} ≤
                         ENNReal.ofReal δ :=
   @LiteralG3.t4_finite_sample_gaussian_seq n _ _ X _ _ Z _ _ _ A _ _ lam δ B hlam hδ0 hδ1 hB φ cost cmax Lsq ε hcost hφ hε ι supp hne hcov θs hθ
+
+/-- Companion to Theorem 2.2 `thm:t4-finite-sample`: the closing clause: a safeguarded policy
+retaining at least γ of the cumulative cost-weighted contrast progress returns under the same
+conditions with the right-hand side multiplied by 1/γ, and the returned action is ε-optimal on
+coverage. The run is safeguarded (`NewMain.SafeRun`: the contrast `g t` of every uncertified step
+is the safeguarded contrast of Algorithm 1; the queries are otherwise arbitrary). Two hypotheses
+are left implicit in the manuscript: retention must hold on every uncertified prefix
+(`NewMain.Retains … γ 0`: γ Σ_{t<T} c_{x_t} ≤ Σ_{t<T} c_{x_t} ρ_t(x_t) whenever no time before T
+is certified), and the initial credit is zero; with initial credit B₀ the bound gains the term
+B₀/γ, as in `NewMA.credit_gate_termination` (Theorem C.5). Retention is ensured by the hard gate
+and by the credit gate (`NewMain.retains_of_hard_gate`, `NewMain.retains_of_credit_gate`). Lean:
+`NewMain.t4_gate` (`JointRootCert/NewMain.lean`). -/
+theorem thm_t4_finite_sample_gate
+    {n : Type u_1}
+    [Fintype n]
+    [DecidableEq n]
+    {X : Type u_2}
+    [Fintype X]
+    [DecidableEq X]
+    {Z : Type u_3}
+    [Fintype Z]
+    [DecidableEq Z]
+    [Nonempty Z]
+    {A : Type u_4}
+    {Ω : Type u_5}
+    {m0 : MeasurableSpace Ω}
+    {μ : MeasureTheory.Measure Ω}
+    [Nonempty n]
+    [MeasureTheory.IsProbabilityMeasure μ]
+    {lam : ℝ}
+    {δ : ℝ}
+    {γ : ℝ}
+    (hlam : 0 < lam)
+    (hγ : 0 < γ)
+    (φ : X → n → ℝ)
+    (cost : X → ℝ)
+    {cmax : ℝ}
+    {Lsq : ℝ}
+    {ε : ℝ}
+    (hcost : ∀ (x : X), 0 < cost x ∧ cost x ≤ cmax)
+    (hφ : ∀ (x : X), φ x ⬝ᵥ φ x ≤ Lsq)
+    (hε : 0 < ε)
+    (ι : Z → X)
+    (supp : A → Finset Z)
+    (hne : ∀ (a : A), (supp a).Nonempty)
+    (θs : n → ℝ)
+    (x : ℕ → Ω → X)
+    (g : ℕ → Ω → n → ℝ)
+    (m : ℕ → Ω → n → ℝ)
+    (β : ℕ → Ω → ℝ)
+    (hβpos : ∀ (t : ℕ) (ω : Ω), 0 < β t ω)
+    (hβmono : ∀ (ω : Ω), Monotone fun t => β t ω)
+    (hcov : (μ : Set Ω → ENNReal) {ω | ∃ t, β t ω ^ 2 < (θs - m t ω) ⬝ᵥ (design lam φ (fun s => x s ω) t).mulVec (θs - m t ω)} ≤
+  ENNReal.ofReal δ)
+    (hliminf : ∀ (ω : Ω), Filter.liminf (fun t => (↑(β t ω ^ 2 * Real.log (↑t : ℝ) / (↑t : ℝ)) : EReal)) Filter.atTop = 0)
+    (hrun : ∀ (ω : Ω), NewMain.SafeRun lam φ ι supp ε (fun s => x s ω) (fun t => g t ω) (fun t => m t ω) fun t => β t ω)
+    (hret : ∀ (ω : Ω), NewMain.Retains lam φ cost ι supp ε γ 0 (fun s => x s ω) (fun t => g t ω) (fun t => m t ω) fun t => β t ω) :
+      (∀ (ω : Ω),
+          LiteralABC2.CDCertified lam φ ι supp ε (fun s => x s ω) (fun t => m t ω) (fun t => β t ω)
+              (LiteralABC2.cdStop lam φ ι supp ε (fun s => x s ω) (fun t => m t ω) fun t => β t ω) ∧
+            ∑ t ∈ Finset.range (LiteralABC2.cdStop lam φ ι supp ε (fun s => x s ω) (fun t => m t ω) fun t => β t ω),
+                cost (x t ω) ≤
+              1 / γ *
+                (16 * cmax * (1 + Lsq / lam) *
+                      β ((LiteralABC2.cdStop lam φ ι supp ε (fun s => x s ω) (fun t => m t ω) fun t => β t ω) - 1) ω ^ 2 /
+                    ε ^ 2 *
+                  Real.log
+                    ((design lam φ (fun s => x s ω)
+                          (LiteralABC2.cdStop lam φ ι supp ε (fun s => x s ω) (fun t => m t ω) fun t => β t ω)).det /
+                      lam ^ Fintype.card n))) ∧
+        (∀ (ω : Ω),
+            (∀ (t : ℕ), (θs - m t ω) ⬝ᵥ (design lam φ (fun s => x s ω) t).mulVec (θs - m t ω) ≤ β t ω ^ 2) →
+              ∀ (r : A),
+                cdDualCert
+                    (design lam φ (fun s => x s ω)
+                      (LiteralABC2.cdStop lam φ ι supp ε (fun s => x s ω) (fun t => m t ω) fun t => β t ω))
+                    (fun z => φ (ι z))
+                    (m (LiteralABC2.cdStop lam φ ι supp ε (fun s => x s ω) (fun t => m t ω) fun t => β t ω) ω)
+                    (β (LiteralABC2.cdStop lam φ ι supp ε (fun s => x s ω) (fun t => m t ω) fun t => β t ω) ω) ε (supp r) →
+                  (regret (supp r) (hne r) fun z => φ (ι z) ⬝ᵥ θs) ≤ ε) ∧
+          (μ : Set Ω → ENNReal)
+              {ω |
+                ¬∀ (r : A),
+                    cdDualCert
+                        (design lam φ (fun s => x s ω)
+                          (LiteralABC2.cdStop lam φ ι supp ε (fun s => x s ω) (fun t => m t ω) fun t => β t ω))
+                        (fun z => φ (ι z))
+                        (m (LiteralABC2.cdStop lam φ ι supp ε (fun s => x s ω) (fun t => m t ω) fun t => β t ω) ω)
+                        (β (LiteralABC2.cdStop lam φ ι supp ε (fun s => x s ω) (fun t => m t ω) fun t => β t ω) ω) ε
+                        (supp r) →
+                      (regret (supp r) (hne r) fun z => φ (ι z) ⬝ᵥ θs) ≤ ε} ≤
+            ENNReal.ofReal δ :=
+  @NewMain.t4_gate n _ _ X _ _ Z _ _ _ A Ω m0 μ _ _ lam δ γ hlam hγ φ cost cmax Lsq ε hcost hφ hε ι supp hne θs x g m β hβpos hβmono hcov hliminf hrun hret
 
 /-! ### `lem:bay-reduction`: Lemma A.1 (Joint-set reduction) -/
 

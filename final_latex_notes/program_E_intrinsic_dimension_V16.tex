@@ -6341,4 +6341,1593 @@ from the exchange algebra. The files
 \path{program_E_math_checks_V12.json} verify only exact finite proof
 identities and counterexamples, not performance on campaigns.
 
+
+% Appended iteration V13; all prior text preserved.
+\clearpage
+\section{V13: Gaussian risk of structural matching policies}
+\label{v13-e-scope}
+\paragraph{Purpose and relation to earlier results.}
+V8 already proved a posterior union bound over local cells rather than
+individual outcomes. V10--V12 subsequently supplied concrete matching
+policies whose feature contrasts are constant over an entire suffix
+language or constrained case. This iteration connects those results
+without merely repeating the cell union bound: it retains several
+verified policies for a cell and bounds the probability that \emph{all}
+of their comparisons fail. The resulting Gaussian intersection can be
+strictly smaller than the tail of every one fixed mixture. We prove
+exact event compression, a finite validated integration construction,
+and a positive-tolerance separation with exponentially many suffixes.
+
+These are mathematical statements, not new experimental evidence.
+No policy, stochastic simulation, reward draw, benchmark, or production
+edit is performed. The current local checkout is \texttt{6870895}; its
+relevant committed sources agree with the previously pinned
+\texttt{692789b} snapshot. All V1--V12 note bodies remain unchanged.
+The posterior guarantees below do not imply fixed-parameter frequentist
+coverage merely because a Gaussian formula is available.
+
+\subsection{From verified matchings to a union of failure intersections}
+Fix a regret tolerance $\varepsilon\ge0$. At a realized history
+$\mathcal F_t$, choose a root action $a$ with
+nonempty retained terminal set $S_a$. Let $C_1,\ldots,C_K$ be a finite
+cover of its excluded terminals; cells may overlap and shared retained
+terminals are omitted from their excluded parts. Structural membership,
+the cover, and the following matching policies must be verified by
+public rules or paid access. They are not inferred from a feature
+envelope alone.
+
+Discard only cells verified to have an empty excluded part; possibly
+empty cells may be retained conservatively. For each remaining cell $c$, take
+$M_c\ge1$ and suppose each verified policy $j=1,\ldots,M_c$
+maps every $x\in C_c\setminus S_a$ to a retained terminal $y_{cj}(x)$
+and supplies a constant vector $\Delta_{cj}$ such that
+\[
+ \phi(x)-\phi(y_{cj}(x))=\Delta_{cj}.                         \tag{E13.1}
+\]
+The E11 transition relation and E12 capacity-qualified exchange give
+this contract without enumerating terminal completions. More generally,
+the policy can be a fixed mixture of such mappings, with the corresponding
+averaged contrast and residual allowance. Its weights must be fixed for
+the cell at this history, not selected using the unknown environment.
+
+Let $F(x)=\phi(x)^\top\theta+b(x)$. Under the \emph{actual} posterior
+assume an event $G_t$ satisfies
+\[
+ \Prb(G_t^c\mid\mathcal F_t)\le\eta_t,
+ \qquad
+ b(x)-b(y_{cj}(x))\le\rho_{cj}
+       \quad\hbox{for every matched pair on }G_t.             \tag{E13.2}
+\]
+For mixed policies, the second condition is the same upper bound on
+the averaged residual difference. A justified global Lipschitz model
+gives $\rho_{cj}=L D_{cj}$; it must cover cross-action matched pairs.
+The residual-free case has $G_t$ certain and $\rho_{cj}=0$.
+Any screened region omitted from the cover must also be safe on $G_t$.
+All quantities and choices in this paragraph are history-measurable.
+
+\begin{theorem}[Structural intersection certificate]
+\label{v13-e-intersection}
+Define the affine policy gaps and cell failure sets
+\[
+ A_{cj}(\theta)=\Delta_{cj}^\top\theta+\rho_{cj},\qquad
+ H_c=\bigcap_{j=1}^{M_c}\{\theta:A_{cj}(\theta)>\varepsilon\},
+ \qquad H=\bigcup_{c=1}^K H_c.                               \tag{E13.3}
+\]
+Then the conditional probability that action $a$ has regret greater
+than $\varepsilon$ is at most
+\[
+                  \min\{1,\eta_t+\Prb(\theta\in H\mid\mathcal F_t)\}.
+                                                               \tag{E13.4}
+\]
+For any fixed cell mixtures $p_c\in\Delta_{M_c}$,
+\[
+ \Prb(\theta\in H\mid\mathcal F_t)
+ \le\sum_c\Prb(\theta\in H_c\mid\mathcal F_t)
+ \le\sum_c\Prb\left(\sum_jp_{cj}A_{cj}(\theta)>
+                         \varepsilon\mid\mathcal F_t\right). \tag{E13.5}
+\]
+The first probability in (E13.4) is determined by the finite structural
+policy description, not by the number of terminal completions in a cell.
+It is an upper bound on true decision risk and need not equal that risk.
+\end{theorem}
+\begin{proof}
+Fix one environment in $G_t$ and one excluded $x$ in cell $c$.
+The retained maximum is at least each verified retained terminal value,
+and also at least a retained mixture value. Thus
+\[
+ F(x)-\max_{y\in S_a}F(y)\le A_{cj}(\theta)
+                 \quad\hbox{for every }j.                   \tag{E13.6}
+\]
+If this $x$ violates the tolerance, all $M_c$ affine quantities exceed
+$\varepsilon$. A wrong action therefore implies $G_t^c$ or $\theta\in H$.
+Conditional probability and the union bound prove (E13.4).
+If all $A_{cj}(\theta)>\varepsilon$, every convex combination is
+also strictly larger than $\varepsilon$, proving the set containment
+behind (E13.5). The same parameter and residual are used in every
+comparison. No interchange of an unknown-environment optimum and a
+history-fixed mixture was made.
+\end{proof}
+
+Suppose the actual marginal posterior of $\theta$ is
+$N(m_t,\Sigma_t)$, possibly singular. Each mixture probability on the
+right of (E13.5) is the familiar scalar Gaussian strict tail, with
+the deterministic case evaluated as an indicator. The intersection
+probability uses the \emph{joint} Gaussian law. Neither independence
+of policies nor independence of cells is needed. Truncating a Gaussian
+posterior to enforce (E13.2) generally changes its law; the Gaussian
+calculation here uses the actual marginal before such conditioning
+and pays the separate $\eta_t$. A fitted residual regularity constant
+does not supply that posterior-mass guarantee.
+
+\begin{corollary}[Adaptive selected returns under the posterior model]
+\label{v13-e-stopping}
+At each of a countable sequence of decision times, let $\overline Q_t$
+be a validated upper bound on (E13.4). All covers, policies and numerical
+refinements may be selected from $\mathcal F_t$. If the procedure returns
+only when $\overline Q_t\le\delta$, then
+\[
+ \Prb(\text{wrong and return})\le\delta\Prb(\text{return})   \tag{E13.7}
+\]
+under the stated posterior-generating model, with or without a finite cap.
+\end{corollary}
+\begin{proof}
+Conditioning on $\mathcal F_t$ fixes all selected objects, so
+Theorem~\ref{v13-e-intersection} applies at that history. Multiply its
+conditional bound by the history-measurable indicator of returning at
+time $t$, take expectations and sum the disjoint return events. The
+countable sum is justified by nonnegativity. Numerical upper bounds
+must be validated; repeated unchecked numerical underestimates are not
+covered by this argument.
+\end{proof}
+
+\subsection{Decision rank and exact compression of the failure event}
+Stack the $M=\sum_cM_c$ row vectors $\Delta_{cj}^\top$ into $D$.
+Let $k=\rank(D\Sigma_tD^\top)$. A supplied or computed factorization
+of this covariance expresses its centered Gaussian vector as $BZ$,
+where $Z\sim N(0,I_k)$ and $B$ has $k$ columns. The event (E13.3)
+therefore becomes a union of intersections of inequalities
+\[
+                 v_i^\top Z>h_i,\qquad
+ h_i=\varepsilon-\rho_i-\Delta_i^\top m_t.                 \tag{E13.8}
+\]
+Only $k$ Gaussian coordinates enter. Factorization and reading the
+description are charged; this rank reduction is not a claim that $k$
+is always small or that integration is polynomial in $k$.
+
+If $v_i=0$, the inequality is deterministic: $h_i<0$ makes it a
+tautology, and $h_i\ge0$ makes its entire cell intersection empty.
+Remove tautologies and empty cells first. A cell with no remaining rows
+is the whole space. In particular boundary atoms from zero-variance
+contrasts must not be replaced by a continuous Gaussian tail. If $k=0$,
+these tests determine the event exactly.
+
+\begin{proposition}[Verified implication and event compression]
+\label{v13-e-compression}
+Consider a nonempty finite list of strict inequalities
+$v_i^\top z>h_i$. If nonnegative multipliers $\lambda_i$, not all zero,
+satisfy
+\[
+ v_* =\sum_i\lambda_iv_i,\qquad
+ h_*\le\sum_i\lambda_ih_i,                                  \tag{E13.9}
+\]
+then the list implies $v_*^\top z>h_*$. Consequently:
+\begin{enumerate}
+\item A row implied by the other rows of a cell may be removed.
+\item A cell $H_c$ may be removed from the union if each row of
+another cell $H_d$ is implied by the rows of $H_c$; this proves
+$H_c\subseteq H_d$.
+\item If $\sum_i\lambda_iv_i=0$ and
+$\sum_i\lambda_ih_i\ge0$, the cell is empty.
+\end{enumerate}
+Exact duplicate rows, positive-ray implications and duplicate cells
+are special cases. All are tests on the finite policy description.
+\end{proposition}
+\begin{proof}
+Multiplying the strict inequalities by $\lambda_i$ and summing yields
+$v_*^\top z>\sum_i\lambda_ih_i\ge h_*$, because at least one
+multiplier is positive. Removing an implied row changes no intersection.
+The row-by-row implication proves the stated containment of cells and
+hence preserves their union when the smaller event is discarded.
+For the last claim the strict sum would give $0>\sum_i\lambda_ih_i\ge0$,
+a contradiction. The nonzero-multiplier requirement prevents the
+invalid inference $0>0$ from an all-zero combination.
+\end{proof}
+
+For duplicate contrast vectors within one cell, the smallest residual
+allowance produces the largest threshold in (E13.8), so that row alone
+is enough among the duplicates. Cells need not be disjoint. Compression
+is applied to their events, not by pretending that overlapping canonical
+outcomes or repeated policies are independent random variables. A finite
+search may use any verified subset of these simplifications; no complete
+polyhedral containment solver is assumed.
+
+\subsection{Finite Gaussian integration with an explicit rank cost}
+The following construction is deliberately elementary and expensive.
+It establishes a validated numerical contract for (E13.4), not a claim
+of a new fast Gaussian probability algorithm.
+
+Assume $m_t,\Sigma_t,D,\rho,\varepsilon$ are rational, with positive
+semidefiniteness of $\Sigma_t$ verified exactly. Exact rational rank
+computation and a symmetric factorization give algebraic coefficients
+$v_i,h_i$ in (E13.8). Their equality, ordering and linear-form extrema
+on rational boxes can be evaluated by exact algebraic arithmetic.
+Its bit cost is charged. One can instead supply any validated
+coefficient/sign oracle meeting these same contracts. Arbitrary unknown
+reals or an unvalidated floating covariance do not meet them merely by
+being stored in a numerical array.
+These numerical contracts concern the actual stated posterior law.
+Rounding a genuine posterior mean or covariance and then treating the
+rounded Gaussian as that law is not authorized. Certified enclosures
+must propagate their error for the actual law; an approximate-posterior
+substitution instead needs its own justified probability-error allowance.
+
+After the deterministic-row preprocessing, assume $k\ge1$ and that $M$
+nonzero rows remain. Choose rational $R>0$ and partition
+$[-R,R]^k$ into $N^k$ boxes of side $h=2R/N$. Boundary assignments do
+not affect Gaussian probability. For each box compute the minimum and
+maximum of every affine row $v_i^\top z-h_i$ by selecting coordinate
+endpoints according to the signs of $v_i$.
+Call a box \emph{inside} if every row of at least one cell has strictly
+positive minimum. Call it \emph{outside} if each cell has some row with
+maximum at most zero. Remaining boxes are \emph{undecided}.
+
+\begin{theorem}[Certified box approximation]
+\label{v13-e-boxes}
+Let $q=\Prb(Z\in H)$ for the processed Gaussian event, let $q_-$ be
+the sum of the exact Gaussian masses of inside boxes, and let $q_+$ be
+the sum of inside and undecided box masses plus the probability outside
+$[-R,R]^k$. Then
+\[
+ 0\le q_-\le q\le q_+\le1,\qquad
+ q_+-q_-\le 2k e^{-R^2/2}+M h\sqrt{k}.                      \tag{E13.10}
+\]
+For any rational $\zeta>0$, finite choices of $R,N$ and finite validated
+scalar integration yield rational endpoints $\underline q,\overline q$
+with $\underline q\le q\le\overline q$ and width at most $\zeta$.
+The number of boxes is $N^k$; a direct classifier costs
+$O(MkN^k)$ arithmetic operations in addition to factorization, input
+reading, exact algebraic bit work and scalar integration.
+\end{theorem}
+\begin{proof}
+Inside and outside classifications are sound for their respective
+Boolean combinations of strict inequalities. Hence only the omitted
+Gaussian tail and undecided boxes contribute to the gap.
+The Chernoff bound for a standard Gaussian coordinate gives probability
+at most $2e^{-R^2/2}$ outside $[-R,R]$; a union bound over coordinates
+gives the first term in (E13.10).
+
+For an undecided box, at least one cell has positive maximum for every
+row, since the box is not outside. That cell has a row with minimum
+at most zero, since the box is not inside. Thus the hyperplane of
+some nonzero row crosses or touches that box. Every point of such a
+box satisfies
+\[
+ |v_i^\top z-h_i|\le h\|v_i\|_1.
+\]
+The scalar $v_i^\top Z$ has density bounded by
+$1/(\sqrt{2\pi}\|v_i\|_2)$. Its strip therefore has probability
+at most $2h\|v_i\|_1/(\sqrt{2\pi}\|v_i\|_2)
+\le h\sqrt{k}$, using $2/\sqrt{2\pi}<1$.
+Summing over the $M$ rows proves (E13.10). This argument includes
+boundary-touching boxes and does not assume that their classification
+can eventually be decided as strictly inside or outside.
+
+Choose finite rational $R$ making the tail term at most $\zeta/3$,
+then finite $N$ making the strip term at most $\zeta/3$.
+The mass of a box is a product of $k$ univariate Gaussian interval
+probabilities. Each has arbitrarily accurate validated rational
+enclosures: on a bounded interval, upper/lower interval quadrature of
+the continuous Gaussian density converges. Its normalization and values
+have certified enclosures from those of $\pi$, square roots and the
+exponential series with remainder. For example, alternating arctangent
+series in $\pi=16\arctan(1/5)-4\arctan(1/239)$ supply the constant.
+Gaussian tail mass is also the complement of the cube mass.
+There are finitely many boxes, so choose scalar enclosure widths small
+enough that total propagated mass error is at most $\zeta/3$.
+Directed rounding of the lower and upper sums then gives the stated
+rational bracket. All loops ask for fixed positive error budgets;
+none must decide whether an unknown probability equals a threshold.
+The operation count follows from computing $M$ linear-form extrema
+per box, each using $k$ coordinates.
+\end{proof}
+
+For a numerical stopping comparison, take $\eta_t$ to be a supplied
+validated rational upper bound in (E13.2), and take rational
+$\delta\in(0,1)$; effective upper enclosures with the same strict-margin
+property also suffice. Thus, when $\eta_t+q<\delta$ has a positive strict margin, successive
+validated refinements eventually certify (E13.4). Equality at the
+threshold need not yield finite success. A practical optional routine
+can instead stop at a finite computation budget and return the safe
+upper bound one, or any coarser validated mixture bound from (E13.5).
+This proves finite availability of a safe numerical answer while
+keeping the cost exponential in the decision rank explicit. The
+bound does not assert that Gaussian integration is cheap on arbitrary
+large policy descriptions.
+
+\subsection{A strict positive-tolerance gain with exponentially many suffixes}
+\begin{proposition}[Intersection beats every fixed-mixture scalar tail]
+\label{v13-e-separation}
+For every integer $q\ge2$, put $M=q^2$ and
+$\varepsilon=1/q$. There is a finite public additive prefix DAG with
+two root actions, $2^M$ excluded suffix outcomes, and $M$ verified
+retained matching policies such that, under its stated exact Gaussian
+posterior,
+\[
+ \Prb(\text{root regret}>\varepsilon)
+      =\overline\Phi(1/q)^M\le2^{-M}\le1/16,                \tag{E13.11}
+\]
+whereas every one fixed-mixture Gaussian tail from these policies is
+at least $\overline\Phi(1)>1/10$. Hence the intersection certificate
+can certify risk tolerance $\delta=1/10$, while none of those
+single-mixture tail certificates does.
+\end{proposition}
+\begin{proof}
+Let $u\in\{-1,+1\}^M$ be a shared suffix. The excluded root has
+terminals $(\mathrm{out},u)$; the retained root has terminals
+$(\mathrm{in},j,u)$ for $1\le j\le M$. Their features are
+\[
+ \phi(\mathrm{out},u)=(0,u),\qquad
+ \phi(\mathrm{in},j,u)=(-e_j,u)\in\R^{2M}.                  \tag{E13.12}
+\]
+These are realized by a public finite prefix tree: the retained root
+chooses $j$, the excluded root uses a zero-increment placeholder, and
+both then choose the $M$ binary suffix coordinates in the same order.
+Internal features are partial sums of these increments. The retained
+index catalog and the binary transition rule are public; no terminal
+reward or suffix enumeration is needed to verify the $M$ matching
+policies $(\mathrm{out},u)\mapsto(\mathrm{in},j,u)$.
+
+Set residual zero and let the exact posterior be
+$\theta=(\alpha,\xi)\sim N(0,I_{2M})$, for example the prior at
+the initial history. Write $H(\xi)=\max_u u^\top\xi$.
+The two action values are respectively
+$H(\xi)$ and $H(\xi)+\max_j(-\alpha_j)$. Their difference is
+exactly $\min_j\alpha_j$, so the event in (E13.11) is the independent
+intersection $\{\alpha_j>1/q\ \text{for every }j\}$.
+All suffix uncertainty cancels in the same environment; no other
+retained outcome changes this action-value calculation.
+
+For a fixed mixture $p\in\Delta_M$, its policy contrast is
+$\sum_jp_je_j$ and its Gaussian gap has mean zero and variance
+$\sum_jp_j^2\ge1/M$. Thus its standardized threshold is at most
+$\varepsilon\sqrt M=1$, proving the lower bound
+$\overline\Phi(1)$. To verify the last numerical inequality without
+a simulated value, integration by parts gives
+\[
+ \overline\Phi(1)
+ =\varphi(1)-\int_1^\infty\frac{\varphi(x)}{x^2}\,dx
+ >\varphi(1)-\overline\Phi(1),
+\]
+so $\overline\Phi(1)>\varphi(1)/2>1/10$, since
+$\varphi(1)=1/\sqrt{2\pi e}>1/5$ using $\pi<4$ and $e<3$.
+Finally $\overline\Phi(1/q)<1/2$ and $M\ge4$ imply (E13.11).
+\end{proof}
+
+This compares validated posterior certificates at the same history,
+not acquisition policies or a new sample-complexity separation.
+Description reading and the $M$ policy vectors are charged. The
+generic box method would still be exponential in $M$ here, but the
+proved independent-coordinate structure gives the product (E13.11)
+directly. Independence is a special feature of this construction,
+not a general rule for the intersections in (E13.3).
+
+\subsection{Frequentist boundary and the robust comparison}
+For fixed-parameter inference, the Gaussian posterior theorem cannot
+be reinterpreted as an uncharged adaptive confidence statement. V1
+already supplies an exact obstruction: under $X\sim N(0,I_d)$,
+choosing the contrast $-e_I$ with $I\in\arg\max_iX_i$ changes a
+nominal scalar upper-bound failure rate $\alpha$ to
+$1-(1-\alpha)^d$. A selected description containing one row does not
+erase the cost of selecting it from the same estimation noise.
+V2--V4 supply explicit dictionary, predictable-validation and
+simultaneous-score alternatives; the current theorem does not replace
+their assumptions.
+
+There is a sound deterministic transfer. If a parameter set $\Theta_t$
+and the residual contracts hold on one simultaneous event of probability
+at least $1-\delta$, then proving
+\[
+ \Theta_t\cap H_c=\varnothing\quad\hbox{for every excluded cell }c
+                                                               \tag{E13.13}
+\]
+gives an unconditionally $\delta$-correct selected return. Indeed a
+wrong return on that event would put the true parameter in one of
+those forbidden intersections by (E13.6). This argument permits
+history-selected policies only because the common event already
+covers all their parameter and residual claims.
+
+For compact convex $\Theta_t$ the robust cell quantity is
+$\max_{\theta\in\Theta_t}\min_j A_{cj}(\theta)$.
+The finite-policy convex minimax identity used in V10 gives
+\[
+ \max_{\theta\in\Theta_t}\min_j A_{cj}(\theta)
+ =\min_{p\in\Delta_{M_c}}
+       \left[h_{\Theta_t}\!\left(\sum_jp_j\Delta_{cj}\right)
+                                +\sum_jp_j\rho_{cj}\right].  \tag{E13.14}
+\]
+Thus no extra robust minimax advantage is claimed over a fully optimized
+fixed mixture in that convex model. V13's strict gain concerns Gaussian
+probability of the failure intersection, which is a different objective.
+The posterior number in (E13.4) is a risk upper bound, not a numerical
+regret upper bound that can automatically be inserted into B's
+frequentist safeguard.
+
+The companion \path{program_E_math_checks_V13.py} verifies only small
+exact finite event implications, degeneracies, box classifications and
+the symbolic separation. It supplies no performance experiment. The
+full proofs remain conditional on verified structural matching, the
+actual posterior law and the explicit numerical access contracts.
+
+
+% Appended iteration V14; all prior text preserved.
+\clearpage
+\section{V14: validated Gaussian certificates through common factors}
+\label{v14-e-scope}
+\paragraph{Purpose and scope.}
+V13 reduced structural decision failure to a finite union of Gaussian
+intersections, but its general integration cost is exponential in the
+decision covariance rank. This iteration proves a cheaper certificate
+when that covariance has a \emph{verified} diagonal-plus-low-rank
+representation. Conditional independence then removes the idiosyncratic
+coordinates analytically; only the common factors are integrated.
+The resulting numerical bracket has an explicit error bound, including
+zero conditional variances. A rank-one common-factor family gives a
+strict gain at fixed positive regret tolerance even though its decision
+covariance has arbitrarily large full rank.
+
+All work is mathematical. No experiments, stochastic simulations,
+random rewards, policy runs, benchmarks, or production edits are made.
+The local source remains \texttt{6870895}, with the previously verified
+\texttt{692789b} source snapshot. The structural matching, actual-posterior
+and residual-event contracts of V13 are retained. All earlier cumulative
+note bodies remain unchanged.
+
+\subsection{Verify the Gaussian representation before conditioning}
+Fix a history and a finite set of canonical structural contrast vectors
+$d_1,\ldots,d_m$. Define $X_i=d_i^\top\theta$ under the actual marginal
+posterior of $\theta$. Suppose
+\[
+ X\sim N(\mu,C),\qquad
+ C=AA^\top+\operatorname{diag}(s_1^2,\ldots,s_m^2),\quad
+ A\in\R^{m\times r},\quad s_i\ge0.                         \tag{E14.1}
+\]
+This equality is a certificate to be verified, not an approximation
+obtained by dropping unexplained correlations. The covariance $C$ is
+the actual contrast covariance $D\Sigma D^\top$; obtaining it from the
+posterior and verifying (E14.1) have their own cost. Let $a_i^\top$ be
+row $i$ of $A$.
+
+The same Gaussian law can be represented as
+\[
+       X_i=\mu_i+a_i^\top Z+s_i E_i,\qquad
+ Z\sim N(0,I_r),\quad E_1,\ldots,E_m\stackrel{\rm iid}{\sim}N(0,1),
+                                                               \tag{E14.2}
+\]
+with all these variables independent. Indeed its mean and covariance
+are exactly those of (E14.1), and a Gaussian law is determined by those
+quantities. This is a distributional representation on an auxiliary
+probability space; it need not identify observable physical latent
+variables. The posterior on $\theta$ may itself be singular. Neither
+the signs of the loadings $a_i$ nor the marginal correlations have to
+be nonnegative.
+
+For each structural cell $c$, V13's verified policies imply failure only
+if
+\[
+ H_c=\{X_i>t_{ci}\text{ for all }i\in I_c\},\qquad
+                    t_{ci}=\varepsilon-\rho_{ci},            \tag{E14.3}
+\]
+where $\varepsilon\ge0$ and $\rho_{ci}$ is that policy's residual
+allowance. Each $I_c$ is a \emph{set} of canonical row indices.
+Repeated copies of a row within a cell are combined by retaining the
+largest threshold. Across cells, repeated indices refer to the same
+$X_i$ and the same $E_i$, not independent copies. The full excluded
+region is covered by the declared cells, with any omitted screened
+region safe on a posterior event $G$ satisfying
+$\Prb(G^c\mid\mathcal F_t)\le\eta$. Verified empty excluded cells may
+be removed; other possibly empty cells may remain conservatively.
+
+\begin{theorem}[Conditional products and a common-factor risk certificate]
+\label{v14-e-factor}
+For $s_i>0$ define
+\[
+ p_{ci}(z)=\overline\Phi\left(
+                 \frac{t_{ci}-\mu_i-a_i^\top z}{s_i}\right),
+                                                               \tag{E14.4}
+\]
+and for $s_i=0$ define
+$p_{ci}(z)=\mathbf1\{\mu_i+a_i^\top z>t_{ci}\}$.
+Put
+\[
+ P_c(z)=\prod_{i\in I_c}p_{ci}(z),\qquad
+ F(z)=\min\left\{1,\sum_cP_c(z)\right\},\qquad
+ Q=\E[F(Z)].                                                 \tag{E14.5}
+\]
+Then the posterior probability of an incorrect commitment is at most
+$\min\{1,\eta+Q\}$. No independence between cells is required.
+Moreover
+\[
+ \Prb\left(\bigcup_cH_c\mid\mathcal F_t\right)
+ \le Q\le\min\left\{1,\sum_c\Prb(H_c\mid\mathcal F_t)\right\}.
+                                                               \tag{E14.6}
+\]
+For one cell, $Q$ equals that cell's exact Gaussian failure probability.
+In general it is a conservative upper bound on the union probability.
+\end{theorem}
+\begin{proof}
+Conditional on $Z=z$, the independent variables $E_i$ make the distinct
+row events within cell $c$ independent. A row with $s_i=0$ is instead
+deterministic at this conditioning value. Thus $P_c(z)$ is precisely
+$\Prb(H_c\mid Z=z,\mathcal F_t)$. The conditional union bound,
+clipped at one, gives $\Prb(\bigcup_cH_c\mid Z=z,\mathcal F_t)\le F(z)$.
+Integrate over $Z$ and invoke V13's deterministic failure implication
+on $G$. This proves the first inequality in (E14.6) and the risk bound.
+Since $F\le1$ and $F\le\sum_cP_c$, the other inequality follows by
+expectation. A single conditional product lies in $[0,1]$, so the
+single-cell clipping is inactive and conditioning gives exactness.
+\end{proof}
+
+The common factors do not have to be independent across cells: there
+is one shared $Z$ throughout. Canonical sharing is also respected by
+the shared $E_i$. If an exact conditional union is desired for a small
+number $K$ of cells, inclusion--exclusion gives
+\[
+ \Prb\left(\bigcup_c H_c\mid Z=z,\mathcal F_t\right)
+ =\sum_{\varnothing\ne S\subseteq\{1,\ldots,K\}}
+ (-1)^{|S|+1}
+ \prod_{i\in\bigcup_{c\in S}I_c}
+ p_i\!\left(z;\max_{c\in S:i\in I_c}t_{ci}\right),           \tag{E14.7}
+\]
+where $p_i(z;t)$ is (E14.4) or its deterministic version at threshold
+$t$. Intersecting the cells combines repeated-row thresholds by a
+maximum, which proves the product in each inclusion--exclusion term.
+The $2^K-1$ terms and their verified numerical errors must be charged.
+The inexpensive bound (E14.5) does not use that exponential-in-$K$
+calculation and does not pretend it is exact.
+
+\subsection{A finite validated bracket in the number of common factors}
+For a concrete numerical contract, suppose $\mu,C,A,s_i^2$ and the
+thresholds are supplied exactly as rational or real algebraic numbers,
+with nonnegativity and (E14.1) verified by exact arithmetic. Rational
+posterior moments and a verified algebraic factorization are one
+instance. Exact algebraic sign decisions and finite validated scalar
+Gaussian-CDF enclosures are available as in V13; their bit costs remain
+charged. One may instead use another supplied coefficient-validation
+contract proving the same bounds. Rounding the actual posterior to a
+convenient factor model without a justified error allowance is outside
+this theorem.
+
+First preprocess rows with $s_i=0$ and $a_i=0$. In cell $c$ the row
+is a tautology if $\mu_i>t_{ci}$, and otherwise makes that cell's
+failure event empty.
+These include equality, where the strict failure inequality is false.
+A failure event with no remaining rows is the whole space and gives $Q=1$.
+If $r=0$, all remaining scalar factors are constant and (E14.5) can
+be evaluated directly without multivariate integration.
+
+Assume now $r\ge1$. Write $M_+$ and $M_0$ for the numbers of remaining
+row incidences with respectively $s_i>0$ and $s_i=0$, counting a row
+again if it occurs in another cell. For zero-noise incidences the
+preprocessing ensures $a_i\ne0$. Define
+\[
+ L_* =\sum_c\sum_{i\in I_c:s_i>0}
+                 \frac{\|a_i\|_1}{s_i\sqrt{2\pi}}.          \tag{E14.8}
+\]
+Repeated incidences may overcount this finite upper constant, safely.
+It can be large when a positive $s_i$ is very small; that cost is not
+hidden by naming a low factor dimension.
+
+Choose rational $R>0$ and divide $[-R,R]^r$ into $N^r$ boxes of side
+$h=2R/N$. On box $B$, compute exact extrema
+$\ell_{iB}\le a_i^\top z\le u_{iB}$. These select coordinate
+endpoints according to the signs of $a_i$; negative loadings require
+no different theorem. For $s_i>0$ set
+\[
+ p^-_{ciB}=\overline\Phi\left(
+             \frac{t_{ci}-\mu_i-\ell_{iB}}{s_i}\right),\qquad
+ p^+_{ciB}=\overline\Phi\left(
+             \frac{t_{ci}-\mu_i-u_{iB}}{s_i}\right).          \tag{E14.9}
+\]
+For $s_i=0$ use instead the exact indicators of
+$\mu_i+\ell_{iB}>t_{ci}$ and $\mu_i+u_{iB}>t_{ci}$.
+Let $P^\pm_{cB}$ be the products of these endpoints and
+$F^\pm_B=\min\{1,\sum_cP^\pm_{cB}\}$.
+
+\begin{theorem}[Factor-box error and charged work]
+\label{v14-e-box}
+Let $w_B=\Prb(Z\in B)$ and let $w_{\rm tail}$ be the probability
+outside $[-R,R]^r$. The exact endpoint sums
+\[
+ Q_- =\sum_Bw_BF^-_B,\qquad
+ Q_+ =w_{\rm tail}+\sum_Bw_BF^+_B                           \tag{E14.10}
+\]
+obey
+\[
+ 0\le Q_-\le Q\le Q_+\le1,\qquad
+ Q_+-Q_-\le2r e^{-R^2/2}+h\bigl(L_*+M_0\sqrt r\bigr).
+                                                               \tag{E14.11}
+\]
+Any positive rational width target $\zeta$ admits finite choices of
+$R,N$ and finite validated scalar precisions yielding a rational
+bracket of width at most $\zeta$. A direct implementation performs
+$O((M_++M_0)rN^r)$ linear-form arithmetic, $O(M_+N^r)$ scalar tail
+evaluations, and $O((M_++M_0)N^r)$ product/sum operations, in addition
+to input access, factor verification, box masses and numerical bit cost.
+The integration exponent is $r$, not $\rank(C)$ or the terminal count.
+\end{theorem}
+\begin{proof}
+Scalar tails increase with their conditional means, so (E14.9) and
+the deterministic indicators bound every row factor throughout its
+box. Products and the clipped sum are coordinatewise nondecreasing
+on $[0,1]$, proving $F^-_B\le F(z)\le F^+_B$. Summing and bounding
+the omitted region by its probability proves the bracket and $Q_+\le1$.
+
+For a positive-noise incidence, the standard normal density is at most
+$1/\sqrt{2\pi}$, whence
+\[
+ p^+_{ciB}-p^-_{ciB}\le
+             \frac{h\|a_i\|_1}{s_i\sqrt{2\pi}}.
+\]
+For vectors of factors in $[0,1]$, telescoping products gives
+$|\prod_i u_i-\prod_i v_i|\le\sum_i|u_i-v_i|$.
+The map $x\mapsto\min\{1,x\}$ is one-Lipschitz on nonnegative inputs.
+Therefore a box where all zero-noise indicators agree has
+$F^+_B-F^-_B\le hL_*$.
+
+If a zero-noise incidence has different lower and upper indicators,
+its affine hyperplane crosses or touches the box. Every point of that
+box lies in
+$|a_i^\top Z-(t_{ci}-\mu_i)|\le h\|a_i\|_1$.
+Since $a_i\ne0$, the same scalar Gaussian strip argument as V13
+bounds its probability by $h\sqrt r$. The union of all such boxes
+has probability at most $M_0h\sqrt r$. On them the integrand interval
+has width at most one. Combining good boxes, these bad boxes, and the
+coordinate Gaussian tail bound $2r e^{-R^2/2}$ proves (E14.11).
+Boundary-touching boxes remain enclosed; no exact equality test on a
+Gaussian probability is required.
+
+Choose $R$ making the tail term at most $\zeta/3$ and then $N$
+making the second term at most $\zeta/3$, using validated upper bounds
+on the constants. There are finitely many scalar tails, products and
+box masses. Scalar Gaussian probabilities have arbitrarily accurate
+validated enclosures by the construction in V13. Telescoping products
+and directed interval sums therefore allow their total propagated
+error to be made at most $\zeta/3$. For instance bound each of the
+finitely many primitive enclosure widths by the target divided by a
+verified finite sum-of-products sensitivity bound. This proves finite
+availability of the rational bracket. Counting the listed operations
+per box proves the cost statement.
+\end{proof}
+
+The bracket in this theorem encloses $Q$, the chosen conservative
+clipped-sum certificate. Its lower endpoint is not claimed to lower-bound
+the true decision risk. With supplied rational validated $\eta$ and
+$\delta\in(0,1)$, refinements eventually certify whenever
+$\eta+Q<\delta$ has a strict positive margin. A strict margin for the
+true risk alone, or for the exact union probability alone, is not enough
+when (E14.5) is conservative. Equality need not give finite success.
+A finite-budget optional calculation may always return the safe upper
+bound one if it cannot finish a useful refinement.
+
+Verifying a supplied dense factor certificate costs $O(m^2(r+1))$ arithmetic
+to check $AA^\top$ against all off-diagonal entries and the stated
+nonnegative diagonal residual, besides reading $C$. Obtaining $C$ from
+the posterior is separately charged. Finding a small-$r$ factorization
+is not provided for free; a public generative rule may instead prove
+it symbolically. An approximate factor model requires a separately
+justified probability comparison or discrepancy allowance. No such
+allowance follows from a small unverified matrix residual.
+
+\subsection{Full decision rank with one factor and a fixed tolerance}
+\begin{proposition}[One common factor removes a high-rank integration]
+\label{v14-e-separation}
+For every integer $m\ge10$ there is a public additive prefix family
+with $2^m$ excluded suffixes and $m$ verified retained policies such
+that at regret tolerance $\varepsilon=1$:
+\begin{enumerate}
+\item the actual Gaussian policy-gap covariance has rank $m$;
+\item its common-factor representation has $r=1$ and $s_i=1$;
+\item the exact posterior action-error probability is less than
+$1/(m+1)<1/10$, while every one fixed-mixture scalar-tail certificate
+from these policies exceeds $1/10$.
+\end{enumerate}
+Thus Theorem~\ref{v14-e-box} supplies validated integration in one
+dimension despite arbitrary full decision rank. This compares
+certificates at a fixed posterior history, not acquisition policies.
+\end{proposition}
+\begin{proof}
+Take independent standard Gaussian coordinates
+$\theta=(Z,E_1,\ldots,E_m,\xi_1,\ldots,\xi_m)$ under the exact
+posterior, for example at the prior history. Let $u\in\{-1,+1\}^m$
+be a shared suffix and assign features
+\[
+ \phi(\mathrm{out},u)=(0,0_m,u),\qquad
+ \phi(\mathrm{in},i,u)=(-1,-e_i,u).                          \tag{E14.12}
+\]
+Use residual zero. As in V13, the retained root first chooses $i$,
+the excluded root uses a zero-increment placeholder, and both then
+choose the same binary suffix coordinates in order. These public
+additive rules prove all $m$ matching policies without terminal
+enumeration or mean queries. Description reading and policy verification
+are charged.
+
+The policy gaps are $X_i=Z+E_i$. Their covariance is
+$C=\mathbf1\mathbf1^\top+I_m$, which is positive definite since
+$v^\top Cv=\|v\|_2^2+(\sum_i v_i)^2>0$ for nonzero $v$.
+It has the stated representation with $A=\mathbf1$ and unit
+idiosyncratic variances.
+
+Write $H(\xi)=\max_u u^\top\xi$. The excluded and retained action
+values are $H(\xi)$ and $H(\xi)+\max_i(-Z-E_i)$, respectively.
+Their difference is exactly $\min_i(Z+E_i)$, so the true failure
+probability is the one-cell factor integral
+\[
+ Q=\int_{\R}\varphi(z)\Phi(z-1)^m\,dz
+   <\int_{\R}\varphi(z)\Phi(z)^m\,dz
+   =\frac1{m+1}.                                             \tag{E14.13}
+\]
+The strict inequality holds pointwise for every finite $z$.
+The equality follows by the substitution $v=\Phi(z)$, with
+$dv=\varphi(z)\,dz$ and integration limits zero and one.
+
+Any fixed mixture $p\in\Delta_m$ has Gaussian gap
+$Z+\sum_i p_iE_i$, of mean zero and variance
+$1+\sum_i p_i^2\ge1+1/m>1$. Its tail above one is therefore
+strictly larger than $\overline\Phi(1)>1/10$, the last inequality
+proved by integration by parts in Proposition~\ref{v13-e-separation}.
+All nuisance suffix features cancel in one environment and no other
+retained outcomes change the action-value calculation.
+\end{proof}
+
+For this family, (E14.8) gives $L_*=m/\sqrt{2\pi}$ and $M_0=0$.
+A target absolute integration error $\zeta$ is therefore achieved with
+$R=O(\sqrt{\log(1/\zeta)})$ and
+$N=O(Rm/\zeta)$ boxes, charging validated scalar tail precision
+separately. Direct evaluation of $m$ factors per box takes
+$O(Rm^2/\zeta)$ scalar work; because all factors here coincide,
+computing one tail and its $m$th power can further reuse work.
+The symbolic upper bound in (E14.13) already suffices for $\delta=1/10$;
+numerical integration is not needed to prove this particular separation.
+
+\subsection{Omitting shared correlation can produce a false certificate}
+\begin{proposition}[A positive-tolerance independence counterexample]
+\label{v14-e-independence-failure}
+In the same model with two policies, let $X_1=Z+E_1$ and $X_2=Z+E_2$.
+For $\varepsilon=1/100$, the actual intersection risk exceeds $3/10$,
+whereas multiplying the two marginal Gaussian tails gives less than
+$1/4$. Thus treating the rows as marginally independent falsely
+certifies at risk tolerance $\delta=3/10$.
+\end{proposition}
+\begin{proof}
+At threshold zero, (E14.13) without the shift gives
+$\Prb(X_1>0,X_2>0)=1/3$. Raising the threshold to $\varepsilon$
+can remove only outcomes for which some $X_i$ lies in $(0,\varepsilon]$.
+Each marginal is $N(0,2)$, whose density is at most
+$1/\sqrt{4\pi}$. Hence
+\[
+ \Prb(X_1>\varepsilon,X_2>\varepsilon)
+ \ge\frac13-\frac{2\varepsilon}{\sqrt{4\pi}}
+ >\frac13-\frac1{100}>\frac3{10}.                           \tag{E14.14}
+\]
+Each positive-threshold marginal tail is strictly below one half,
+so their product is below one quarter. The shared covariance is one,
+not zero. Conditioning on $Z$ and then integrating the product is
+valid; multiplying the unconditional tails discards precisely the
+dependence responsible for the discrepancy.
+\end{proof}
+
+Negative loadings and deterministic conditional rows are different
+from this error. For example, $X_1=Z+E_1$, $X_2=-Z+E_2$ still have
+independent idiosyncratic noises conditional on $Z$, and (E14.4)
+automatically uses opposite signed means. If $s_i=0$, its factor is
+an indicator, not a Gaussian tail with an invented positive variance.
+The strip term in (E14.11) explicitly pays for those discontinuities.
+
+\subsection{Statistical selection and the remaining cost boundary}
+Conditioning on the observed history fixes the selected action, cells,
+canonical contrast dictionary and any verified decomposition of its
+actual covariance. Therefore V13's posterior selected-return proof
+applies with the validated bound $\min\{1,\eta+\overline Q\}$.
+It allows adaptive choices because each bound holds under the actual
+conditional law, not because selected contrasts become frequentistically
+independent. The residual-event allowance is not conditioned away before
+using the Gaussian marginal. Irreversibly rounded posterior parameters,
+an incorrect Gaussian model, or a fitted residual regularity assumption
+still need their own justification.
+
+The factor certificate is a posterior risk bound. It does not become
+a regret upper bound usable inside B's frequentist theorem by changing
+its name, and it supplies no new uncharged fixed-parameter selection
+guarantee. Within the exact posterior scope, its main advance is a
+verified computational reduction: idiosyncratic directions can make
+$C$ full rank while conditional products eliminate their integration
+cost. Factor search, covariance verification, small conditional variances,
+large factor dimension, cell incidence counts and arithmetic precision
+remain explicit limitations.
+
+The companion \path{program_E_math_checks_V14.py} records only exact
+finite covariance, canonical-row, interval and symbolic probability
+identities. It does not report empirical performance or run a policy.
+
+
+% Appended iteration V15; all prior text preserved.
+\clearpage
+\section{V15: certified Gaussian approximation by coupling}
+\label{v15-e-scope}
+\paragraph{Purpose and boundary.}
+V14 requires an exact diagonal-plus-low-rank representation of the
+actual Gaussian policy-gap covariance. This iteration permits a cheaper
+surrogate representation, but only with a verified discrepancy allowance.
+A Gaussian coupling transfers every structural failure event to shifted
+surrogate thresholds; its error is counted once per canonical contrast.
+We prove a finite verification contract, a quantitative continuity
+statement with its necessary boundary condition, and a family with
+arbitrary small positive-semidefinite residual covariance whose rank
+does not enter the integration dimension.
+
+All work is mathematical. No experiments, random reward draws,
+stochastic simulations, policy runs, benchmarks, production edits or
+manuscript edits are performed. The source baseline remains local
+\texttt{6870895} and the previously verified \texttt{692789b} snapshot.
+All V1--V14 note bodies are preserved. Approximation of a known actual
+Gaussian posterior addresses representation and computation error;
+it does not validate a scientifically misspecified posterior model or
+an unproved residual regularity assumption.
+
+\subsection{An explicit coupling certificate for canonical policy gaps}
+At a fixed realized history use V13's verified structural policies,
+nonnegative regret tolerance, complete excluded-cell cover, and residual
+event of posterior failure probability at most $\eta$. Let
+$X=(X_1,\ldots,X_m)$ contain the \emph{canonical} policy contrasts
+under the actual marginal posterior:
+\[
+ X\sim N(\mu,C),\qquad
+ H=\bigcup_{c=1}^K H_c,\qquad
+ H_c=\{x_i>t_{ci}\text{ for all }i\in I_c\}.                \tag{E15.1}
+\]
+The sets $I_c$ contain distinct row indices; repeated copies within a
+cell have already been combined using the largest threshold. Across
+cells the same index denotes the same random variable. As proved in
+V13, true posterior decision risk is at most
+$\eta+\Prb(X\in H)$, clipped at one. No independence of cells is assumed.
+
+Choose a surrogate Gaussian law $Y\sim N(\widetilde\mu,\widetilde C)$
+and a matrix $K_0$ satisfying the verified block inequality
+\[
+ \mathcal B=
+ \begin{pmatrix}C&K_0\\K_0^\top&\widetilde C\end{pmatrix}
+ \succeq0.                                                   \tag{E15.2}
+\]
+It specifies a joint Gaussian coupling with cross-covariance
+$\operatorname{Cov}(X,Y)=K_0$. The coupling is a mathematical comparison
+of the two laws, not a claim that surrogate variables are observed.
+For each row define
+\[
+ d_i=\mu_i-\widetilde\mu_i,\qquad
+ v_i=C_{ii}+\widetilde C_{ii}-2(K_0)_{ii}\ge0.              \tag{E15.3}
+\]
+These are the mean and variance of $X_i-Y_i$. Nonnegativity follows
+also by testing (E15.2) on $(e_i,-e_i)$.
+
+For any supplied threshold shifts $b_i\in\R$, put
+\[
+ e_i(b_i)=
+ \begin{cases}
+ \overline\Phi((b_i-d_i)/\sqrt{v_i}),&v_i>0,\\
+ \mathbf1\{d_i>b_i\},&v_i=0,
+ \end{cases}
+ \qquad e(b)=\min\{1,\sum_{i=1}^m e_i(b_i)\}.              \tag{E15.4}
+\]
+The shifts need not be nonnegative: a verified mean offset may justify
+a negative shift. Define the shifted surrogate event
+\[
+ \widetilde H_b=\bigcup_c
+        \{y_i>t_{ci}-b_i\text{ for all }i\in I_c\}.          \tag{E15.5}
+\]
+
+\begin{theorem}[One-sided coupling transfer]
+\label{v15-e-transfer}
+Under (E15.2),
+\[
+ \Prb(X\in H)\le\Prb(Y\in\widetilde H_b)+e(b).             \tag{E15.6}
+\]
+Consequently any validated upper bound $\overline Q_b$ on the surrogate
+event probability gives the actual posterior decision-risk upper bound
+\[
+             \min\{1,\eta+\overline Q_b+\overline e(b)\},    \tag{E15.7}
+\]
+where $\overline e(b)\ge e(b)$ is validated. One error tail is charged
+per canonical row, even when that row occurs in many cells. The row
+errors need not be independent.
+\end{theorem}
+\begin{proof}
+On the event $X_i-Y_i\le b_i$ for every canonical row, a strict
+inequality $X_i>t_{ci}$ implies $Y_i>t_{ci}-b_i$. Therefore
+$X\in H$ implies $Y\in\widetilde H_b$ or at least one of the $m$
+one-sided coupling errors. Each marginal difference is Gaussian with
+mean $d_i$ and variance $v_i$, including the deterministic case in
+(E15.4). The union bound proves (E15.6). Applying it after the original
+structural bound $\eta+\Prb(X\in H)$ proves (E15.7). No conditioning
+on the residual event, or independence between it and a coupling error,
+is required.
+\end{proof}
+
+For explicit error budgets $\alpha_i\in(0,1)$, it is sufficient when
+$v_i>0$ to choose a validated shift satisfying
+\[
+ b_i\ge d_i+\sqrt{2v_i\log(1/\alpha_i)}.                  \tag{E15.8}
+\]
+The Gaussian exponential bound then gives $e_i(b_i)\le\alpha_i$.
+When $v_i=0$, choosing $b_i\ge d_i$ gives zero error. Increasing a
+shift decreases its coupling-error tail but also lowers the surrogate
+threshold, making its failure event larger. Thus these two terms cannot
+be optimized independently. Any finitely searched collection of verified
+couplings and shifts provides valid bounds; taking their minimum is
+safe at the fixed posterior history.
+
+If the surrogate covariance has a verified factor representation
+$\widetilde C=AA^\top+\operatorname{diag}(s_i^2)$, V14 applies to
+the thresholds $t_{ci}-b_i$. Its clipped conditional-product integral
+is a valid $\overline Q_b$ after numerical enclosure. It may remain
+conservative for overlapping cells. For one cell it is the exact
+surrogate intersection probability, up to the validated integration
+error. When the two laws coincide, take $K_0=C$, $b=0$; then $v_i=d_i=0$
+and (E15.7) recovers the exact-law V14 certificate.
+
+\subsection{Constructing and checking the coupling without a hidden oracle}
+\begin{proposition}[Two explicit constructions]
+\label{v15-e-construct}
+Both constructions below satisfy (E15.2).
+\begin{enumerate}
+\item If $R=C-\widetilde C\succeq0$ is verified, choose
+$K_0=\widetilde C$. One can realize
+$X=Y+d+W$ with $W\sim N(0,R)$ independent of $Y$.
+The difference variance is $v_i=R_{ii}$.
+\item If verified factors obey $C=BB^\top$ and
+$\widetilde C=\widetilde B\widetilde B^\top$, with their column
+counts padded to the same size, choose
+$K_0=B\widetilde B^\top$. The row difference variance is
+$v_i=\|B_{i,:}-\widetilde B_{i,:}\|_2^2$.
+\end{enumerate}
+The second construction does not require $C-\widetilde C$ to be
+positive semidefinite. Different alignments of the factors can give
+different error bounds; finding a good alignment is additional work.
+\end{proposition}
+\begin{proof}
+In the first case the displayed independent Gaussian construction has
+the required means, marginal covariances, and cross-covariance.
+Equivalently its block covariance is the sum of the positive
+semidefinite matrices
+$\bigl(\begin{smallmatrix}\widetilde C&\widetilde C\\
+\widetilde C&\widetilde C\end{smallmatrix}\bigr)$ and
+$\operatorname{diag}(R,0)$.
+In the second case, draw one standard Gaussian column vector $Z$ and
+set $X=\mu+BZ$, $Y=\widetilde\mu+\widetilde BZ$.
+Its block covariance is the Gram matrix of the stacked factors, and
+the row difference formula follows directly.
+\end{proof}
+
+For exact rational or algebraic inputs, a supplied Gram or $LDL^\top$
+certificate permits finite exact verification of the block inequality.
+General dense elimination has $O(m^3)$ arithmetic cost, with exact bit
+lengths charged. A supplied $q$-column stacked Gram factor can instead
+be checked in $O(m^2(q+1))$ arithmetic operations. In the positive
+semidefinite residual construction, verifying a supplied residual Gram
+factor is likewise charged; its diagonal alone does not prove that the
+residual is positive semidefinite. Obtaining $C$ from the actual posterior,
+constructing $\widetilde C$, obtaining factors and choosing $K_0$ are not
+free inference operations.
+
+Once the certificate is supplied, (E15.4) needs only $m$ scalar Gaussian
+tail enclosures and verified scalar arithmetic. No integration in the
+rank of $R$ is used by its union bound. Surrogate integration retains
+V14's cost in its common-factor dimension, including small idiosyncratic
+variances, row incidences, zero-variance boundary strips and numerical
+precision. Approximate numerical matrices are acceptable only through a
+certificate that validates the stated actual covariance and coupling;
+certifying one rounded representative does not validate an unknown
+matrix merely lying nearby.
+
+\subsection{A quantitative continuity guarantee and its exact scope}
+Before approximating, process actual rows with $C_{ii}=0$ exactly.
+For each cell, $X_i=\mu_i$ almost surely makes its strict inequality
+either a tautology or makes that cell's failure event empty. Remove only
+these verified events or rows, and remove unused canonical indices.
+If no cells remain, the structural event has probability zero; if a
+remaining cell has no constraints, the union has probability one.
+Resolve these cases directly, still adding the original allowance $\eta$,
+before taking a maximum over rows. Otherwise assume $m\ge1$ and every remaining canonical row
+has actual standard deviation $\sigma_i=\sqrt{C_{ii}}>0$.
+The full covariance may still be singular.
+
+\begin{theorem}[Small coupled errors yield small certificate loss]
+\label{v15-e-continuity}
+Keep the actual law and finite cell description fixed. For a sequence
+of verified surrogate couplings, let
+\[
+ u_n=\max_i\bigl(|d_i^{(n)}|+\sqrt{v_i^{(n)}}\bigr)
+       \longrightarrow0,\qquad 0<u_n\le1,\qquad
+ b_i^{(n)}=|d_i^{(n)}|+\sqrt{u_n}.                           \tag{E15.9}
+\]
+Let $J=\sum_c|I_c|$ and $S_X=\sum_c\Prb(X\in H_c)$.
+Use V14's clipped conditional-product certificate for the shifted
+surrogate, with total validated numerical upper excess at most $\zeta_n$
+for its integration and the coupling-tail enclosures together.
+Then the untruncated right side of (E15.7) can be chosen no larger than
+\[
+ \eta+S_X+
+   \sum_c\sum_{i\in I_c}
+       \frac{2b_i^{(n)}}{\sqrt{2\pi}\sigma_i}
+       +(m+2J)e^{-1/(2u_n)}+\zeta_n.                         \tag{E15.10}
+\]
+In particular, if $\eta+S_X<\delta$ and $\zeta_n\to0$, sufficiently
+accurate such verified surrogates give a useful certificate. For one
+cell, $S_X$ is its exact structural failure-event probability. No
+conclusion is drawn solely from a margin for true decision risk or for
+the exact union probability when the chosen cell bound is conservative.
+\end{theorem}
+\begin{proof}
+Write $D_i=X_i-Y_i$ for the $n$th coupling. If $v_i>0$, (E15.9)
+and the Gaussian exponential bound give
+\[
+ \Prb(D_i>b_i)\le e^{-1/(2u_n)},\qquad
+ \Prb(|D_i|>b_i)\le2e^{-1/(2u_n)}.                         \tag{E15.11}
+\]
+Indeed $b_i-|d_i|=\sqrt{u_n}$ and $v_i\le u_n^2$.
+For $v_i=0$ both errors are zero, so these upper bounds still hold.
+The coupling term in (E15.7) is therefore at most
+$m e^{-1/(2u_n)}$.
+
+For cell $c$, if its shifted surrogate inequalities hold and
+$|D_i|\le b_i$ for every $i\in I_c$, then
+$X_i>t_{ci}-2b_i$ for every such row. The probability that these
+expanded actual inequalities hold but the original cell inequalities
+do not is at most
+\[
+ \sum_{i\in I_c}\Prb(t_{ci}-2b_i<X_i\le t_{ci})
+ \le\sum_{i\in I_c}\frac{2b_i}{\sqrt{2\pi}\sigma_i}.        \tag{E15.12}
+\]
+The second inequality uses the maximum marginal Gaussian density;
+it requires no joint nonsingularity or row independence.
+Adding the two-sided coupling errors for that cell gives
+\[
+ \Prb(Y\in\widetilde H_{c,b})\le
+ \Prb(X\in H_c)+\sum_{i\in I_c}\frac{2b_i}{\sqrt{2\pi}\sigma_i}
+                     +2|I_c|e^{-1/(2u_n)}.
+\]
+V14's clipped conditional-product integral is at most the sum of these
+cell probabilities. Sum the display over cells, add the one-sided
+coupling term and the numerical upper error, and obtain (E15.10).
+Each extra term tends to zero because the description is finite and
+every $\sigma_i$ is positive. This proves the strict-margin conclusion.
+\end{proof}
+
+The theorem asserts a sufficient approximation contract, not a free
+algorithm for finding a low-factor surrogate sequence. With exactly
+zero coupled error, use the exact-law case directly rather than
+substituting $u_n=0$ into the displayed exponential. Supplied validated
+upper bounds on $u_n$ and the shifts can replace irrational formulas;
+their excess must tend to zero and all propagated errors must be charged.
+For actual computation use validated rational upper bounds for $\eta$
+and the coupling tails, and a rational risk threshold $\delta$.
+Every integration/refinement loop has a fixed positive precision target.
+A finite optional budget can always return the safe upper bound one.
+
+\subsection{A nonzero covariance residual tolerated without integrating its rank}
+\begin{proposition}[One-factor surrogate with arbitrary verified PSD residual]
+\label{v15-e-residual-family}
+Let $m\ge10$ and
+\[
+ C=I_m+\mathbf1\mathbf1^\top+R,\qquad
+ R\succeq0,\quad R_{ii}\le v^2,\qquad
+ 0<v^2\le\frac1{8\log(220m)}.                              \tag{E15.13}
+\]
+For the zero-mean policy-gap law $X\sim N(0,C)$, original structural
+allowance $\eta=0$, and one cell requiring all $X_i>1$, the coupling certificate with surrogate
+$\widetilde C=I_m+\mathbf1\mathbf1^\top$ and shifts $b_i=1/2$
+has risk upper bound strictly less than $1/10$.
+Every one fixed-mixture scalar Gaussian tail from these policies is
+strictly greater than $1/10$. The surrogate integration dimension is
+one, independent of $\rank(R)$.
+\end{proposition}
+\begin{proof}
+The PSD residual construction gives difference variance $R_{ii}$.
+For a nonzero such variance,
+$\Prb(X_i-Y_i>1/2)\le\exp(-1/(8R_{ii}))
+\le\exp(-1/(8v^2))$; a zero variance contributes zero.
+Thus the total coupling allowance is at most $1/220$.
+The surrogate is $Y_i=Z+E_i$ with independent standard Gaussian
+$Z,E_1,\ldots,E_m$. Its shifted intersection probability is
+\[
+ \int\varphi(z)\Phi(z-1/2)^m\,dz
+ <\frac1{m+1}\le\frac1{11},                               \tag{E15.14}
+\]
+by the same substitution as V14. The total bound is therefore less
+than $1/11+1/220=21/220<1/10$.
+For any fixed $p\in\Delta_m$, the actual mixture gap has variance
+$1+\|p\|_2^2+p^\top Rp>1$. Its tail above one exceeds
+$\overline\Phi(1)>1/10$, as established in V13.
+\end{proof}
+
+The structural family can be realized exactly as in V14: extend the
+Gaussian coordinates and retained prefix features so that the matched
+contrasts are $X_i=Z+E_i+(TU)_i$, where $R=TT^\top$ and $U$ is an
+independent standard Gaussian vector. Append the same arbitrary binary
+suffix to both roots. The true action-value difference is still
+$\min_iX_i$, so the one-cell event is the actual action-error event
+in this example. All Gaussian coordinates are part of one environment;
+the public feature and matching description is charged, and no terminal
+outcome enumeration is needed.
+
+This need not be an exact one-factor covariance in disguise. For even
+$m\ge10$, take $R$ to have independent $2\times2$ diagonal blocks
+$\tau^2\mathbf1_2\mathbf1_2^\top$, with positive sufficiently small
+$\tau^2$. Then off-diagonal entries obey
+$C_{12}=C_{34}=1+\tau^2$ and $C_{13}=C_{24}=1$.
+Any representation $C=aa^\top+\operatorname{diag}(s_i^2)$ would
+require $C_{12}C_{34}=C_{13}C_{24}$, which is false. Thus V14's
+exact single-factor contract fails, while the present verified
+single-factor surrogate succeeds. A positive rational $\tau$ satisfying
+(E15.13) can always be selected and verified; no covariance residual
+is silently discarded.
+
+\subsection{Why covariance closeness alone does not control boundary risk}
+\begin{proposition}[A degenerate strict-threshold obstruction]
+\label{v15-e-boundary}
+Let the actual scalar contrast be $X=t$ deterministically and the
+surrogate be $Y=t+\tau Z$, where $\tau>0$ and $Z\sim N(0,1)$.
+Their means agree and covariance difference $\tau^2$ tends to zero,
+but
+\[
+                  \Prb(X>t)=0,\qquad\Prb(Y>t)=1/2.          \tag{E15.15}
+\]
+For their unique coupling with deterministic $X$, the transfer bound
+using any finite shift $b$ has sum exactly one:
+\[
+       \Prb(Y>t-b)+\Prb(X-Y>b)=1.                           \tag{E15.16}
+\]
+\end{proposition}
+\begin{proof}
+The first display is the strict deterministic comparison and symmetry
+of the nondegenerate centered Gaussian. Since $X-Y=-\tau Z$,
+the two terms in (E15.16) are $\Phi(b/\tau)$ and
+$\overline\Phi(b/\tau)$, respectively. Their sum is one.
+\end{proof}
+
+This is why actual deterministic rows should be processed before
+approximation, or preserved exactly in the surrogate. It also shows
+that small matrix discrepancy has no uniform strict-tail continuity
+guarantee at atoms. The positive marginal variances in
+Theorem~\ref{v15-e-continuity} are sufficient after that preprocessing;
+they do not require the whole decision covariance to be invertible.
+
+\subsection{Adaptive posterior use and the final scope boundary}
+At each observed history all chosen policies, surrogate matrices,
+couplings, shifts and validated numerical budgets are fixed. If they
+satisfy the displayed contracts, (E15.7) bounds conditional decision
+risk under the actual posterior. The selected-return argument of V13
+therefore applies: returning only when the bound is at most $\delta$
+gives $\Prb(\text{wrong and return})\le\delta\Prb(\text{return})$.
+No extra union bound over a finite search for a good valid coupling is
+needed, since each candidate upper-bounds the same conditional risk.
+Unverified covariance factorizations or repeatedly underestimated tail
+integrals are not candidates covered by this statement.
+
+The approximation allowance controls a specified Gaussian-law comparison.
+It does not prove that the actual observation model is Gaussian, that
+the chosen posterior is calibrated, or that residual transport holds.
+Nor is the posterior probability in (E15.7) a regret upper bound for
+B's frequentist safeguard. These distinctions remain unchanged from
+V13--V14.
+
+The companion \path{program_E_math_checks_V15.py} records deterministic
+exact covariance, coupling, threshold-transfer and symbolic-bound checks
+only. It supplies neither simulated coverage nor empirical runtime
+evidence.
+
+
+% Appended iteration V16; all prior text preserved.
+\clearpage
+\section{V16: exact overlap probabilities through an ordered frontier}
+\label{v16-e-scope}
+\paragraph{Purpose and scope.}
+V14 integrates a clipped sum of conditional cell probabilities; V15
+transfers that bound through a verified Gaussian approximation. The
+clipped sum can remain conservative when cells share canonical rows,
+while exact inclusion--exclusion costs exponentially many terms in the
+number of cells. This iteration gives a different exact calculation:
+an ordered finite-state diagram whose size is controlled by the number
+of clauses spanning a row-order cut. We then integrate the exact union,
+derive a unique-row rather than incidence-count smoothness bound, and
+upgrade V15's sufficient approximation margin from a sum of cell risks
+to the risk of their union.
+
+This is a specialization of finite-state Boolean probability evaluation
+to the verified structural policy description, not a claim of a new
+general diagram algorithm or a free efficient solution for arbitrary
+DNF formulas. Construction, diagram size, factor dimension and numerical
+precision are charged. No experiment, random draw, simulation, policy
+run, benchmark, production edit or manuscript edit is performed.
+The source remains local \texttt{6870895} and the verified
+\texttt{692789b} snapshot. All V1--V15 sources remain unchanged.
+
+\subsection{Canonical rows, strict thresholds and the row alphabet}
+At a fixed observed history, use the verified structural failure event
+\[
+ H=\bigcup_{c=1}^K H_c,\qquad
+ H_c=\{X_i>t_{ci}\text{ for every }i\in I_c\}.               \tag{E16.1}
+\]
+As in V13, this event upper-bounds decision failure on a justified
+residual event $G$, with $\Prb(G^c\mid\mathcal F_t)\le\eta$.
+The regret tolerance is nonnegative, the retained action is nonempty,
+and the excluded cover is complete. Each $I_c$ is a set of canonical
+row indices. Repeated copies in a clause are replaced by the largest
+threshold, and the same row appearing in different clauses is never
+treated as an independent copy. Verified empty failure events may be
+removed. No clauses gives event probability zero; a clause with no
+conditions gives probability one. Handle these cases directly.
+
+Discard unused canonical rows, choose an order of the remaining rows
+and relabel them $1,\ldots,m$.
+For row $i$, let
+$t_{i1}<\cdots<t_{iq_i}$ be its distinct thresholds in (E16.1).
+Its ordered alphabet has $q_i+1$ bins
+\[
+ (-\infty,t_{i1}],\ (t_{i1},t_{i2}],\ldots,
+                           (t_{iq_i},\infty).                \tag{E16.2}
+\]
+Number bins $0,\ldots,q_i$. A test $X_i>t_{ij}$ holds exactly in
+bins with index at least $j$. In particular equality with a threshold
+belongs to the bin on its left and does not pass the strict test.
+The truth of (E16.1) is therefore a finite deterministic function of
+these row-bin indices.
+
+Let $f_c=\min I_c$, $l_c=\max I_c$ and define the clause frontier
+after row $k$ by
+\[
+ \mathcal F_k=\{c:f_c\le k<l_c\},\quad 0\le k\le m,
+ \qquad w=\max_k|\mathcal F_k|.                             \tag{E16.3}
+\]
+A supplied order determines $w$ directly from the listed incidences.
+Finding an order with small $w$ is separate, charged work; no efficient
+optimal ordering oracle is assumed.
+
+\subsection{A verified diagram for the exact union}
+Until a clause has succeeded, the state at cut $k$ is the subset
+$A\subseteq\mathcal F_k$ of clauses whose already processed tests
+have all passed. Clauses not yet started are implicit; clauses that
+have failed a test are forgotten. There is also one absorbing accepting
+state. The initial nonaccepting state is the empty set.
+
+To process row $i=k+1$, introduce all clauses with $f_c=i$.
+Combine them with $A$, discard every such clause whose row-$i$ test
+fails in the current bin, and leave a clause unchanged if it has no
+row-$i$ test. If any surviving clause has $l_c=i$, move to acceptance.
+Otherwise retain exactly the surviving members of $\mathcal F_i$.
+Clauses starting and ending at row $i$ are tested and can accept
+immediately, even though they belong to no frontier. A nonaccepting
+state after row $m$ rejects.
+
+\begin{theorem}[Frontier invariant and exact conditional probability]
+\label{v16-e-frontier}
+The diagram accepts exactly (E16.1). It has at most
+$2^{|\mathcal F_k|}$ nonaccepting states at cut $k$, plus acceptance.
+Set
+\[
+ \mathcal N=\sum_{k=0}^m2^{|\mathcal F_k|},\qquad
+ \mathcal L=\sum_{i=1}^m(q_i+1)2^{|\mathcal F_{i-1}|}.
+                                                               \tag{E16.4}
+\]
+A direct construction has $O(\mathcal N+m)$ nodes and
+$O(\mathcal L+m)$ transitions if acceptance is propagated separately.
+For conditionally independent row bins with probabilities
+$w_{i\ell}(z)$, propagate each state's mass along its bin transitions
+and add masses reaching the same successor. The final accepting mass
+$U(z)$ is exactly $\Prb(H\mid Z=z,\mathcal F_t)$.
+One evaluation uses $O(\mathcal L+m)$ arithmetic operations once the
+bin probabilities are available.
+\end{theorem}
+\begin{proof}
+Induct on the number of processed rows. Before any row, no clause has
+passed all its tests and the frontier is empty. Suppose acceptance has
+not occurred by cut $k$. A clause with $l_c\le k$ must have failed,
+since otherwise it would already have caused acceptance. A clause
+with $f_c>k$ has no processed test and is still implicit. Among all
+other clauses, membership in $A$ records exactly whether its processed
+tests have all passed. This is the claimed invariant.
+
+Introducing clauses at their first row, rejecting failed current tests,
+and accepting a surviving last-row clause preserves the invariant.
+Thus after the final row acceptance means that some whole clause
+passed, precisely the union in (E16.1). Every state is a subset of
+the frontier, proving the state count; each nonaccepting state at
+layer $i-1$ has $q_i+1$ bin transitions, proving (E16.4).
+
+Conditional independence across unique rows makes the probability of
+a bin assignment the product of its row probabilities. Distinct bin
+prefixes are disjoint events. Their masses may therefore be added
+when their deterministic states coincide. The inductive state
+probabilities are exact, and the accepting mass is the probability
+of their accepted union. Overlap between clauses causes one accepting
+transition, not multiple counts of the same assignment.
+\end{proof}
+
+Write $J=\sum_c|I_c|$ for the input incidence count. Sorting each row's
+thresholds and preparing first/last indices and test ranks costs the
+input work, for example $O(J\log(J+1)+m+K)$ comparison and index
+operations. A deliberately simple transition builder scans all $K$
+clauses for each of the $\mathcal L$ transition records, costing
+$O((K+1)\mathcal L+\mathcal N+m)$ after that preparation.
+Reachability pruning and bit masks can save work but are not needed
+for the bound. Since $\mathcal N\le(m+1)2^w$ and
+$\mathcal L\le2^w\sum_i(q_i+1)$, the exponential factor is $2^w$.
+The width may be as large as $K$; there is no uniformly inexpensive
+general union evaluator. A supplied diagram must have its row tests,
+state invariant and transition coverage verified, not merely assumed.
+
+\subsection{Conditional Gaussian bins and stable numerical evaluation}
+Suppose the actual policy-gap law has the verified V14 representation
+\[
+ X_i=\mu_i+a_i^\top Z+s_iE_i,\qquad Z\sim N(0,I_r),
+ \quad E_i\stackrel{\rm iid}{\sim}N(0,1),                  \tag{E16.5}
+\]
+with all factors independent and $s_i\ge0$. Set
+$\nu_i(z)=\mu_i+a_i^\top z$. If $s_i>0$, the bin mass is the
+difference of Gaussian CDFs at its two endpoints, with limits zero
+and one for infinite endpoints. If $s_i=0$, its only nonzero bin
+mass is one in bin
+\[
+                      \ell_i(z)=|\{j:t_{ij}<\nu_i(z)\}|.    \tag{E16.6}
+\]
+This handles conditional atoms at thresholds exactly. All rows share
+the same factor $Z$, but the unique row bins are independent after
+conditioning on it.
+
+\begin{lemma}[Validated row masses do not amplify error by the path count]
+\label{v16-e-mass-error}
+For each row let validated rational lower masses satisfy
+$0\le l_{i\ell}\le w_{i\ell}$ and define
+$r_i=1-\sum_\ell l_{i\ell}$. Make a rational probability vector
+$\widehat w_i$ by adding this residual to any one bin of $l_i$.
+Then $\operatorname{TV}(\widehat w_i,w_i)\le r_i$.
+The diagram probability $\widehat U$ computed exactly with these
+normalized row vectors satisfies
+\[
+                 |\widehat U-U|\le\sum_i r_i.               \tag{E16.7}
+\]
+Thus finite scalar CDF enclosures yield a validated probability
+bracket without multiplying error by the number of accepting paths.
+\end{lemma}
+\begin{proof}
+The differences $w_{i\ell}-l_{i\ell}$ are nonnegative and sum to
+$r_i$. If bin $j$ receives the residual, the total variation distance
+is $r_i-(w_{ij}-l_{ij})\le r_i$, by summing the absolute differences
+and dividing by two. The adjusted vector remains nonnegative and
+sums to one.
+
+Change the row distributions one at a time in the independent product
+law. Conditional on every other row, the acceptance indicator has values
+in $[0,1]$, so changing one row changes its expectation by at most that
+row's total variation distance. Telescoping over rows proves (E16.7).
+Finite CDF interval refinements make all lower masses converge to their
+true values, so $r_i$ tends to zero. Each refinement can stop at a fixed
+positive residual budget; no probability-equality decision is required.
+\end{proof}
+
+The algebraic coefficient and validated Gaussian-CDF contracts of V14
+apply. Exact rational or algebraic threshold ordering and deterministic
+bin assignment must be justified. The reference law is the actual
+posterior law, not an unvalidated rounding of it. Arithmetic bit lengths,
+CDF evaluations and exact diagram arithmetic remain charged.
+
+\subsection{Factor integration with one smoothness charge per row}
+For the independent residual laws in (E16.5), let $V(\nu)$ denote the union
+probability when the row means are $\nu_i$. The event (E16.1) is
+coordinatewise increasing. Consequently
+$V(\nu^-)\le V(\nu)\le V(\nu^+)$ whenever
+$\nu^-\le\nu\le\nu^+$ coordinatewise.
+
+\begin{lemma}[Unique-row positive-variance sensitivity]
+\label{v16-e-unique-row}
+Holding every other mean fixed, a change of row $i$ with $s_i>0$
+changes $V$ by at most
+\[
+                \frac{|\nu_i'-\nu_i|}{s_i\sqrt{2\pi}}.     \tag{E16.8}
+\]
+The bound is independent of how many clauses or thresholds use row $i$.
+\end{lemma}
+\begin{proof}
+Fix all other row values. If some clause not involving $i$ already
+passes, the event is always true. Otherwise discard clauses whose
+other tests fail. If none remain, it is always false; if some remain,
+it is exactly $X_i>t_*$, where $t_*$ is the smallest row-$i$ threshold
+among them. The independent normal residual $E_i$ therefore contributes
+one Gaussian tail or a constant. Its derivative with respect to mean
+is at most $1/(s_i\sqrt{2\pi})$. Integrate over the other row values,
+whose law is unchanged by the mean of row $i$.
+\end{proof}
+
+For zero-noise rows, first resolve $s_i=0,a_i=0$ directly in each
+clause and then recheck empty or whole-space events. If $r=0$ the
+conditional diagram already gives the required probability.
+Otherwise divide $[-R,R]^r$ into $N^r$ boxes of side $h=2R/N$.
+For each box $B$, let $\nu^-_{iB}$ and $\nu^+_{iB}$ be the minimum
+and maximum of $\mu_i+a_i^\top z$ over the box. Evaluate the exact
+diagram at both mean vectors to obtain $U^-_B,U^+_B$.
+These vectors need not occur jointly at a factor value; coordinatewise
+monotonicity still makes them valid probability bounds.
+
+Define
+\[
+ L_{\rm row}=\sum_{i:s_i>0}\frac{\|a_i\|_1}{s_i\sqrt{2\pi}},
+ \qquad T_0=\sum_{i:s_i=0}q_i.                              \tag{E16.9}
+\]
+Here $T_0$ counts distinct threshold hyperplanes for zero-noise rows,
+not just those rows. The actual covariance can be singular.
+
+\begin{theorem}[Exact-union factor bracket]
+\label{v16-e-factor-box}
+Let $q=\Prb(H\mid\mathcal F_t)$, let $w_B$ be standard factor-Gaussian
+box masses, and let $w_{\rm tail}$ be the mass outside the cube. Then
+\[
+ q_-:=\sum_Bw_BU^-_B\le q\le
+ q_+:=w_{\rm tail}+\sum_Bw_BU^+_B,
+\]
+\[
+       q_+-q_-\le2r e^{-R^2/2}
+                       +h(L_{\rm row}+T_0\sqrt r).          \tag{E16.10}
+\]
+Together with (E16.7) and validated box masses, this yields finite
+rational brackets of arbitrarily small prescribed positive width.
+Once the diagram is built, each box requires
+$O(mr+\mathcal L+m)$ arithmetic work and
+$O(\sum_i q_i)$ scalar CDF evaluations, plus numerical precision cost.
+The number of boxes remains $N^r$; the union computation uses width
+$w$ rather than an inclusion--exclusion expansion of size $2^K$.
+\end{theorem}
+\begin{proof}
+Monotonicity proves the probability bracket. A box is bad only if some
+zero-noise row crosses a distinct threshold, that is,
+$\nu^-_{iB}\le t_{ij}<\nu^+_{iB}$. Every point of such a box lies in
+$|a_i^\top Z-(t_{ij}-\mu_i)|\le h\|a_i\|_1$.
+The zero-noise preprocessing ensures $a_i\ne0$. Each strip has
+probability at most $h\sqrt r$ by the scalar Gaussian density bound
+from V13. Thus the union of bad boxes has mass at most $T_0h\sqrt r$.
+
+On every other box, the zero-noise row tests have the same truth values
+at both endpoints. Change all positive-noise means coordinate by
+coordinate and apply Lemma~\ref{v16-e-unique-row}. This gives
+$U^+_B-U^-_B\le hL_{\rm row}$ on good boxes. On bad boxes the width
+is at most one. Add their masses and the coordinate Gaussian tail
+bound to obtain (E16.10).
+
+Choose finite $R$ and $N$ making the two analytic error terms as small
+as prescribed, then allocate positive error budgets to the finitely
+many diagram evaluations and box masses. Lemma~\ref{v16-e-mass-error}
+supplies the former without a path-count penalty; V14's scalar
+integration contract supplies the latter. Directed interval sums
+produce the stated finite rational bracket. Counting linear extrema,
+row-bin CDFs and diagram transitions proves the work bound.
+\end{proof}
+
+In particular, with validated rational $\eta$ and $\delta\in(0,1)$,
+refinement eventually certifies whenever $\eta+q<\delta$ has a strict
+margin. This uses the exact structural union, unlike V14's possibly
+larger clipped sum. It need not succeed at equality or merely from a
+margin for true decision risk if the structural implication is loose.
+A finite-budget optional routine may return the safe bound one.
+Small positive $s_i$, large $r$, large $w$, input preparation and
+bit complexity remain real costs.
+
+\subsection{Genuine shared-row overlap and a width-one family}
+Let $X_1,X_2,X_3$ be independent $N(1,1)$ variables and use positive
+regret tolerance one. Consider the two fixed policy clauses
+\[
+ H_1=\{X_1>1,X_2>1\},\qquad
+ H_2=\{X_2>1,X_3>1\}.                                    \tag{E16.11}
+\]
+Neither contains the other, and they share one canonical row.
+The exact union probability is
+$1/4+1/4-1/8=3/8$, whereas V14's zero-factor clipped sum is $1/2$.
+Thus the exact-union certificate succeeds at $\delta=2/5$ and this
+clipped-sum certificate does not. The order $1,2,3$ has frontier
+width one: clause 1 spans the first cut and clause 2 spans the second.
+
+For a concrete structural realization, take two excluded feature-zero
+terminals $x_1,x_2$ and a retained action with features
+$-e_1,-e_2,-e_3$. Under $\theta\sim N((1,1,1),I_3)$ and residual zero,
+give $x_1$ the fixed witness portfolio $\{1,2\}$ and $x_2$ portfolio
+$\{2,3\}$. Their constant contrast rows produce (E16.11).
+The true action-error event is instead all three $X_i>1$, of probability
+$1/8$. The displayed comparison is therefore between two certificates
+for the \emph{same supplied portfolio}; it is not an exact action-risk
+claim or a comparison with every possible portfolio.
+
+The width advantage persists for many clauses: with $m$ independent
+$N(1,1)$ rows and clauses $\{X_i>1,X_{i+1}>1\}$ for
+$i=1,\ldots,m-1$, the natural order still has $w=1$.
+At most two nonaccepting states occur per layer, whereas uncompressed
+inclusion--exclusion has $2^{m-1}-1$ terms. The exact complement count
+is the number of binary strings with no adjacent ones; it satisfies
+$a_m=a_{m-1}+a_{m-2}$, $a_0=1,a_1=2$, because a permitted string
+ends in either $0$ or $01$. Hence the union probability is
+$1-a_m/2^m$. This is an exact finite counting illustration, not an
+empirical runtime or sampling claim.
+
+The same two-clause overlap is nontrivial with one common factor:
+take $X_i=1+Z+E_i$ with independent standard Gaussian $Z,E_i$.
+Conditional on $Z=z$, put $p=\Phi(z)$. The exact union integrand is
+$2p^2-p^3$. Since $\Phi(Z)$ is uniform on $[0,1]$, its integral is
+$2/3-1/4=5/12$. The clipped-sum integral is
+$\int_0^1\min(1,2p^2)\,dp=1-2/(3\sqrt2)>1/2$.
+Thus at risk tolerance $1/2$ the exact factor calculation certifies
+and the clipped one does not. Both calculations retain the shared row
+and factor; no marginal-independence assumption is introduced.
+
+\subsection{Coupling now needs a margin for the union, not the sum}
+Use V15's verified Gaussian coupling from actual canonical rows $X$
+to a low-factor surrogate $Y$, with difference mean $d_i$ and variance
+$v_i$. For fixed shifts $b_i$, the exact diagram evaluates the surrogate
+union with thresholds $t_{ci}-b_i$. V15's one-sided transfer therefore
+still gives the actual risk bound
+\[
+ \min\{1,\eta+\overline q_{Y,b}+\overline e(b)\},           \tag{E16.12}
+\]
+but $\overline q_{Y,b}$ can now converge to the exact surrogate union
+probability without a clipped-sum conservatism floor.
+Subtracting the same $b_i$ from every threshold of row $i$ preserves
+their order and ranks, so the compiled diagram can be reused; only
+its row-bin probabilities change.
+
+\begin{corollary}[Exact-union continuity under verified approximation]
+\label{v16-e-coupling-limit}
+Apply V15's deterministic-row preprocessing to the actual law, resolving
+empty or whole-space events directly. Otherwise let
+$\sigma_i^2=C_{ii}>0$ and assume a sequence of verified couplings has
+$u_n=\max_i(|d_i^{(n)}|+\sqrt{v_i^{(n)}})\to0$, with
+$0<u_n\le1$. Choose $b_i^{(n)}=|d_i^{(n)}|+\sqrt{u_n}$.
+If the total validated upper numerical excess is at most $\zeta_n$,
+then (E16.12), before truncation at one, can be bounded by
+\[
+ \eta+\Prb(X\in H)+
+       \sum_{i=1}^m\frac{2q_i b_i^{(n)}}{\sqrt{2\pi}\sigma_i}
+                +3m e^{-1/(2u_n)}+\zeta_n.                 \tag{E16.13}
+\]
+Consequently a strict margin $\eta+\Prb(X\in H)<\delta$ suffices
+for eventual certification when such verified approximations and
+numerical errors tend to zero. It is still the structural failure
+event that appears in the margin, not an automatically exact action
+error event.
+\end{corollary}
+\begin{proof}
+V15 bounds the one-sided coupling error by $m e^{-1/(2u_n)}$
+and the event that any $|X_i-Y_i|>b_i$ by $2m e^{-1/(2u_n)}$.
+Outside the latter event, a shifted surrogate clause implies its actual
+clause with every threshold lowered by $2b_i$. If that expanded union
+holds but $H$ does not, at least one canonical row lies in
+$(t_{ij}-2b_i,t_{ij}]$ for one of its $q_i$ distinct thresholds.
+The marginal density bound gives probability at most
+$\sum_i2q_i b_i/(\sqrt{2\pi}\sigma_i)$ for all such strips.
+Add the one-sided transfer error, the two-sided comparison error, and
+the total numerical excess to obtain (E16.13). No independence among
+actual rows is used in this strip argument. Every extra term tends
+to zero under the stated finite-description and positive-variance
+hypotheses.
+\end{proof}
+
+The unique-row smoothness bound (E16.8) used conditional independence
+given common factors. The distinct-threshold strip bound in (E16.13)
+does not use that independence and does not silently replace $q_i$ by
+one. Covariance/coupling verification, order and diagram construction,
+and finding useful approximations remain charged as in V14--V15.
+
+All selected objects may depend on the observed history, provided their
+structural and actual-posterior contracts are validated there. The
+posterior selected-return proof of V13 then applies to the resulting
+upper risk. No new fixed-parameter frequentist guarantee follows, and
+this probability bound cannot be inserted into B as a numerical regret
+upper bound. The companion \path{program_E_math_checks_V16.py} checks
+only exact finite diagram, shared-row, numerical-error and coupling
+identities; it runs no experiments or policies.
+
 \end{document}

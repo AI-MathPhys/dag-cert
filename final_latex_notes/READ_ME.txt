@@ -1,25 +1,37 @@
 LATEST FULL CUMULATIVE MATHEMATICAL RESEARCH NOTES
 
-Latest research iteration: V12 (28 November 2026).
+Latest mathematical update: Program C V13 (28 November 2026).
 One complete standalone LaTeX document per program; no fragments here.
-B and E advance to V12. A4, C8, D4 and F5 remain the latest versions.
-research_synthesis_V8.tex is the cumulative overview with current results and limitations.
+Latest versions: A4, B16, C13, D4, E16, F5.
+research_synthesis_V17.tex is the cumulative overview with current results and limitations.
 
 program_A_decision_geometry_V4.tex
-program_B_discovery_complexity_V12.tex
-program_C_information_acquisition_V8.tex
+program_B_discovery_complexity_V16.tex
+program_C_information_acquisition_V13.tex
 program_D_minmax_certification_V4.tex
-program_E_intrinsic_dimension_V12.tex
+program_E_intrinsic_dimension_V16.tex
 program_F_sparse_witnesses_V5.tex
-research_synthesis_V8.tex
+research_synthesis_V17.tex
 
-All previous material is preserved verbatim; current scope is in the latest appended section.
-Older title-page version labels remain because historical source bodies are immutable.
-V12 is mathematics only: no experiments, simulations, campaigns or benchmarks were run.
-Full proofs were reviewed; small deterministic diagnostics do not constitute formal verification.
-Actual production branches and proposed mathematical variants are explicitly distinguished.
-No production or manuscript source was modified.
+C13 adds finite restarted epochs with confidence budgets tied to the current
+scale. When a checked action has fixed positive outsider separation, expected
+observation and scalar-operation bounds remain uniform down to zero tolerance.
+It proves safety, conditional progress, almost-sure completion, and explicit
+total cost including failed epochs and repeated coarse measurements. A tie
+impossibility theorem explains why universal exact completion is unavailable.
+Restarting has an explicit repetition cost and need not dominate C12.
+No free support discovery, empirical-speed, or instance-optimality claim is made.
 
-These are byte-identical copies from ../temp_latex_notes. Historical versions, diagnostics,
-verification records and matching PDFs remain there (PDFs in ../temp_latex_notes/build).
-Some run: links are relative to that original research folder.
+All prior source text is preserved verbatim; current scope is in the latest
+appended section. Historical title-page version labels remain unchanged.
+C13 adds six pages (85-90); synthesis V17 adds two (62-63).
+
+This update is mathematics only: no experiments, simulations, campaigns or benchmarks.
+Proofs received primary-agent self-review and deterministic algebraic diagnostics,
+not formal verification or independent empirical confirmation. Two-pass compilation
+and visual inspection of every new page passed. No production or manuscript edit.
+
+These are byte-identical copies from ../temp_latex_notes. Historical sources,
+diagnostics, and verification records remain there; matching PDFs are in build.
+The current audit is ../temp_latex_notes/verification_index_C13.json.
+Some run: links are relative to the original research folder.
