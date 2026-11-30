@@ -1,7 +1,7 @@
 {
-  "title": "Certify the Decision, Not the Outcome: Bayesian Experimental Design on Search Graphs (dagcert v2.0.0)",
+  "title": "Certify the Decision, Not the Outcome: Bayesian Experimental Design on Search Graphs (dagcert v2.0.1)",
   "upload_type": "software",
-  "version": "v2.0.0",
+  "version": "v2.0.1",
   "language": "eng",
   "access_right": "open",
   "license": "MIT",
@@ -11,7 +11,7 @@
       "orcid": "0000-0001-6638-5829"
     }
   ],
-  "description": "<p><strong>If you use this software or reproduce results from the paper, please cite the preprint:</strong> Pélissier, A. (2026). <em>Certify the Decision, Not the Outcome: Bayesian Experimental Design on Search Graphs</em>. Zenodo. <a href=\"https://doi.org/10.5281/zenodo.24672266\">https://doi.org/10.5281/zenodo.24672266</a></p><p>Official Python library (<code>dagcert</code> v2.0.0), complete SHA-256-verified experimental suite (76 suites across synthetic search graphs, measured GB1/TmTrpB protein fitness landscapes, WorFBench agentic workflows, and SameGame endgames), bundled benchmark datasets, manuscript figures, and Lean 4 / Mathlib formalization accompanying the preprint.</p><p>An initial action can be optimal without its best continuation being known. Joint Root Certification evaluates competing root commitments under a common uncertain environment on directed acyclic graphs, unifying Bayesian experimental design (what to measure), adaptive graph discovery (where to explore), and decision-local / distribution-free statistical certification (when to stop).</p><p>Latest code: <a href=\"https://github.com/AI-MathPhys/dag-cert\">https://github.com/AI-MathPhys/dag-cert</a></p>",
+  "description": "<p><strong>If you use this software or reproduce results from the paper, please cite the preprint:</strong> Pélissier, A. (2026). <em>Certify the Decision, Not the Outcome: Bayesian Experimental Design on Search Graphs</em>. Zenodo. <a href=\"https://doi.org/10.5281/zenodo.24672265\">https://doi.org/10.5281/zenodo.24672265</a></p><p>Official Python library (<code>dagcert</code> v2), complete SHA-256-verified experimental suite (76 suites across synthetic search graphs, measured GB1/TmTrpB protein fitness landscapes, WorFBench agentic workflows, and SameGame endgames), bundled benchmark datasets, manuscript figures, and Lean 4 / Mathlib formalization accompanying the preprint.</p><p>An initial action can be optimal without its best continuation being known. Joint Root Certification evaluates competing root commitments under a common uncertain environment on directed acyclic graphs, unifying Bayesian experimental design (what to measure), adaptive graph discovery (where to explore), and decision-local / distribution-free statistical certification (when to stop).</p><p>Latest code: <a href=\"https://github.com/AI-MathPhys/dag-cert\">https://github.com/AI-MathPhys/dag-cert</a></p>",
   "keywords": [
     "Bayesian experimental design",
     "directed acyclic graphs",
@@ -26,11 +26,11 @@
     "Lean 4"
   ],
   "references": [
-    "Pélissier, A. (2026). Certify the Decision, Not the Outcome: Bayesian Experimental Design on Search Graphs. Zenodo. https://doi.org/10.5281/zenodo.24672266"
+    "Pélissier, A. (2026). Certify the Decision, Not the Outcome: Bayesian Experimental Design on Search Graphs. Zenodo. https://doi.org/10.5281/zenodo.24672265"
   ],
   "related_identifiers": [
     {
-      "identifier": "10.5281/zenodo.24672266",
+      "identifier": "10.5281/zenodo.24672265",
       "relation": "isSupplementTo",
       "resource_type": "publication-preprint",
       "scheme": "doi"

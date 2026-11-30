@@ -1,19 +1,19 @@
 # Certify the Decision, Not the Outcome: Bayesian Experimental Design on Search Graphs (`dagcert`)
 
 [![PyPI](https://img.shields.io/pypi/v/dagcert.svg)](https://pypi.org/project/dagcert/)
-[![Preprint DOI](https://img.shields.io/badge/Preprint%20DOI-10.5281%2Fzenodo.24672266-blue.svg)](https://doi.org/10.5281/zenodo.24672266)
+[![Preprint DOI](https://img.shields.io/badge/Preprint%20DOI-10.5281%2Fzenodo.24672265-blue.svg)](https://doi.org/10.5281/zenodo.24672265)
 [![CI](https://github.com/AI-MathPhys/dag-cert/actions/workflows/ci.yml/badge.svg)](https://github.com/AI-MathPhys/dag-cert/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/AI-MathPhys/dag-cert/blob/main/LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://github.com/AI-MathPhys/dag-cert/blob/main/pyproject.toml)
 [![Manuscript](https://img.shields.io/badge/Manuscript-PDF-red.svg)](https://github.com/AI-MathPhys/dag-cert/blob/main/manuscript/dag_cert_manuscript.pdf)
 [![Lean 4](https://img.shields.io/badge/Formalization-Lean%204-purple.svg)](https://github.com/AI-MathPhys/dag-cert/tree/main/lean/)
 
-Official Python library (`dagcert` v2.0.0), complete experimental suite (`experiment/`, 76 SHA-256-verified suites across 4 domains), bundled benchmark datasets, verified run archives (`results/`), Lean 4 formalizations (`lean/`), and manuscript figures (`figures/`) accompanying:
+Official Python library (`dagcert` v2), complete experimental suite (`experiment/`, 76 SHA-256-verified suites across 4 domains), bundled benchmark datasets, verified run archives (`results/`), Lean 4 formalizations (`lean/`), and manuscript figures (`figures/`) accompanying:
 
 > **Certify the Decision, Not the Outcome: Bayesian Experimental Design on Search Graphs**  
-> Aurélien Pélissier · Preprint DOI: [`10.5281/zenodo.24672266`](https://doi.org/10.5281/zenodo.24672266) · Software v2.0.0 DOI: [`10.5281/zenodo.24672341`](https://doi.org/10.5281/zenodo.24672341)
+> Aurélien Pélissier · Zenodo Preprint DOI: [`10.5281/zenodo.24672265`](https://doi.org/10.5281/zenodo.24672265)
 
-- **Manuscript (257 pp., 34 figures, 108 tables, Appendices A–S):** [Zenodo Preprint (DOI: `10.5281/zenodo.24672266`)](https://doi.org/10.5281/zenodo.24672266) · local PDF [`manuscript/dag_cert_manuscript.pdf`](https://github.com/AI-MathPhys/dag-cert/blob/main/manuscript/dag_cert_manuscript.pdf) (LaTeX source: [`manuscript/dag_cert_manuscript.tex`](https://github.com/AI-MathPhys/dag-cert/blob/main/manuscript/dag_cert_manuscript.tex); standalone LaTeX repo: [`Aurelien-Pelissier/dag-uct-latex`](https://github.com/Aurelien-Pelissier/dag-uct-latex)).
+- **Manuscript (257 pp., 34 figures, 108 tables, Appendices A–S):** [Zenodo Preprint (DOI: `10.5281/zenodo.24672265`)](https://doi.org/10.5281/zenodo.24672265) · local PDF [`manuscript/dag_cert_manuscript.pdf`](https://github.com/AI-MathPhys/dag-cert/blob/main/manuscript/dag_cert_manuscript.pdf) (LaTeX source: [`manuscript/dag_cert_manuscript.tex`](https://github.com/AI-MathPhys/dag-cert/blob/main/manuscript/dag_cert_manuscript.tex); standalone LaTeX repo: [`Aurelien-Pelissier/dag-uct-latex`](https://github.com/Aurelien-Pelissier/dag-uct-latex)).
 - **Complete artifact-to-paper map:** [`REPRODUCIBILITY.md`](https://github.com/AI-MathPhys/dag-cert/blob/main/REPRODUCIBILITY.md) maps every main panel, supplementary figure (Figures 1–33), and table to its executable script under `experiment/` and SHA-256-verified archive under `results/` (**100% coverage, zero missing experiments**).
 - **Lean 4 formalization:** Complete machine-checked proofs of the manuscript's theoretical statements and reusable Mathlib extensions are provided in [`lean/`](https://github.com/AI-MathPhys/dag-cert/blob/main/lean/README.md).
 
@@ -44,7 +44,7 @@ Many sequential decision spaces—combinatorial protein engineering, agentic wor
 
 ---
 
-## Installation & Python Library Quickstart (`dagcert` v2.0.0)
+## Installation & Python Library Quickstart (`dagcert` v2)
 
 Requires Python 3.10+. The core library depends only on **NumPy** and **SciPy**.
 
@@ -173,7 +173,7 @@ Runnable examples in [`examples/`](https://github.com/AI-MathPhys/dag-cert/tree/
 
 ```text
 dag-cert/
-├── dagcert/                     # Installable Python library (v2.0.0) + bundled benchmarks + C++17 kernels
+├── dagcert/                     # Installable Python library (v2) + bundled benchmarks + C++17 kernels
 ├── examples/                    # 5 fast standalone tutorials covering all 4 pillars
 ├── experiment/
 │   ├── run_all.py               # Unified CLI: list | verify | test | summaries | figures | benchmark
@@ -230,7 +230,7 @@ python experiment/run_all.py benchmark --domain cross_domain --only v37_dflb
 
 ## Citation
 
-If you use `dagcert` or reproduce results from this repository, please cite the preprint (and optionally the archived software release):
+If you use `dagcert` or reproduce results from this repository, please cite the preprint:
 
 ```bibtex
 @misc{pelissier2026dagcert,
@@ -238,8 +238,8 @@ If you use `dagcert` or reproduce results from this repository, please cite the 
   author    = {P{\'e}lissier, Aur{\'e}lien},
   year      = {2026},
   publisher = {Zenodo},
-  doi       = {10.5281/zenodo.24672266},
-  url       = {https://doi.org/10.5281/zenodo.24672266}
+  doi       = {10.5281/zenodo.24672265},
+  url       = {https://doi.org/10.5281/zenodo.24672265}
 }
 ```
 
