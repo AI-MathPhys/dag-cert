@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Prints the axioms of every theorem of JointRootCert.Manuscript (scripts/check_axioms.lean) and
+# Prints the axioms of every theorem of the reviewer index, JointRootCert.Manuscript and
+# Manuscript2-4 (scripts/check_axioms.lean), and
 # fails if any of them depends on an axiom other than propext, Classical.choice and Quot.sound
 # (in particular on sorryAx), or if Lean reports an error.
-# Requires the library to be built (`lake build`); the index module itself is not imported by
-# JointRootCert.lean, so it is built here. Run from anywhere.
+# Requires the library to be built (`lake build`); the index modules themselves are not imported by
+# JointRootCert.lean, so they are built here. Run from anywhere.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 
-if ! lake build JointRootCert.Manuscript >/dev/null 2>&1; then
-  echo "FAIL: could not build JointRootCert.Manuscript"; exit 1
+if ! lake build JointRootCert.Manuscript JointRootCert.Manuscript2 JointRootCert.Manuscript3 JointRootCert.Manuscript4 >/dev/null 2>&1; then
+  echo "FAIL: could not build the index modules JointRootCert.Manuscript, Manuscript2-4"; exit 1
 fi
 out=$(lake env lean scripts/check_axioms.lean 2>&1)
 status=$?

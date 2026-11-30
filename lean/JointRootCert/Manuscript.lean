@@ -9,7 +9,7 @@ import JointRootCert
 # Index of the manuscript's numbered results
 
 This file covers the 62 numbered results of the earlier version of
-`manuscript/joint_cert_manuscript.tex`, one section per result, in the order of the LaTeX source.
+`manuscript/dag_cert_manuscript.tex`, one section per result, in the order of the LaTeX source.
 The current manuscript has 149 numbered results; the 87 added later are covered, with the same
 conventions, by `Manuscript2.lean`, `Manuscript3.lean` and `Manuscript4.lean`. Numbers (Theorem
 2.1, Lemma A.1, ...) are those of the compiled earlier version; the current source has new

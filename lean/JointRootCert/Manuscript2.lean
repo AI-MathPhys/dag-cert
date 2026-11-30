@@ -9,7 +9,7 @@ import JointRootCert
 # Index of the manuscript's numbered results, part 2
 
 `JointRootCert/Manuscript.lean` indexes the 62 results of the earlier manuscript version. The
-current `manuscript/joint_cert_manuscript.tex` has 149 numbered results; the 87 added ones are
+current `manuscript/dag_cert_manuscript.tex` has 149 numbered results; the 87 added ones are
 indexed in `Manuscript2.lean`, `Manuscript3.lean` and `Manuscript4.lean`, with the conventions of
 `Manuscript.lean`. This file covers 21 of them, in the order of the LaTeX source:
 

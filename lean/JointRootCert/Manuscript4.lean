@@ -8,7 +8,7 @@ import JointRootCert
 # Index of the manuscript's numbered results, part 4: growing implicit search DAGs
 
 One section per numbered result of the section "Decision-Directed Discovery in Growing Implicit
-Search DAGs" of `manuscript/joint_cert_manuscript.tex` (29 results, from
+Search DAGs" of `manuscript/dag_cert_manuscript.tex` (29 results, from
 `thm:growing-cancellation` to `prop:structural-intersection-risk`), in the order of the LaTeX
 source. The conventions are those of `JointRootCert/Manuscript.lean`, of which this file is a
 continuation (same namespace).

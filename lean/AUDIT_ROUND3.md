@@ -1,6 +1,6 @@
 # Audit round 3 (2026-11-29): the 87 new manuscript results
 
-Audited against the working copy of `manuscript/joint_cert_manuscript.tex` of 2026-11-29 (149 numbered
+Audited against the working copy of `manuscript/dag_cert_manuscript.tex` of 2026-11-29 (149 numbered
 results: the 62 indexed in `JointRootCert/Manuscript.lean` plus 87 new ones, one of them an unlabeled
 corollary). Ten agents formalised one block each in `JointRootCert/New*.lean`; five independent reviewers
 then compared every Lean statement with the manuscript. All eleven new modules build with the library, with
@@ -401,6 +401,14 @@ Results proved in corrected form after these passes, in addition to the list at 
 `prop:df-lower-bound` (issues 1, 2, 19, 20), `prop:hybrid-growing-safety` (issues 21–23), `thm:c11-total`
 (issue 18), `thm:joint-lower-bound` (issue 24).
 
-## 4. Not done yet
-- `JointRootCert/Manuscript.lean` and `lean/README.md` still index the 62 old results; the new ones are listed only here.
-- The audit used the working copy of the manuscript, which has uncommitted edits newer than `origin/main`.
+## 4. Housekeeping
+- The reviewer index now covers all 149 results: `JointRootCert/Manuscript.lean` (the 62 earlier results) and
+  `Manuscript2.lean`, `Manuscript3.lean`, `Manuscript4.lean` (the 87 added ones), 459 index theorems in all;
+  `scripts/check_axioms.sh` checks every one of them. `lean/README.md` has a status row for every result:
+  130 proved, 12 proved in corrected form, 7 partial, 0 open. (The README counts `v13-e-boxes`,
+  `thm:factor-frontier`, `thm:minmax-complete` and `prop:f5-production-audit` as partial because their
+  cost, complexity or code clauses are part of the statements; section 6 counted them as written for their
+  mathematical content.)
+- The audit used the manuscript of 2026-11-29. The manuscript was renamed to
+  `manuscript/dag_cert_manuscript.tex` on 2026-11-30 with further edits; all 149 numbered statements are
+  unchanged by those edits. The issues of sections 3, 5.3 and 6.3 have not been applied to the manuscript.

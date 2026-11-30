@@ -8,7 +8,7 @@ import JointRootCert
 /-!
 # Index of the manuscript's numbered results, part 3
 
-One section per numbered result of `manuscript/joint_cert_manuscript.tex`, in the order of the
+One section per numbered result of `manuscript/dag_cert_manuscript.tex`, in the order of the
 LaTeX source, for the 37 results `thm:df-lcv-bounds` to `prop:v8-schur` and `prop:df-lower-bound`.
 The conventions are those of `JointRootCert/Manuscript.lean`. Numbers (Theorem D.4, ...) were
 computed from the LaTeX source (sections and the shared theorem counter), not read from a compiled
