@@ -88,6 +88,7 @@ demonstrate the broad applicability and efficiency of
 decision-directed search.
 \end{abstract}
 
+\vspace{-0.4cm}
 
 \begin{center}
     \includegraphics[width=\linewidth]{figures/decision_vs_outcome_graphical_abstract.pdf}
@@ -96,6 +97,8 @@ decision-directed search.
 
 \section{Introduction}
 \label{sec:intro}
+
+\vspace{-0.1cm}
 
 Sequential decision-making often requires committing to an initial
 action before its downstream consequences are fully understood.
@@ -136,14 +139,19 @@ best member \citep{wang2022grouped}.
 Beyond enabling information reuse, shared reachability offers
 a distinct opportunity: certain information need not be acquired
 at all. An uncertain outcome accessible through multiple initial
-actions cannot invalidate a commitment that retains access to it.
+actions cannot itself invalidate a commitment that retains access
+to it.
 Nevertheless, marginal action-value bounds may assign conflicting
 values to the same shared outcome, effectively comparing actions
 under different plausible environments. Evaluating commitments
 under a common uncertain environment instead allows shared
-outcomes to cancel from their regret comparison
-(Figure~\ref{fig:concept-overview}), potentially enabling
-certification with substantially less evidence.
+outcomes to cancel from the set of potential challengers while
+remaining available as retained witnesses
+(Figure~\ref{fig:concept-overview}).
+The distinction from existing fixed-confidence graph search
+thus lies not in the existence of a certification guarantee,
+but in the geometry of the certificate and the information
+acquisition strategies it induces.
 
 This observation motivates a different approach to Bayesian
 experimental design. Conventional Bayesian optimization targets
@@ -177,16 +185,19 @@ impact on decision quality
 while lazy graph search balances exploration against expensive
 evaluations \citep{mandalika2019generalized}.
 Shared reachability introduces a complementary mechanism:
-when an unexplored region remains accessible after a commitment,
-its descendants cannot invalidate that commitment, irrespective
-of their unknown values. Certification can therefore guide
-graph expansion, potentially avoiding entire regions rather
+when an unexplored region is known to remain accessible after a
+commitment, its descendants cannot invalidate that commitment,
+irrespective of their unknown values. Certification can therefore
+guide graph expansion, potentially avoiding entire regions rather
 than merely exploring them more efficiently.
 A further challenge is that predictive models may capture useful
 statistical dependencies without providing calibrated uncertainty
-estimates. Separating model-guided acquisition from independent
-statistical validation allows these dependencies to be exploited
+estimates. Separating information acquisition from certification
+allows different exploration policies to exploit these dependencies
+while independent statistical validation establishes reliability
 without relying on the calibration of the working model.
+
+\vspace{-0.2cm}
 
 \paragraph{Our contribution.}
 We introduce \textbf{Joint Root Certification}, a unified
@@ -216,100 +227,78 @@ across distinct statistical settings and exploration policies.
 \section{Decision-Aware Experimental Design on Search Graphs}
 \label{sec:method}
 
-\subsection{Problem Formulation}
+\subsection{Problem Formulation and Decision Geometry}
 \label{sec:model}\label{sec:model-dag}\label{sec:model-certification}
 \label{sec:model-monitors}\label{sec:shared-regret}
 \label{sec:selective-theory}\label{sec:theory-backup}
+\label{sec:joint-certification}
 
-\paragraph{Root commitments and retained outcomes.}
-Consider a finite rooted all-MAX DAG $G=(V,E)$ with root actions
-$\mathcal A$ ($|\mathcal A|=K$) and canonical terminal outcomes
-$Z$ ($|Z|=M$). All decisions maximize the same terminal reward.
-The support $S(a)\subseteq Z$ comprises the outcomes reachable after
-committing to $a$; supports are nonempty and $\bigcup_a S(a)=Z$.
-We initially assume known supports and later relax this assumption.
-Each terminal has a path-independent mean $\mu_z$. The value of a
-commitment, global optimum and decision regret are
+Consider a finite rooted all-MAX DAG with root actions $\mathcal A$
+and canonical terminal outcomes $Z$, of sizes $K$ and $M$.
+All decisions maximize the same path-independent terminal mean $\mu_z$.
+The nonempty support $S(a)$ contains the outcomes reachable after
+committing to $a$, and $\bigcup_a S(a)=Z$. Initially these supports
+are known; Section~\ref{sec:main-growing} treats implicit graphs.
+The value of a commitment and its regret are
 \begin{equation}
  V(a)=\max_{z\in S(a)}\mu_z,\qquad
  \mu_*=\max_{z\in Z}\mu_z,\qquad r_\mu(a)=\mu_*-V(a).
  \label{eq:true-value}
 \end{equation}
-We seek any action with $r_\mu(a)\le\varepsilon$, for $\varepsilon\ge0$,
-rather than a maximizing terminal. Measurements may be selected adaptively
-from a query dictionary $\mathcal X$ at costs $c_x>0$; a query need not be
-among the outcomes retained by the eventual recommendation.
+For $\varepsilon\ge0$, we seek any action with $r_\mu(a)\le\varepsilon$, rather than a
+maximizing terminal. Adaptive measurements are chosen from a query
+dictionary $\mathcal X$ at costs $c_x>0$; informative queries need
+not belong to the eventual retained support.
 
-\paragraph{Decision failure and certification.}
-The distinction from outcome identification is captured by the identity
+A commitment fails only if an excluded outcome exceeds every
+retained continuation:
 \begin{equation}
  \{r_\mu(a)>\varepsilon\}=
  \bigcup_{z\notin S(a)}\ \bigcap_{y\in S(a)}
  \{\mu_z-\mu_y>\varepsilon\}.
  \label{eq:main-decision-failure}
 \end{equation}
-Only excluded outcomes can invalidate a commitment; $S(a)=Z$ requires
-no observations. This identity underlies all our certificates. Given data
-$\mathcal D_t$ (including the query history), Bayesian certification controls
-\begin{equation}
- q_t(a)=\Pr(r_\mu(a)>\varepsilon\mid\mathcal D_t),\qquad
- \rho_t=\min_{a\in\mathcal A}q_t(a).
- \label{eq:main-posterior-risk}
-\end{equation}
-For fixed unknown means, we instead require
-$\Pr_\mu(\tau<\infty,\ r_\mu(\hat a)>\varepsilon)\le\delta$.
-A complete fixed-confidence identification procedure must additionally
-ensure return under its stated conditions. In either formulation the
-objective is to minimize the cost of acquiring sufficient evidence.
+Thus full support requires no observations. Given the observation
+history $\mathcal D_t$, Bayesian certification controls
+$q_t(a)=\Pr(r_\mu(a)>\varepsilon\mid\mathcal D_t)$, with
+$\rho_t=\min_a q_t(a)$.
+For fixed unknown means and $\delta\in(0,1)$, statistical safety requires
+$\Pr_\mu(\tau<\infty,\ r_\mu(\hat a)>\varepsilon)\le\delta$;
+eventual return is a separate requirement. Both formulations seek
+the evidence needed to justify a commitment at low acquisition cost.
 
-\subsection{The Geometry of Decision Certification}
-\label{sec:joint-certification}
-
-\paragraph{Common-environment regret.}
-Rather than bound each action value separately, evaluate competing actions
-under the same plausible environment $f\in\mathcal C$. Taking the
-worst-case regret in~\eqref{eq:true-value} gives
+\paragraph{A common uncertain environment.}
+For a joint uncertainty set $\mathcal C$, the exact worst-case regret is
 \begin{equation}
  \mathcal R^{\mathcal C}(a)=\sup_{f\in\mathcal C}r_f(a)
  =\Bigl[\max_{z\notin S(a)}\sup_{f\in\mathcal C}
              \min_{y\in S(a)}(f_z-f_y)\Bigr]_+,
  \label{eq:robust-definition}
 \end{equation}
-where $[u]_+=\max(0,u)$ and an empty exterior gives zero.
-A \emph{Joint Root Certificate} is obtained when this regret is at most
-$\varepsilon$. For example, given a nonempty simultaneous confidence box
-\begin{equation}
- \mathcal B_t=\prod_{z\in Z}[l_t(z),u_t(z)],\qquad
- \Pr_\mu(\forall t:\mu\in\mathcal B_t)\ge1-\delta,
- \label{eq:terminal-box}
-\end{equation}
-write $U_t^-(a)=\max_{z\notin S(a)}u_t(z)$ and
-$L_t(a)=\max_{y\in S(a)}l_t(y)$ for proper supports. Then
-\begin{equation}
- \mathcal R_t(a)=[U_t^-(a)-L_t(a)]_+
- \le\Bigl[\max_{b\ne a}\max_{z\in S(b)}u_t(z)-L_t(a)\Bigr]_+.
- \label{eq:exact-robust-regret}
-\end{equation}
-The extremal coordinates are jointly attainable: shared outcomes never
-compete against a different realization of themselves (Appendix~\ref{app:rect-proof}).
+with $[u]_+=\max(0,u)$ and value zero for an empty exterior.
+A Joint Root Certificate holds when this bound is at most
+$\varepsilon$. For a simultaneous terminal confidence box, it reduces
+to $[\max_{z\notin S(a)}u_t(z)-\max_{y\in S(a)}l_t(y)]_+$.
+Marginal action bounds can instead compare incompatible realizations
+of a shared outcome. Cancellation removes this unnecessary uncertainty
+before acquisition or stopping is designed
+(Figure~\ref{fig:concept-overview}a; Appendix~\ref{app:rect-proof}).
 
-\paragraph{Correlated uncertainty and mixture witnesses.}
+\paragraph{Correlated uncertainty and retained witnesses.}
 \label{sec:bay-main}\label{sec:cd-main}
-For correlated design, represent terminal means by
- $\mu_z=m_{\rm off}+\phi_z^\top\theta$ with fixed features $\phi_z\in\mathbb R^d$ and
-common offset $m_{\rm off}$. A conjugate Gaussian working model gives
-$\theta\mid\mathcal D_t\sim N(m_t,\Sigma_t)$; a finite GP can equivalently
-be represented in terminal coordinates. Consider an ellipsoid
-$\Theta_t=m_t+L_t B_2(\beta_t)$, with $\beta_t>0$ and
-$L_tL_t^\top=\Sigma_t$, where $B_2(\beta_t)$ is the Euclidean ball.
-For a retained mixture $p\in\Delta(S)$, define the feature contrast
-$g_{z,p}=\phi_z-\sum_{y\in S}p_y\phi_y$.
-The ellipsoid may represent posterior credibility or a fixed-parameter
-confidence set; the following result is deterministic.
+Write $\mu_z=m_{\rm off}+\phi_z^\top\theta$ with fixed features
+$\phi_z\in\mathbb R^d$ and a common offset. A Gaussian working model
+gives $\theta\mid\mathcal D_t\sim N(m_t,\Sigma_t)$.
+Consider $\Theta_t=m_t+L_tB_2(\beta_t)$, where
+$L_tL_t^\top=\Sigma_t$ and $B_2(\beta_t)$ is the Euclidean ball
+of radius $\beta_t>0$. With $\Delta(S)$ the probability simplex over $S$, define
+$g_{z,p}=\phi_z-\sum_{y\in S}p_y\phi_y$ for $p\in\Delta(S)$.
+The following geometric result holds whether the ellipsoid represents
+posterior credibility or fixed-parameter confidence.
 
 \begin{theorem}[Exact minimax certification and sparse witnesses]
 \label{thm:bay-main-dual}\label{thm:t1-dual}
-For any proper support $S(a)$, the worst-case regret over $\Theta_t$ is
+For a proper support $S(a)$, worst-case regret over $\Theta_t$ is
 \begin{equation}
  \begin{aligned}
  R_t(a)&=\Bigl[\max_{z\notin S(a)}D_t(z,S(a))\Bigr]_+,\\
@@ -318,19 +307,19 @@ For any proper support $S(a)$, the worst-case regret over $\Theta_t$ is
  \end{aligned}
  \label{eq:bay-main-dual}
 \end{equation}
-An optimal mixture exists with at most $\operatorname{rank}(L_t)+1$
-nonzero entries. Every feasible mixture gives a certifying upper bound on
-$D_t$, including when the covariance is singular.
+An optimal mixture has at most $\operatorname{rank}(L_t)+1$
+nonzero entries. Every feasible mixture supplies a certifying
+upper bound on $D_t$, including for singular covariance.
 \end{theorem}
 
-The mixture is a witness, not a randomized continuation policy.
-Sion's minimax theorem exchanges the mixture minimum and ellipsoid maximum.
-At a saddle point the active retained features tie under one adversarial
-parameter, allowing Carath\'eodory sparsification without changing the
-objective (Appendix~\ref{app:ellipsoid-proofs}). Common uncertainty can
-cancel in $L_t^\top g_{z,p}$; feasible mixtures enable conservative
-numerical screening (Appendix~\ref{app:group-compute}).
-
+A mixture witnesses the value of retaining a set of continuations;
+it does not prescribe a randomized continuation. Combining retained
+features can cancel nuisance uncertainty in $L_t^\top g_{z,p}$,
+revealing which contrasts need further evidence. Minimax duality
+and sparsification are proved in Appendix~\ref{app:ellipsoid-proofs};
+the convex-containment interpretation is developed in
+Appendix~\ref{app:containment-geometry}. This geometry underlies
+the measurement, discovery, and stopping rules that follow.
 
 \begin{figure}[t]
 \centering
@@ -338,364 +327,125 @@ numerical screening (Appendix~\ref{app:group-compute}).
   \begin{minipage}{1.3\linewidth}
     \centering
     \includegraphics[width=\linewidth]{figures/fig1_joint_root_certification_framework.pdf}
-    \vspace{-0.7cm}
-    \caption{\textbf{Joint Root Certification: a unified framework for
-    decision-directed experimental design and search.}
-    \textbf{(a)} \emph{Mathematical foundation.}
-    Evaluating competing actions under a common uncertain environment
-    exploits shared reachability and removes unnecessary conservatism
-    from marginal regret bounds.
-    \textbf{(b)} \emph{What to measure?}
-    Sparse mixtures of retained outcomes define decision-relevant
-    contrasts that cancel nuisance directions, guiding Bayesian
-    experimental design toward uncertainty reduction and the discovery
-    of stronger retained witnesses.
-    \textbf{(c)} \emph{Where to explore?}
-    Shared-frontier cancellation guides the expansion of partially
-    revealed search graphs, allowing entire unexplored regions to
-    remain unresolved. On a constructed depth-$D$ family, decision
-    certification requires $O(1)$ expansions, whereas best-outcome
-    identification requires $\Omega(2^D)$ expected expansions.
-    \textbf{(d)} \emph{When to stop?}
-    Decision-local certification separates model-guided information
-    acquisition from statistical validity, supporting both Bayesian
-    posterior certificates and distribution-free validation using
-    fresh bounded observations.}
+    \caption{\textbf{Joint Root Certification: decision-directed experimental design and search.}
+    \textbf{(a)} A common uncertain environment cancels shared outcomes
+    from the regret comparison.
+    \textbf{(b)} Sparse retained mixtures identify informative contrasts
+    and motivate the search for stronger witnesses.
+    \textbf{(c)} Shared-frontier cancellation guides graph expansion,
+    leaving irrelevant regions unexplored. On a constructed depth-$D$
+    family, root certification needs $O(1)$ expansions while outcome
+    identification needs $\Omega(2^D)$ expected expansions.
+    \textbf{(d)} Localized posterior certificates and fresh bounded-observation
+    validation separate model-guided design from statistical validity.}
     \label{fig:concept-overview}
   \end{minipage}%
 }
 \end{figure}
 
-\paragraph{Certification as convex containment.}
-Let $P_a=\conv\{\phi_y:y\in S(a)\}$ and $P=\conv\{\phi_z:z\in Z\}$.
-For a nonempty compact convex parameter set $C$, let
-$K_\varepsilon(C)=\{u:h_{\conv(C\cup\{0\})}(u)\le\varepsilon\}$,
-where $h_A(u)=\sup_{v\in A}v^\top u$. Writing $R_C(a)$ for worst-case
-regret over $C$, the general minimax identity yields
-\begin{equation}
- R_C(a)\le\varepsilon\quad\Longleftrightarrow\quad
- P\subseteq P_a+K_\varepsilon(C).
-\end{equation}
-Thus retained features need only cover the global attainable set up to
-the uncertainty-induced tolerance; inner and outer approximations suffice
-(Appendix~\ref{app:containment-geometry}).
-
-\subsection{Decision-Directed Experimental Acquisition}
+\subsection{What to Measure? Decision-Directed Acquisition}
 \label{sec:acquisition}
 
-\paragraph{Contrast-directed information acquisition.}
-A natural Bayesian objective is the expected reduction in decision risk
-per cost,
-\begin{equation}
- \alpha_t^{\rm risk}(x)=
- \frac{\rho_t-\mathbb E_{Y_x\mid\mathcal D_t}[\rho_{t+1}]}{c_x}.
- \label{eq:main-risk-acquisition}
-\end{equation}
-Its evaluation requires nested integration and reoptimization. Instead,
-the minimax witness identifies a direction in which information is
-needed. For $Y_x=m_{\rm off}+\phi_x^\top\theta+\eta_x$ with Gaussian noise variance
-$\sigma_x^2>0$, conditioning gives the exact contrast variance decrement
-per cost
+A binding outside--inside contrast identifies uncertainty that can prevent
+certification. For a Gaussian query with feature $\phi_x$, noise variance
+$\sigma_x^2>0$ and cost $c_x$, its exact variance reduction per cost is
 \begin{equation}
  \alpha_t^{\rm contrast}(x;g)=
  \frac{(g^\top\Sigma_t\phi_x)^2}
  {c_x(\sigma_x^2+\phi_x^\top\Sigma_t\phi_x)}.
  \label{eq:main-contrast-acquisition}
 \end{equation}
-This tractable surrogate targets decision information
-\citep{russo2018ids,kirschner2020ids,qin2026dual,bogunovic2016truvar}:
-even low-valued queries can resolve a binding contrast through correlation.
+Thus even a low-valued outcome can be informative through correlation.
+This score is a tractable surrogate for reducing posterior decision risk
+\citep{russo2018ids,kirschner2020ids,bogunovic2016truvar}; the full
+risk objective is given in Appendix~\ref{app:bay-additional}.
 
-\paragraph{Safeguarded contrast selection.}
-\textbf{CD-Joint} chooses a candidate $b_t$ retaining the globally
-optimistic terminal $y_t^{\rm opt}$ and takes its strongest outside
-challenger $z_t$ and minimizing mixture $p_t^*$. In the unit-noise
-fixed-feature representation, write
-$V_t=\lambda I+\sum_{s\le t}\phi_{x_s}\phi_{x_s}^\top$,
-$\Sigma_t=V_t^{-1}$ and $m_t=\widehat\theta_t$ (ridge estimate).
-Let $g_t^{\rm dual}=g_{z_t,p_t^*}$. The safeguarded acquisition is
-\begin{equation}
- \begin{gathered}
- g_t=\begin{cases}
- g_t^{\rm dual},& (g_t^{\rm dual})^\top m_t\le\varepsilon/2,\\
- \phi_{z_t}-\phi_{y_t^{\rm opt}},&\text{otherwise},
- \end{cases}\\
- x_{t+1}\in\argmax_{x\in\mathcal X}\alpha_t^{\rm CD}(x),\qquad
- \alpha_t^{\rm CD}(x)=\alpha_t^{\rm contrast}(x;g_t).
- \end{gathered}
- \label{eq:safeguard}
-\end{equation}
-Variance reduction can stall if the current mixture is weak but already
-well measured. The override investigates a potentially better retained
-witness instead (explicit counterexample in Appendix~\ref{app:bay-additional}).
+CD-Joint chooses an action retaining the globally optimistic terminal,
+finds its strongest outsider and minimizing mixture, and maximizes this
+score. Variance reduction alone can repeatedly refine a weak retained
+witness. If the estimated mixture contrast exceeds $\varepsilon/2$, a
+safeguard instead compares the outsider with the optimistic retained
+terminal. Adaptive LMA-CD additionally values measurements that could
+reveal a stronger witness, while a credit gate preserves sufficient
+contrast information. Algorithm~\ref{alg:cd-joint} and
+Appendices~\ref{app:lma-theory}--\ref{app:adaptive-smooth-cd} specify these
+choices; all retain the same ellipsoidal stopping certificate.
 
-\paragraph{Adaptive witness discovery.}
-The standardized margin of a witness is
-\begin{equation}
- H_t(z,p)=\frac{\varepsilon-g_{z,p}^\top m_t}
- {\sqrt{g_{z,p}^\top\Sigma_t g_{z,p}}},\qquad
- R_t(a)\le\varepsilon\ \Longleftrightarrow\
- \min_{z\notin S(a)}\sup_{p\in\Delta(S(a))}H_t(z,p)\ge\beta_t.
- \label{eq:main-standardized-margin}
-\end{equation}
-At zero variance the margin is $+\infty$ if the mean contrast is at most
-$\varepsilon$ and $-\infty$ otherwise. The equivalence follows from
-Theorem~\ref{thm:t1-dual} (Lemma~\ref{lem:ma-equivalence}). Certification
-can be accelerated either by decreasing uncertainty in a favorable
-contrast or by finding a stronger retained witness. For a finite pool
-$\mathcal W_t$ of retained mixtures and vertices, let
-$h_t(z)=\max_{p\in\mathcal W_t}H_t(z,p)$. The linearized margin-aware
-acquisition uses squared-deficit weights
-$\omega_t(z)\propto[\beta_t-h_t(z)]_+^2$, normalized over outsiders of
-$b_t$, and scores hypothetical Gaussian updates of the same pool:
-\begin{equation}
- \alpha_t^{\rm LMA}(x)=\frac1{c_x}\sum_{z\notin S(b_t)}\omega_t(z)
- \bigl(\mathbb E_t[h_{t+1}^{(x)}(z)]-h_t(z)\bigr).
- \label{eq:main-lma-score}
-\end{equation}
-For finite margins, freezing weights avoids the first-order concavity
-penalty of a minimum over tied challengers (Appendix~\ref{app:lma-theory}).
-To prevent orthogonal queries from stalling, \textbf{Adaptive LMA-CD} uses
-relative progress $\pi_t(x)=\alpha_t^{\rm CD}(x)/\max_{x'}\alpha_t^{\rm CD}(x')$.
-With $B_0=0$, $B_{\max}\ge0$ and $0<\gamma\le1$, a query is admitted only
-if $B_t+c_x(\pi_t(x)-\gamma)\ge0$; update the credit by
-\begin{equation}
- B_{t+1}=\min\{B_{\max},B_t+c_{x_{t+1}}(\pi_t(x_{t+1})-\gamma)\}.
-\end{equation}
-The CD maximizer remains available and is used on safeguard triggers
-or undefined auxiliary scores. The exact stopping rule is unchanged.
-
-\begin{algorithm}[!htbp]
-\caption{CD-Joint and its adaptive acquisition extension}
-\label{alg:cd-joint}
-\begin{algorithmic}[1]
-\STATE Initialize model, radius, supports and credit $B_0=0$.
-\LOOP
-\STATE Return a minimizing action if $\min_a R_t(a)\le\varepsilon$.
-\STATE Find $y_t^{\rm opt}\in\argmax_{y\in Z}(\phi_y^\top m_t+\beta_t\|L_t^\top\phi_y\|)$; choose $b_t$ retaining it by fixed tie breaking.
-\STATE Find the worst outsider $z_t$ and minimizing mixture $p_t^*$ via~\eqref{eq:bay-main-dual}.
-\STATE Form the safeguarded contrast; select the CD maximizer or, when eligible, the best credit-admissible LMA query.
-\STATE Observe query and update model, radius and adaptive credit.
-\ENDLOOP
-\end{algorithmic}
-\end{algorithm}
-
-\paragraph{Finite-sample acquisition guarantees.}
 \begin{theorem}[Finite-sample information progress]
 \label{thm:t4-finite-sample}
-Assume the fixed-feature unit-noise model with $\lambda>0$, a finite query
-dictionary containing all terminal features, costs $0<c_x\le c_{\max}$,
-and a positive nondecreasing anytime-valid radius $\beta_t$ at level
-$1-\delta$ satisfying $\liminf_{t\to\infty}\beta_t^2\log t/t=0$.
-Let $L_\phi=\max_x\|\phi_x\|_2$ and $\varepsilon>0$.
-On simultaneous coverage, exact CD-Joint returns an $\varepsilon$-optimal
-action with cumulative cost $C_\tau=\sum_{s=1}^\tau c_{x_s}$ bounded by
+Assume the fixed-feature unit-noise model, a finite query dictionary
+containing all terminal features, $V_t=\lambda I+\sum_{s\le t}
+\phi_{x_s}\phi_{x_s}^\top$ with $\lambda>0$, covariance
+$\Sigma_t=V_t^{-1}$, ridge center $m_t$, and costs
+$0<c_x\le c_{\max}$. Let $L_\phi=\max_x\|\phi_x\|_2$ and
+$\varepsilon>0$. Suppose the positive nondecreasing anytime-valid
+radius $\beta_t$ has coverage $1-\delta$ and satisfies
+$\liminf_{t\to\infty}\beta_t^2\log t/t=0$.
+On simultaneous coverage, exact CD-Joint returns an
+$\varepsilon$-optimal action with cost
 \begin{equation}
- C_\tau\le\frac{16c_{\max}(1+L_\phi^2/\lambda)\beta_{\tau-1}^2}
+ C_\tau:=\sum_{s=1}^\tau c_{x_s}
+ \le\frac{16c_{\max}(1+L_\phi^2/\lambda)\beta_{\tau-1}^2}
  {\varepsilon^2}\log\frac{\det V_\tau}{\lambda^d}.
  \label{eq:t4-bound}
 \end{equation}
-More generally, let $0<\gamma\le1$ and require on every prefix of $n$ measurements taken at continuing (uncertified) checkpoints that
-$\sum_{t<n}c_{x_{t+1}}\pi_t(x_{t+1})\ge\gamma\sum_{t<n}c_{x_{t+1}}-B_0$, where $\pi_t$ is the relative safeguarded contrast progress and $B_0\ge0$ is initial credit. Such a safeguarded policy returns under the same conditions with the right-hand side multiplied by $1/\gamma$ and augmented by $B_0/\gamma$ (zero additional term for the gate initialized at $B_0=0$). For $\tau=0$, the cost is zero.
+More generally, define $\pi_t(x)$ as the safeguarded contrast score
+divided by its query maximum. For $0<\gamma\le1$ and $B_0\ge0$,
+any policy satisfying
+$\sum_{t<n}c_{x_{t+1}}\pi_t(x_{t+1})\ge
+\gamma\sum_{t<n}c_{x_{t+1}}-B_0$
+on every continuing prefix returns under the same conditions, with
+the bound divided by $\gamma$ and increased by $B_0/\gamma$.
+Immediate return has zero cost.
 \end{theorem}
 
-On continuing steps $\|g_t\|_{V_t^{-1}}>\varepsilon/(2\beta_t)$.
-The determinant lemma lower-bounds information progress, and the gate
-with zero initial credit ensures $\sum_t c_{x_{t+1}}\pi_t(x_{t+1})\ge\gamma C_\tau$.
-Telescoping proves the bound (Appendix~\ref{app:bay-additional},
-Theorem~\ref{thm:adaptive-smooth-cd}). The confidence construction is in
-Appendix~\ref{app:fixed-feature-coverage}. The bound is for exact contrast
-selection and ellipsoidal stopping, not solver runtime or realized cost
-ratios. Separate likelihood-certified trackers attain information limits
-(Appendix~\ref{app:info-statements}).
-
-\paragraph{The acquisition complexity of mixture witnesses.}
-Mixtures can remove nuisance directions that every single retained witness
-would introduce into the acquisition objective.
-\begin{proposition}[Mixture versus singleton acquisition]
-\label{prop:main-mixture-separation}
-There exists a two-dimensional bounded-feature, unit-noise Gaussian family
-with a measurement proxy, tolerance $\varepsilon_R=1/(2R)$ and a common
-alternating forced-exploration schedule of period $q$. The specified
-fixed-candidate mixture and singleton acquisition policies use the same
-exact unrestricted ellipsoidal stop and are uniformly $\delta$-correct on
-the unit parameter ball. At $\theta=0$, as $H=\min\{R,q\}\to\infty$,
-\[
- \mathbb E_0\tau_{\rm mix}=O_\delta(1),\qquad
- \mathbb E_0\tau_{\rm sing}=\Theta_\delta(H\log(eH)).
-\]
-\end{proposition}
-Thus the acquisition benefit is not merely an improvement of the stopping
-bound. This is a separation for the specified policies, not a universal
-comparison or a fixed-tolerance production guarantee
+The safeguard ensures that every continuing step leaves a contrast
+with nonnegligible uncertainty. Information-determinant growth then bounds
+the total measurement cost (Appendix~\ref{app:bay-additional}); this does
+not bound solver runtime. The zero-initial-credit adaptive gate satisfies
+the prefix condition. Mixtures also have a distinct acquisition advantage:
+a constructed Gaussian family separates their cost from singleton
+acquisition under identical stopping. That separation uses a measurement
+proxy, shrinking tolerance and specified fixed-candidate policies
 (Appendix~\ref{app:mixture-acquisition-separation}).
 
-\subsection{Decision-Local Statistical Certification}
-\label{sec:validity}\label{sec:active-rule}\label{sec:active-theory}
-\label{sec:ast-main}\label{sec:bay-info}
-
-Posterior credibility and time-uniform fixed-parameter coverage are
-distinct statistical contracts \citep{shang2020bayesian,jang2024bayesian,howard};
-a fitted GP alone establishes neither. We localize the required evidence
-using~\eqref{eq:main-decision-failure}.
-
-\paragraph{Localized Bayesian evidence.}
-\begin{proposition}[Localized posterior certification]
-\label{prop:main-summed-tails}
-Under a correctly specified Gaussian posterior, choose a history-measurable
-$p_z\in\Delta(S(a))$ for each outsider. A violation requires that the
-outsider exceed this mixture by more than $\varepsilon$. Hence
-\begin{equation}
- q_t(a)\le Q_t(a):=\sum_{z\notin S(a)}\overline\Phi(H_t(z,p_z)),
- \label{eq:main-summed-tails}
-\end{equation}
-where $\overline\Phi=1-\Phi$ and deterministic contrasts use their exact
-indicator, consistent with the infinite-margin convention.
-Returning only when $Q_t(a)\le\delta$ bounds posterior error by $\delta$
-conditional on return, including at adaptive stopping times.
-\end{proposition}
-The union bound and conditioning at return prove validity. Unlike a common
-ellipsoidal margin threshold, summed tails allow heterogeneous risk contributions.
-Witness optimization and posterior integration are detailed in
-Appendix~\ref{app:summed-tail-theory}.
-
-\paragraph{Model-independent contrast validation.}
-A correlated model may guide efficient experiments even if its uncertainty
-estimates are unreliable. For a candidate action and mixture $p_z$, use the
-terminal-coordinate contrast $b_z=e_z-\sum_{y\in S(a)}p_{z,y}e_y$,
-so its true mean is $b_z^\top\mu=g_{z,p_z}^\top\theta$ in the linear model.
-In validation epoch $j$, freeze the design and acquire fresh independent
-$[0,1]$ observations with means $\mu_i$ and positive counts $n_i$ on the
-contrast support. Weighted Hoeffding concentration gives the upper bound
-\begin{equation}
- U_z=\sum_i b_{z,i}\bar Y_i+
- \sqrt{\frac{\log(1/\alpha_j)}2\sum_{i:b_{z,i}\ne0}\frac{b_{z,i}^2}{n_i}},
- \label{eq:main-df-lcv}
-\end{equation}
-with zero-coefficient terms omitted from both sums.
-The GP proposes actions, mixtures, counts and test families. With pilot
-means $\tilde\mu$, positive predicted margins and fractions $w\in\Delta(Z)$
-positive on active coordinates, one theoretical design criterion minimizes
-\[
- \max_{z\notin S(a)}
- \frac{\sum_{i:b_{z,i}\ne0}b_{z,i}^2/w_i}
- { (\varepsilon-b_z^\top\tilde\mu)^2}.
-\]
-This allocates effort according to predicted separation
-(Appendix~\ref{app:df-completion-complexity}), but safety does not require
-solving this theoretical design problem.
-
-\paragraph{Sequential validation without outsider multiplicity.}
-\textbf{DF-LCV-SE} eliminates outsiders whose valid tests reject their
-contrast null $b_z^\top\mu>\varepsilon$ (e.g., $U_z\le\varepsilon$).
-Surviving outsiders are carried across epochs while the candidate is
-unchanged; changing it resets the full exterior. Return only when no outsider
-remains. Prior validation data
-may guide subsequent designs, but each test uses fresh observations.
-\begin{theorem}[Model-independent sequential validation]
-\label{thm:main-df-lcv}
-At each epoch $j$, condition on the entire planning history. Suppose the
-single candidate, survivor set, mixtures, counts and test families are
-chosen before the fresh conditionally independent bounded observations
-with fixed means. If each selected test has conditional false rejection
-probability at most $\alpha_j$ under its null and $\sum_j\alpha_j\le\delta$,
-then the survivor-elimination procedure satisfies
-\[
- \Pr_\mu(\tau<\infty,\ r_\mu(\hat a)>\varepsilon)\le\delta.
-\]
-No additional error-budget split over outsiders is required.
-\end{theorem}
-For an incorrect candidate, fix one truly offending outsider, whose
-contrast exceeds $\varepsilon$ for every retained mixture. Returning the
-candidate requires falsely eliminating that outsider since the last reset.
-At each epoch the test of this particular outsider is conditionally valid;
-summing its error probabilities proves the claim, even with changes of
-candidate. Empirical-Bernstein and linear-KL tests provide alternative bounds under the same predictable-selection contract
-(Appendix~\ref{app:df-localized-validation}). Unlike the posterior
-statement, this is an ever-error bound, not an error rate conditional on
-return or a termination guarantee.
-
-\paragraph{Complexity of separated decisions.}
-A separate completion policy shows why even exact certification may
-require much less evidence than identifying the optimal outcome.
-For a known finite covered family of supports, let $\mathcal A_0$ be a
-fixed pool of proper supports checked in full, with a known fallback
-retaining each terminal. Define the terminal gaps and exterior separation
-\[
- \Delta_i=\mu_*-\mu_i,\qquad
- \Gamma_0=\max_{a\in\mathcal A_0}\bigl(\mu_*-
-                  \max_{z\notin S(a)}\mu_z\bigr).
-\]
-Write $G_{\rm sep}=\max\{\varepsilon,\Gamma_0\}$ and
-$d_i=\max\{G_{\rm sep},\Delta_i\}$, with $\Gamma_0=0$ for an empty pool.
-An action retaining every outcome is returned immediately.
-\begin{theorem}[Variance-sensitive exact certification]
-\label{thm:main-gap-exact}
-For $0\le\varepsilon\le1/4$, $0<\delta<1/2$, observations in $[0,1]$ with
-fixed conditional means and deterministic conditional variance bounds
-$s_i\le1/4$, the restarted precision policy of
-Appendix~\ref{app:df-completion-complexity} is $\delta$-safe. If
-$G_{\rm sep}>0$, it returns almost surely with expected observations
-\begin{equation}
- \E\tau\le N_{\rm init}+O\!\left[\sum_{i=1}^{M}
- \left(\frac{s_i}{d_i^2}+\frac1{d_i}\right)
- \left(1+\log\frac{d_i}{G_{\rm sep}}\right)
- \log\frac{M}{\delta G_{\rm sep}}\right].
- \label{eq:main-gap-cost}
-\end{equation}
-The policy does not require knowledge of the gaps or variance bounds.
-For $\Gamma_0>0$ the bound is uniform down to $\varepsilon=0$.
-\end{theorem}
-Exact certification need not resolve retained ties. The bound charges
-initial observations (integrable if random), calibration and failed epochs.
-It concerns the restarted coordinate-record policy with charged support
-scans, not the empirical DF-LCV-SE implementation.
-
-\subsection{Decision-Directed Discovery in Implicit Graphs}
+\subsection{Where to Explore? Decision-Directed Discovery}
 \label{sec:main-growing}
 
-\paragraph{Shared-frontier cancellation.}
-When the DAG is revealed by local expansions, let $T_t,F_t$ denote
-materialized terminals and unexpanded frontier nodes, and $T_t(a),F_t(a)$
-those already known reachable from $a$. Define the outside boundary
+Shared reachability can remove the need to discover outcomes at all:
+if revealed edges retain access to an unexplored frontier region,
+every descendant remains available after commitment.
+Let $T_t,F_t$ be materialized terminals and unexpanded frontier nodes,
+with $T_t(a),F_t(a)$ those known reachable from $a$, and define
 $O_t(a)=(T_t\cup F_t)\setminus(T_t(a)\cup F_t(a))$.
-A sound feature envelope $\widehat\Phi(v)$ contains all descendant terminal
-features of $v$; $\bar\xi(v)$ bounds their absolute model residuals.
-For terminals use singleton feature envelopes. Set
-$U_v(\theta)=\sup_{\phi\in\widehat\Phi(v)}\phi^\top\theta+\bar\xi(v)$ and
-$L_y(\theta)=\phi_y^\top\theta-\bar\xi(y)$. Our growing certificate is
+For each node $v$, a sound envelope $\widehat\Phi(v)$ contains its
+descendant features and $\bar\xi(v)$ bounds their absolute model residuals;
+terminal envelopes are singletons.
+Writing $U_v(\theta)=\sup_{\phi\in\widehat\Phi(v)}\phi^\top\theta+\bar\xi(v)$
+and $L_y(\theta)=\phi_y^\top\theta-\bar\xi(y)$ gives
 \begin{equation}
  R_t^{\rm grow}(a)=\Bigl[\sup_{\theta\in\Theta_t}
  \bigl\{\max_{v\in O_t(a)}U_v(\theta)-\max_{y\in T_t(a)}L_y(\theta)\bigr\}\Bigr]_+.
  \label{eq:main-growing}
 \end{equation}
 An empty outside boundary gives zero; otherwise an empty retained witness
-set gives $+\infty$ unless a separate full-support certificate is available.
-\begin{proposition}[Sound frontier certification]
-\label{prop:main-frontier-soundness}
-Assume every terminal is reachable from some root action, with nonempty full root supports. Under complete local expansion, canonical reachability, sound envelopes
-and coverage of the true parameter, $r_{\mu^*}(a)\le R_t^{\rm grow}(a)$.
-For fixed statistical uncertainty, canonical expansions with nested upper
-envelopes and preserved retained witnesses cannot increase this bound.
-\end{proposition}
-Indeed, every truly excluded terminal is covered by an outside sink,
-whereas all descendants of a known retained frontier are themselves
-retained. Thus an entire shared region can cancel before any of its
-outcomes are observed (Appendix~\ref{app:growing-duality}).
+set gives $+\infty$.
+With complete local expansions, canonical reachability, nonempty root
+supports covering all terminals, sound envelopes and parameter coverage,
+this bounds true decision regret. Nested envelope refinements and preserved
+retained witnesses cannot increase it at fixed statistical uncertainty
+(Theorem~\ref{prop:main-frontier-soundness}).
 
-\paragraph{Joint expansion--measurement design.}
-Joint-Cost CD-Joint ranks expansions and measurements by predicted
-first-order reduction of a squared certificate-deficit potential per cost,
-using only revealed information. An observable information-floor safeguard
-yields completeness under its finite residual-free access and checkpoint
-contracts (Appendix~\ref{app:joint-cost-theory}). Revealed contrast-space
-accounting refines the measurement budget
-(Appendix~\ref{app:revealed-contrast-information}); the score does not
-imply global joint-cost optimality.
+To choose between discovery and measurement, Joint-Cost CD-Joint compares
+predicted first-order reductions of a squared certificate-deficit potential
+per unit cost,
+using revealed information only. This is a local acquisition rule;
+it does not imply global cost optimality. An observable information-floor
+safeguard ensures completion under the finite residual-free model and
+access conditions in Appendix~\ref{app:growing-completeness-theory}.
+The scores and sharper measurement accounting appear in
+Appendices~\ref{app:joint-cost-theory} and~\ref{app:revealed-contrast-information}.
 
-\paragraph{Discovery complexity.}
-The next result makes explicit the structural advantage of certifying
-a commitment rather than its best continuation.
 \begin{theorem}[Exponential decision--outcome discovery separation]
 \label{thm:main-growing}
 For $D\ge3$, $0<\varepsilon<.075$ and $0<\delta<1/4$, there is a family of
@@ -704,61 +454,114 @@ envelopes and a possible planted superior leaf. Under local expansion and
 Gaussian terminal measurement access, every uniformly
 $(\varepsilon,\delta)$-correct best-outcome policy needs $\Omega(2^D)$
 expected expansions on the base instance. A root-certification policy
-needs $O(1)$ expansions and $O(1+\sigma^2\log(1/\delta))$ expected measurements at
-fixed private-terminal reward gaps and noise variance $\sigma^2$.
+needs $O(1)$ expansions and $O(1+\sigma^2\log(1/\delta))$ expected measurements
+at fixed private-terminal reward gaps and noise variance $\sigma^2$.
 \end{theorem}
-The lower bound follows by coupling the base and planted-instance
-transcripts until the changed leaf is exposed. Root certification can
-instead compare the private terminals and cancel the shared subtree in
-every instance (Theorem~\ref{thm:discovery-lower-bound}). This separation
-is not a universal sublinear-discovery guarantee; it identifies a class
-of problems where the evidence required for a decision is exponentially
-smaller than that required for outcome identification.
+
+Outcome identification must search for a potentially superior hidden leaf;
+root certification compares the private terminals and cancels the shared
+subtree. The upper bound constructs a certificate from revealed evidence;
+an algorithm given the entire family promise could simply return its
+common optimal root. Thus the result establishes a constructed separation,
+not a general sublinear discovery guarantee
+(Appendix~\ref{app:discovery-complexity}).
+
+\subsection{When to Stop? Decision-Local Certification}
+\label{sec:validity}\label{sec:active-rule}\label{sec:active-theory}
+\label{sec:ast-main}\label{sec:bay-info}
+
+The working model can guide acquisition without supplying the final
+statistical guarantee. We distinguish posterior certification under a
+correct model from validation for fixed unknown means
+\citep{shang2020bayesian,jang2024bayesian,howard}.
+
+\paragraph{Localized Bayesian evidence.}
+For each outsider, choose a history-measurable retained mixture $p_z$ and
+let $H_t(z,p_z)=(\varepsilon-g_{z,p_z}^\top m_t)/
+\sqrt{g_{z,p_z}^\top\Sigma_t g_{z,p_z}}$. Under a correctly specified
+Gaussian posterior, decision failure implies that some outsider exceeds
+its mixture, giving
+\begin{equation}
+ q_t(a)\le Q_t(a):=\sum_{z\notin S(a)}\overline\Phi(H_t(z,p_z)),
+ \label{eq:main-summed-tails}
+\end{equation}
+where $\overline\Phi=1-\Phi$; deterministic contrasts use their exact
+exceedance indicator. Returning only when $Q_t(a)\le\delta$ controls
+Bayesian error conditional on return under the joint prior and observation
+law, including adaptive stopping.
+Unlike a common ellipsoidal threshold, summed tails accommodate unequal
+risk contributions. This conclusion relies on the posterior model
+(Appendix~\ref{app:summed-tail-theory}).
+
+\paragraph{Model-independent validation.}
+A model instead may propose a candidate and mixtures before collecting
+fresh independent $[0,1]$ observations. For the terminal-coordinate
+contrast $b_z=e_z-\sum_{y\in S(a)}p_{z,y}e_y$, weighted Hoeffding gives the upper confidence bound
+\begin{equation}
+ U_z=\sum_i b_{z,i}\bar Y_i+
+ \sqrt{\frac{\log(1/\alpha_j)}2
+ \sum_{i:b_{z,i}\ne0}\frac{b_{z,i}^2}{n_i}},
+ \label{eq:main-df-lcv}
+\end{equation}
+where $\bar Y_i$ averages $n_i$ observations at terminal $i$. Counts
+are positive on nonzero coordinates; zero coefficients are omitted.
+DF-LCV-SE rejects the contrast null $b_z^\top\mu>\varepsilon$
+when $U_z\le\varepsilon$, removes that outsider, and
+retains survivors while the candidate
+is unchanged, and resets the full exterior when it changes. Return
+requires eliminating every outsider.
+
+\begin{theorem}[Model-independent sequential validation]
+\label{thm:main-df-lcv}
+For the survivor-elimination procedure above, condition at epoch $j$
+on the entire planning history. Choose the
+candidate, survivor set, mixtures, counts and test families before the
+fresh conditionally independent bounded observations with fixed means.
+If each selected test has conditional false-rejection probability at most
+$\alpha_j$ under its null and $\sum_j\alpha_j\le\delta$, then
+\[
+ \Pr_\mu(\tau<\infty,\ r_\mu(\hat a)>\varepsilon)\le\delta.
+\]
+No additional error-budget split over outsiders is required.
+\end{theorem}
+
+Every incorrect candidate has an offending outsider for every retained
+mixture; returning requires falsely eliminating that outsider.
+Past validation data may guide later designs, but each test uses fresh
+data (Appendix~\ref{app:df-localized-validation}). The guarantee concerns
+ever returning a wrong action, not completion or error conditional on
+return. Separately, a restarted precision policy has finite expected
+cost even at zero tolerance when a checked retained group is separated
+from all outsiders. Internal near-ties need not be resolved
+(Appendix~\ref{app:exact-completion}).
 
 \section{Experiments}
 \label{sec:results}\label{sec:exp-setup}
 
-Our experiments investigate how decision certification changes the
-information required to make an initial commitment, across settings
-with different statistical dependencies, observation costs, and
-search-space structures. We first isolate the mechanisms underlying
-joint certification and contrast-directed acquisition on controlled
-graphs. We then examine their practical implications for protein
-engineering and agentic workflow optimization, before investigating
-statistical reliability and the discovery of implicitly represented
-search spaces.
+We evaluate three complementary effects: acquiring more useful
+measurements, requiring less evidence for a valid commitment, and
+avoiding unnecessary graph discoveries. Controlled graphs isolate
+these mechanisms; protein engineering, agentic workflows, and
+combinatorial search examine their implications across applications
+(Figure~\ref{fig:main-unified-results}).
 
-\subsection{Experimental Design and Comparators}
-
-A central distinction in our evaluation is between the policy used
-to acquire information and the certificate used to determine when
-sufficient evidence has been collected. Separating these components
-allows us to distinguish improvements in experimental design from
-reductions in the evidence required for certification.
-
-We consider three principal families of acquisition policies.
-Outcome-directed Bayesian optimization includes Gaussian-process
-upper confidence bounds (GP-UCB), Thompson sampling (GP-TS),
-expected improvement (GP-EI), and correlated knowledge gradient
-(KG). Root-aware comparators, including optimistic separation
-(GP-OS) and GP-Root-Info, explicitly target root decisions through
-posterior interval comparisons. Contrast-directed acquisition
-(CD-Joint) instead exploits the joint geometry of decision regret,
-while its adaptive margin-aware extension (Adaptive LMA-CD)
-balances contrast uncertainty reduction with the discovery of
-stronger retained witnesses.
-
-Unless stated otherwise, acquisition comparisons use identical
-statistical models, stopping rules, and paired intrinsic
-observation tapes. When investigating certification itself, we
-apply alternative stopping monitors to identical observation
-trajectories. We report restricted mean evaluations
-$\E[\min(\tau,B)]$ at budget $B$, the proportion of campaigns
-certified within that budget, and observed decision errors.
-Unfinished campaigns are charged the full budget.
-Detailed benchmark configurations, comparator definitions,
-and statistical protocols are provided in
-Appendix~\ref{app:group-protocols}.
+Our comparisons separate acquisition from stopping. Outcome-directed
+comparators include Gaussian-process upper confidence bounds,
+Thompson sampling, expected improvement, and correlated knowledge
+gradient (KG). Root-aware interval policies, including optimistic
+separation and GP-Root-Info, target the initial decision.
+CD-Joint uses joint contrast geometry, while Adaptive LMA-CD also
+seeks stronger retained witnesses. Acquisition comparisons match
+models and stopping rules and pair intrinsic observation tapes;
+certificate comparisons instead monitor identical trajectories.
+We report restricted mean evaluations $\E[\min(\tau,B)]$, charging
+unfinished runs the full budget $B$, together with completion and
+observed decision errors. Protocols and cohort-specific budgets
+are given in Appendix~\ref{app:group-protocols}. Pairing gives each
+policy the same observation on its $n$-th request to a terminal; it
+does not force different acquisition policies to follow the same
+trajectory. The separate matched-monitor studies isolate stopping
+by holding that entire trajectory fixed.
 
 \begin{figure}[!t]
 \centering
@@ -768,492 +571,245 @@ Appendix~\ref{app:group-protocols}.
     \includegraphics[width=\linewidth]{figures/fig2_unified_results.pdf}
     \caption{\textbf{Decision-directed certification across statistical
     and structural regimes.}
-    \textbf{(a--c)} Acquisition comparisons under ellipsoidal stopping
-    and distribution-free validation on synthetic graphs, measured
-    protein fitness landscapes (GB1 and TmTrpB), and cached agentic
-    workflows (WorFBench). Costs are restricted mean evaluations
-    (in thousands), and certification rates denote the fraction of
-    campaigns certified within their respective budgets.
-    \textbf{(d)} Shared-support cancellation reduces certification
-    cost relative to marginal stopping on identical observation
-    trajectories.
-    \textbf{(e)} Mixture-directed acquisition avoids nuisance
-    directions, yielding substantial evaluation savings over
-    singleton acquisition in the constructed family.
-    \textbf{(f)} Decision-local summed-tail certification reduces
-    evaluation costs and improves completion relative to full
-    ellipsoidal stopping under matched Gaussian models, averaged
-    over five acquisition policies, with observed conditional
-    errors of $0$--$2\%$ at nominal $\delta=5\%$.
-    \textbf{(g)} Distribution-free validation costs relative to a
-    numerical fixed-action KL verification reference, together
-    with the fraction of reference cost attributable to excluded
-    outcomes.
-    \textbf{(h)} Shared-frontier cancellation reduces graph
-    expansions from $2{,}071$ to $35$ at identical mean
-    measurement costs.
-    \textbf{(i)} Joint certification improves certification rates
-    across three search policies on $450$ SameGame boards,
-    including $300$ held-out boards. Speedups are relative to
-    marginal DAG stopping. Comparisons retain their respective
-    matched experimental cohorts and budgets.}
+    \textbf{(a--c)} Acquisition and validation on synthetic graphs,
+    measured protein landscapes, and cached workflows. Costs are
+    restricted mean evaluations (thousands); certification rates
+    measure completion within each cohort's budget.
+    \textbf{(d)} Shared-support cancellation on identical trajectories.
+    \textbf{(e)} Mixture versus singleton acquisition under common
+    stopping in a constructed family.
+    \textbf{(f)} Full ellipsoidal versus summed-tail stopping under
+    matched Gaussian models, averaged over five acquisition policies;
+    observed conditional errors are $0$--$2\%$ at $\delta=5\%$.
+    \textbf{(g)} Distribution-free costs relative to a numerical
+    fixed-action KL verification reference, and its outsider fraction.
+    \textbf{(h)} Expansions for decision versus outcome discovery
+    at identical mean measurement costs.
+    \textbf{(i)} Root-action certification across three search policies
+    on $450$ SameGame boards, including $300$ held-out boards;
+    speedups compare joint and marginal DAG stopping.
+    Panels retain their respective matched cohorts and budgets.}
     \label{fig:main-unified-results}
   \end{minipage}%
 }
 \end{figure}
 
-\subsection{Decision-Directed Acquisition on Controlled Search Graphs}
+\subsection{Decision Geometry and Acquisition on Controlled Graphs}
 \label{sec:exp-bed-vs-bo}\label{sec:exp-overlap}\label{sec:exp-natural}
 \label{sec:inside-witness-results}\label{sec:exp-computational}
 
-\paragraph{Information reuse versus information elimination.}
-We first examine the effect of shared reachability independently
-of the acquisition policy. On identical transposition-aware UCT
-trajectories, marginal and joint stopping coincide when root
-supports are disjoint. As overlap increases, however, marginal
-certification continues to account for uncertainty in outcomes
-that cannot invalidate the candidate commitment.
-Joint certification eliminates this requirement, producing an
-increasingly pronounced reduction in observation cost
-(Figure~\ref{fig:main-unified-results}d).
-At an overlap of $0.88$, the median stopping cost under
-Bernoulli observations decreases by approximately $18.4\times$
-(Table~\ref{tab:exact-regret-overlap}).
-Thus, beyond sharing observations across transpositions,
-accounting for shared reachability changes which observations
-are necessary in the first place.
+We first vary shared reachability without changing exploration.
+On identical transposition-aware UCT trajectories, joint and marginal
+stopping coincide for disjoint root supports. As overlap increases,
+joint certification removes shared outcomes from the challengers,
+whereas marginal bounds continue to require evidence about them
+(Figure~\ref{fig:main-unified-results}d). The gain therefore reflects
+information that need not be acquired, beyond observation reuse.
+The overlap sweep and paired stopping ratios are reported in
+Table~\ref{tab:exact-regret-overlap}.
 
-\paragraph{Outcome-directed versus decision-directed acquisition.}
-To isolate the role of experimental design, we next vary support
-overlap and statistical correlation independently on synthetic
-graphs, while providing all acquisition policies with the same
-Gaussian model and exact ellipsoidal certificate.
-Conventional Bayesian optimization frequently discovers
-high-quality terminal outcomes well before obtaining sufficient
-evidence to certify a root decision.
-Contrast-directed acquisition instead targets the uncertainty
-that prevents certification, including through observations
-of terminals that are unlikely to be optimal themselves.
+To study acquisition separately, we vary overlap and statistical
+correlation independently while holding the Gaussian model and
+ellipsoidal certificate fixed. Outcome-directed policies often find
+good terminals before gathering enough evidence to certify a root.
 Across $1{,}000$ paired instances, CD-Joint approximately halves
-the restricted mean evaluation cost of correlated KG
-(Figure~\ref{fig:main-unified-results}a).
+KG's restricted mean cost (Figure~\ref{fig:main-unified-results}a).
+Adaptive margin-aware acquisition further helps by balancing contrast
+uncertainty reduction against stronger retained witnesses; safeguards
+prevent witness search from indefinitely neglecting unresolved
+contrasts. Ablations and anytime-valid controls appear in
+Appendix~\ref{app:group-results}.
 
-Adaptive margin-aware acquisition further improves efficiency
-by recognizing that certification can progress either through
-reducing contrast uncertainty or through discovering a stronger
-retained witness. The progress safeguard prevents this additional
-flexibility from indefinitely diverting acquisition away from
-unresolved contrasts. Corresponding ablations and fixed-feature
-anytime-valid experiments are reported in
-Appendices~\ref{app:group-results}
-and~\ref{app:acquisition-stopping-evaluation}.
-
-\paragraph{When are mixture witnesses useful?}
-A retained mixture can cancel uncertainty directions that are
-present in every individual retained witness. To distinguish
-this acquisition benefit from the improvement in the certificate
-itself, we compare mixture and singleton acquisition under
-identical stopping rules.
-Singleton acquisition remains competitive in several full-rank
-settings, but deteriorates substantially when the relevant
-contrast depends on combining complementary retained features.
-In a constructed terminal-only family at fixed tolerance,
-mixture acquisition remains nearly constant over the tested
-range of dimensions, whereas singleton acquisition requires
-progressively more observations
-(Figure~\ref{fig:main-unified-results}e).
-This empirical scaling illustrates the mechanism behind the
-theoretical acquisition separation, without establishing an
-asymptotic guarantee for the implemented production policies
+Mixture and singleton acquisitions are also compared under identical
+stopping. Singleton acquisition remains competitive in full-rank
+settings, but can waste measurements on uncertainty directions
+that cancel only when retained features are combined. In a constructed
+terminal-only family, mixture acquisition stays nearly constant
+over the tested dimensions while singleton cost increases
+(Figure~\ref{fig:main-unified-results}e). This fixed-tolerance experiment
+illustrates the mechanism; it does not establish an asymptotic
+separation for the implemented policies
 (Appendix~\ref{app:prod-terminal-only-separation}).
 
 \subsection{Sequential Protein Engineering under Epistasis}
 \label{sec:exp-proteins}\label{sec:exp-real-world}
 
-Protein engineering provides a natural setting for
-decision-directed experimental design. The number of possible
-sequences grows combinatorially with the number of mutable
-residues, while epistatic interactions make the effect of a
-substitution dependent on its sequence context. A mutation with
-modest individual fitness may therefore provide access to
-highly beneficial combinations, whereas an apparently promising
-substitution may lead to limited subsequent improvements.
-Experimentally resolving these interactions requires the
-construction, expression, and characterization of protein
-variants, motivating strategies that minimize the evidence
-needed to guide successive engineering rounds.
+Protein sequence spaces grow combinatorially, and epistasis makes
+a substitution's effect depend on its sequence context. A modest
+individual mutation may therefore enable beneficial combinations.
+Resolving these interactions requires constructing, expressing,
+and characterizing variants, making the evidence needed for each
+engineering commitment consequential. The initial mutation can be
+chosen before its best combination is resolved, provided the evidence
+shows that it retains a near-optimal continuation. This is relevant
+when an engineering round must proceed before a combinatorial library
+can be fully characterized.
 
-We consider an engineering campaign in which an initial
-substitution is selected before subsequent substitutions are
-determined. Different orders of introducing mutations at
-distinct residues yield the same final sequence, inducing a
-DAG of partially specified variants. Each root action represents
-an initial substitution, and its support comprises the variants
-that can subsequently be constructed while retaining that
-substitution. The objective is therefore not necessarily to
-identify the optimal protein sequence, but to establish that
-the initial mutation preserves access to a near-optimal variant
-within the prescribed engineering space.
+We consider choosing an initial substitution while leaving later
+substitutions open. Different orders of modifying distinct residues
+yield the same final sequence, inducing a DAG of partially specified
+variants. Each root action retains all admissible variants containing
+its substitution. Certification asks whether this set still contains
+a near-optimal sequence within the prescribed engineering space.
+The formulation concerns final-sequence fitness; it does not assert
+that every biological trajectory or intermediate is equivalent.
 
-We evaluate this formulation on published combinatorial fitness
-landscapes of the GB1 protein domain and the enzyme TmTrpB
-\citep{wu2016gb1,johnston2024trpb,dallago2021flip}.
-Starting from multiple template sequences, we simulate
-three-round engineering campaigns using measured fitness values
-as terminal means and bounded observation models representing
-assay variability. The experiments are retrospective simulations
-on measured landscapes rather than newly conducted wet-lab
-campaigns. Their protocols, sequence neighborhoods, and
-observation models are detailed in
+Using published GB1 and TmTrpB landscapes
+\citep{wu2016gb1,johnston2024trpb,dallago2021flip}, we simulate
+three-round campaigns from multiple templates. Measured fitness
+values define terminal means, and bounded observations represent
+assay variability. These are retrospective simulations, with
+sequence neighborhoods and noise models specified in
 Appendix~\ref{app:group-proteins}.
 
-\paragraph{Experimental acquisition in epistatic landscapes.}
-Under common ellipsoidal stopping, contrast-directed acquisition
-provides substantial benefits on both protein benchmarks
-(Figure~\ref{fig:main-unified-results}b).
-On TmTrpB, CD-Joint certifies every campaign in the evaluated
-cohort, using approximately $2.6\times$ fewer simulated assays
-than correlated KG in restricted mean cost.
-GB1 presents a more difficult certification problem, with low
-completion across acquisition policies under the full
-ellipsoidal certificate.
-
-The mixture ablation also reveals an important difference
-between the synthetic and biological settings. Restricting
-acquisition to individual retained witnesses increases the
-TmTrpB assay cost by a factor of $3.42$ and substantially reduces
-completion, despite retaining the same unrestricted stopping
-certificate. Mixtures can exploit complementary statistical
-information across retained sequences without requiring one
-sequence to serve as the sole witness for all comparisons.
-These mixtures are mathematical certificates, not physical
-mixtures of proteins or randomized mutation strategies.
-The observed advantage depends on the feature and covariance
-geometry of the tested landscapes; epistasis alone does not
-guarantee that mixture acquisition is preferable.
-
-The difficulty of full ellipsoidal certification on GB1 further
-suggests that efficient acquisition is not sufficient when
-the stopping rule requires resolving more uncertainty than
-the decision itself warrants. We investigate this distinction
-below.
+Under common ellipsoidal stopping, CD-Joint completes every TmTrpB
+campaign in the evaluated cohort at approximately $2.6\times$ lower
+restricted mean assay cost than KG
+(Figure~\ref{fig:main-unified-results}b). GB1 is harder: completion
+remains low under the full ellipsoidal certificate. Restricting
+acquisition to singleton witnesses increases TmTrpB cost by $3.42\times$
+and reduces completion despite unchanged stopping. Mixtures combine
+complementary statistical information; they are mathematical witnesses,
+not physical protein mixtures. Their benefit depends on the tested
+feature and covariance geometry, rather than following from epistasis
+alone. The low GB1 completion also motivates examining whether
+localized stopping requires less evidence.
 
 \subsection{Decision Certification in Agentic Workflow Optimization}
 \label{sec:exp-workflows}
 
-The performance of tool-using language-model agents depends
-on interacting configuration choices, including how available
-tools are represented, how plans are generated, how responses
-are decoded, and how outputs are verified. Evaluating complete
-workflows across representative tasks can require substantial
-inference effort, while interactions between components make
-isolated component-wise optimization unreliable.
+Tool-using agents depend on interacting choices of tool representation,
+planning, decoding, and verification. Evaluating complete workflows
+across tasks can require substantial inference effort. We instead
+seek to certify one configuration choice while leaving the remaining
+components open. Different orders of fixing those components reach
+the same workflow, creating overlapping supports on a design DAG;
+this ordering concerns configuration decisions, not runtime execution.
+The unresolved components provide flexibility: a tool-interface choice
+can be certified even while several downstream planning and verification
+configurations remain plausible. The benchmark therefore tests a
+commitment within a configurable agent, rather than requiring one
+fully specified workflow to be identified first.
 
-Rather than optimizing the entire workflow before making any
-design commitment, we seek to certify that a particular
-configuration choice preserves access to a near-optimal agent
-while leaving the remaining choices open.
-Different orders of fixing configuration components lead to
-the same complete workflow, resulting in overlapping supports
-on a combinatorial design graph.
-
-We evaluate this setting on WorFBench~\citep{qiao2025worfbench}
-using Qwen3-0.6B and a factorial space of $81$ workflows spanning
-tool-context formatting, planning, decoding, and verification.
-Workflow quality is measured by the graph $F_1$ score.
-Cached task-level evaluations, sampled uniformly with replacement
-from the designated certification pool, provide controlled
-comparisons of sequential information acquisition.
-Generalization to unseen tasks is assessed separately
+Our WorFBench study~\citep{qiao2025worfbench} uses Qwen3-0.6B and
+$81$ workflows, scored by graph $F_1$. Task-level cached scores are
+sampled uniformly with replacement from a designated certification
+pool. The estimand is the mean stored score over that pool, rather
+than the expectation over regenerated stochastic responses; token
+costs are replay-accounted. Held-out tasks and separate uncached
+executions provide complementary evaluations
 (Appendix~\ref{app:group-workflows}).
 
-\paragraph{Discovering stronger retained witnesses.}
-The workflow benchmark illustrates a complementary acquisition
-regime (Figure~\ref{fig:main-unified-results}c).
-Under ellipsoidal stopping, root-aware interval policies
-outperform pure contrast-directed acquisition.
-Inspection of the acquisition trajectories suggests that these
-policies more readily identify high-quality retained workflows,
-thereby increasing the separation from excluded alternatives.
-Pure contrast variance reduction, in contrast, can continue
-resolving uncertainty around an adequate but relatively weak
-retained witness.
+This benchmark reveals a different acquisition regime
+(Figure~\ref{fig:main-unified-results}c). Root-aware interval policies
+outperform pure contrast-directed acquisition under ellipsoidal
+stopping. Their trajectories suggest that they discover strong
+retained workflows more readily, increasing separation from excluded
+alternatives. Pure variance reduction can instead concentrate on an
+adequate but weaker witness. Adaptive margin-aware acquisition partly
+addresses this limitation. Efficient certification therefore requires
+both useful contrasts and strong retained witnesses, with their
+relative importance depending on the application.
 
-Adaptive margin-aware acquisition partially addresses this
-limitation by allocating observations to retained outcomes when
-they offer opportunities to strengthen the certificate.
-The comparison demonstrates that both witness discovery and
-uncertainty reduction contribute to efficient certification,
-and that their relative importance depends on the structure
-of the problem.
+\subsection{Localized Stopping and Reliable Validation}
 
-The cached experiments certify expected stored scores over
-the designated task pool, rather than expected scores over
-newly generated stochastic model responses. Reported token
-costs are correspondingly replay-accounted inference costs.
-Separate uncached executions and held-out evaluations examine
-the practical implications of these commitments.
+Holding acquisition trajectories fixed under correctly specified
+Gaussian models, we compare full ellipsoidal, summed-tail, and direct
+posterior-risk stopping. A full ellipsoid controls simultaneous
+parameter uncertainty; a localized certificate only needs to rule
+out events in which an excluded outcome defeats every retained
+continuation. The comparison asks whether this distinction changes
+the required evidence even when acquisition itself is unchanged. Localized certificates reduce costs and
+improve completion, especially in the protein-shaped Gaussian models
+(Figure~\ref{fig:main-unified-results}f;
+Table~\ref{tab:app-v23-factorial}). Changing the stopping rule also
+changes acquisition rankings: KG becomes particularly competitive,
+and coupling margin-aware acquisition to the localized tails improves
+on the original contrast rule in several settings. No policy
+dominates across stopping rules
+(Appendix~\ref{app:acquisition-stopping-evaluation}).
 
-\subsection{Statistical Efficiency and Reliability of Localized Certification}
+These gains depend on the validity of the uncertainty model.
+On measured protein landscapes, localized posterior errors can exceed
+the nominal target. Leave-one-out variance inflation helps in some
+settings but cannot reliably detect unseen fitness peaks or prevent
+all failures from local posterior shrinkage
+(Appendix~\ref{app:loo-calibration-experiments}). This motivates using
+the working model to design experiments while validating decisions
+with independent statistical evidence.
 
-\paragraph{Acquisition and stopping must be considered jointly.}
-The preceding experiments primarily compare acquisition policies
-under a common ellipsoidal certificate.
-We now isolate the effect of replacing that certificate with
-decision-local posterior evidence. Whereas an ellipsoid
-provides a simultaneous uncertainty statement, localized
-certification directly bounds the probability of the events
-that can invalidate a commitment.
-
-Under correctly specified Gaussian models, we monitor
-identical acquisition trajectories using full ellipsoidal,
-summed-tail, and direct posterior-risk stopping.
-Localized certification substantially reduces measurement
-costs and improves completion across acquisition policies,
-particularly in the higher-dimensional protein-shaped
-Gaussian models (Figure~\ref{fig:main-unified-results}f).
-Observed conditional errors remain below the nominal confidence
-level in these matched-model experiments
-(Table~\ref{tab:app-v23-factorial}).
-
-Importantly, changing the certificate also changes the relative
-performance of acquisition policies. Correlated KG becomes
-particularly competitive under localized stopping, frequently
-requiring fewer observations than acquisitions designed
-around the full ellipsoidal certificate.
-This motivates a tail-coupled margin-aware acquisition variant
-that targets the contrasts entering the localized certificate
-directly. Although this adaptation improves efficiency relative
-to the original contrast-directed rule in several settings,
-no single acquisition policy consistently dominates.
-These results emphasize the importance of aligning experimental
-design with the statistical evidence actually required for
-stopping.
-
-\paragraph{The limits of working-model certification.}
-The efficiency of localized posterior stopping comes with a
-dependence on model fidelity. On measured protein landscapes,
-localized certificates substantially reduce assay requirements,
-but empirical error can exceed the nominal confidence level
-when the working Gaussian process fails to capture local
-fitness structure (Table~\ref{tab:app-v33-pareto}).
-
-We investigate whether empirical posterior recalibration can
-mitigate this problem using leave-one-out residual diagnostics.
-Although variance inflation reduces observed errors in several
-settings, it cannot reliably detect poorly predicted
-high-fitness variants that have not yet been measured.
-Local posterior shrinkage can also lead to incorrect
-certification even when the optimal terminal has been visited
-(Table~\ref{tab:app-v38-loocal}).
-These failures motivate separating the model used for
-experimental design from the statistical evidence used to
-validate the final commitment.
-
-\paragraph{Model-independent localized validation.}
-Our distribution-free validation procedure uses the working
-Gaussian process to propose candidate actions, retained mixtures,
-and measurement allocations, but evaluates these proposals
-using fresh bounded observations.
-We compare the adaptive survivor-elimination validator
-(DF-LCV-Adaptive-SE) with distribution-free optimistic separation
-(DF-OS) and root-information sampling (DF-Root-Info), which rely
-on simultaneous terminal confidence intervals.
-
-Across the protein and workflow benchmarks, localized validation
-reduces restricted mean evaluation costs relative to both
-distribution-free comparators, with no observed false
-certificates (Table~\ref{tab:main-dflcv}).
-The benefit is particularly pronounced on TmTrpB.
-Component ablations show that survivor elimination avoids
-repeatedly validating already resolved challengers, while
-reusing completed validation observations for subsequent
-planning improves later candidate and mixture selection.
-These mechanisms reduce the cost of certification without
-requiring the working posterior to be correctly specified.
-
-The comparison nevertheless reveals a cost--completion trade-off:
-some protein cohorts exhibit lower completion under localized
-validation within the prescribed budget.
-Furthermore, disjoint development and confirmation templates
-can share terminal sequences, so these evaluations assess
-within-landscape transfer rather than generalization to entirely
-independent fitness landscapes
+We compare fresh bounded-observation contrast validation
+(DF-LCV-Adaptive-SE) against distribution-free optimistic separation
+(DF-OS) and root-information sampling (DF-Root-Info), which use
+simultaneous terminal intervals. Localized validation reduces
+restricted mean costs across the protein and workflow cohorts,
+with no observed false certificates, although completion decreases
+in some protein cohorts (Table~\ref{tab:app-v32-dflcv}). Its formal
+validity follows from the fresh-data contract, not from these
+empirical error counts. Survivor elimination avoids revalidating
+resolved challengers, while completed validation data can improve
+subsequent planning without replacing fresh confirmation data.
+Development and confirmation templates can share terminal
+neighborhoods, so protein transfer is within the same landscape
 (Appendix~\ref{app:df-lcv-experiments}).
 
-\begin{table}[!t]
-\centering\small
-\caption{\textbf{Model-independent localized validation.}
-Restricted mean evaluations [completion in \%];
-paired DF-LCV-Adaptive-SE/DF-OS cost ratios with hierarchical
-95\% intervals as reported in Table~\ref{tab:app-v32-dflcv}.
-All displayed policies have zero observed false certificates;
-$\delta=.05$, $\varepsilon=.015$ (proteins) or $.020$
-(cached workflows).}
-\label{tab:main-dflcv}
-\setlength{\tabcolsep}{3pt}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}lrrrr@{}}
-\toprule
-Cohort ($n$) & DF-OS & DF-Root-Info & DF-LCV-Adaptive-SE
-& Ratio [95\% CI]\\
-\midrule
-GB1 original (200)
-& 15,292 [100] & 14,860 [100] & 7,701 [94]
-& .504 [.392,.611]\\
-GB1 confirmation (200)
-& 20,151 [70] & 19,862 [--] & 14,662 [68.5]
-& .728 [.640,.813]\\
-TmTrpB (210)
-& 16,925 [100] & 16,399 [100] & 5,035 [99.5]
-& .297 [.269,.334]\\
-WorFBench (240)
-& 1,919 [100] & 1,938 [100] & 794 [100]
-& .414 [.405,.423]\\
-\bottomrule
-\end{tabular}%
-}
-\par\vspace{2pt}
-{\footnotesize The separate DF-Root-Info completion rate for
-GB1 confirmation is not reported.}
-\end{table}
-
-\paragraph{Intrinsic verification costs.}
-To understand the remaining statistical cost, we compare
-distribution-free validation with numerical information-theoretic
-references derived from Proposition~\ref{prop:df-lower-bound}.
-Across the application cohorts, approximately $89$--$97\%$
-of the fixed-action verification reference is attributable
-to excluded outcomes
+Numerical information references indicate that excluded outcomes
+account for most fixed-action verification cost
 (Figure~\ref{fig:main-unified-results}g).
-This supports the central role of outside-support information,
-while indicating that substantial opportunities for improving
-validation allocations remain.
-These comparisons relate capped empirical costs to an uncapped,
-numerically evaluated verification reference; they do not
-establish certified optimality ratios for the implemented
-procedures (Table~\ref{tab:app-v37-dflb}).
+The comparison uses capped empirical costs and an uncapped numerical
+reference, and therefore supplies no certified optimality ratio
+(Appendix~\ref{app:df-information-reference}).
 
-\subsection{Decision-Directed Discovery in Expanding Search Graphs}
+\subsection{Decision-Directed Discovery in Expanding Graphs}
 \label{sec:exp-growing}
 
-In the preceding experiments, the search graph is known and
-the principal expense arises from measuring terminal outcomes.
-In large combinatorial spaces, however, even enumerating
-the possible continuations may be computationally prohibitive.
-Information acquisition then involves two distinct operations:
-evaluating a known outcome and expanding a frontier to discover
-additional states or outcomes.
+Large search spaces require discovering outcomes as well as measuring
+them. Shared-frontier cancellation can avoid expanding regions whose
+descendants remain accessible after the commitment. On the constructed
+depth-$12$ shared-subtree family, Growing CD-Joint uses $35$ mean
+expansions versus $2{,}071$ for best-outcome identification, at identical
+mean measurement cost (Figure~\ref{fig:main-unified-results}h).
+This isolates structural savings from statistical efficiency. The
+best-outcome comparator must resolve descendants within the shared
+region to identify its best terminal, whereas root certification can
+leave that region unresolved once its accessibility is established.
+A constructed ten-site landscape calibrated to TmTrpB further tests
+partial discovery among billions of potential variants; it is not
+a measured ten-site protein benchmark
+(Table~\ref{tab:app-v16-proteins}).
 
-Joint certification provides a mechanism for coordinating
-these operations. An unexplored region that is already known
-to remain accessible after a commitment cannot invalidate
-that commitment through its descendants.
-Consequently, graph expansion can focus on regions whose
-resolution is necessary for certification, rather than
-systematically refining the estimates of all promising
-continuations.
+Expansion and measurement can have different prices. The joint-cost
+extension compares their predicted certification benefit per unit
+cost and improves on a fixed expansion preference when discovery
+is inexpensive. It does not consistently outperform independently
+tuned balances. Cost sweeps and completion trade-offs are reported
+in Appendix~\ref{app:v19-joint-cost-results}.
 
-\paragraph{Separating structural discovery from measurement cost.}
-We first evaluate the shared-subtree construction underlying
-the theoretical discovery-complexity separation.
-Growing CD-Joint and the best-outcome identification comparator
-require the same mean number of measurements, but their
-structural discovery requirements differ substantially.
-At depth $12$, root certification requires only $35$ mean
-expansions compared with $2{,}071$ for outcome identification
-(Figure~\ref{fig:main-unified-results}h).
-This comparison isolates a structural benefit that cannot
-be explained by more efficient statistical acquisition.
+To test cancellation across search policies, we use SameGame, a
+single-player puzzle in which removing adjacent groups of colored
+tiles can lead different move sequences to the same board.
+Progressive-widening UCT, best-first branch-and-bound, and Growing
+CD-Joint each generate a trajectory monitored by both marginal and
+joint DAG certificates. A separate tree control disables state
+merging. This separates information reuse from the benefit of the
+certificate itself.
 
-We further investigate discovery in a constructed ten-site
-protein landscape calibrated to TmTrpB, containing approximately
-$2.41$ billion potential terminal variants.
-By expanding only a small portion of this space, Growing
-CD-Joint reduces both simulated assay requirements and the
-number of materialized states relative to the best-outcome
-comparator, while achieving substantially higher completion.
-This experiment illustrates the potential relevance of
-decision-directed discovery for larger engineering spaces,
-although it does not constitute validation on a measured
-ten-site landscape (Table~\ref{tab:app-v16-proteins}).
-
-\paragraph{Balancing expansion and measurement.}
-The relative cost of discovering and evaluating an outcome
-depends on the application. In protein engineering,
-computational candidate generation may be considerably cheaper
-than experimental characterization, whereas in agentic search,
-expanding the graph can itself require expensive computation.
-
-Growing CD-Joint balances structural and statistical uncertainty
-using an expansion criterion. Its joint-cost extension instead
-compares candidate expansions and measurements according to
-their predicted contribution to certification per unit cost.
-Across commuting graphs and implicit workflow spaces, this
-extension improves substantially on a fixed expansion
-preference when discovery is relatively inexpensive.
-It does not, however, consistently outperform independently
-tuned expansion--measurement balances, and low expenditure
-must be interpreted alongside completion.
-These results identify both the value and the limitations
-of local certificate-directed cost allocation
-(Appendix~\ref{app:v19-joint-cost-results}).
-
-\paragraph{Search-policy-independent certification in SameGame.}
-To investigate whether shared-frontier cancellation benefits
-search algorithms beyond our proposed acquisition policies,
-we consider SameGame, a single-player combinatorial puzzle
-in which groups of adjacent, identically colored tiles are
-removed to maximize the final score.
-Different move sequences can reach identical board states,
-making canonical transpositions particularly relevant.
-
-We compare three exploration policies: progressive-widening
-UCT, best-first branch-and-bound, and Growing CD-Joint.
-For each policy, marginal and joint DAG certificates monitor
-the same revealed graph, observations, and uncertainty
-intervals, without influencing exploration. A separate tree
-control disables canonical state merging, allowing us to
-distinguish the benefit of information reuse through
-transpositions from the benefit of eliminating unnecessary
-information through joint certification.
-
-Across $450$ boards, including $300$ independent confirmation
-boards, joint certification increases completion from
-approximately $36$--$44\%$ to $76$--$77\%$ across the three
-search policies, while reducing restricted mean evaluations
-by factors of $2.40$--$2.61$
+Across $450$ boards, including $300$ disjoint confirmation boards,
+joint stopping increases certification from approximately
+$36$--$44\%$ to $76$--$77\%$ across the three policies
 (Figure~\ref{fig:main-unified-results}i).
-The improvement persists on the confirmation cohort.
-Independent reachability and dynamic-programming checks
-provide additional evidence for the correctness of the
-implemented certificates
-(Appendix~\ref{app:v40-samegame-ablation}).
+These are root-action certification rates, not game win rates.
+The gain persists on the confirmation cohort, and independent
+reachability and dynamic-programming checks support implementation
+correctness (Appendix~\ref{app:v40-samegame-ablation}).
 
-Because the marginal and joint monitors share identical
-search trajectories, these results isolate the benefit of
-certification geometry independently of the choice of
-exploration heuristic.
-
-\paragraph{The importance of sound structural information.}
-Finally, we examine the limitations of implicit certification
-when frontier envelopes are derived from imperfect predictive
-models. Lazy-access experiments on measured protein landscapes
-show that additive extrapolation can produce incorrect
-certificates when unmodeled epistatic interactions violate
-the assumed residual bounds.
-Conversely, conservative residual envelopes can prevent
-incorrect returns at the expense of substantial abstention
-(Table~\ref{tab:app-v20-c1}).
-
-These observations complement the positive discovery results:
-shared reachability can eliminate the need to resolve entire
-regions, but excluded and insufficiently characterized regions
-must still be covered by sound structural information.
-The discovery advantage is therefore conditional on the
-available access and envelope contracts, rather than a
-general guarantee of efficient search under arbitrary
-hidden misspecification.
+Sound frontier information remains essential. Lazy access to measured
+protein landscapes produces false certificates under additive
+extrapolation when unmodeled epistasis violates the assumed envelopes;
+conservative residual envelopes instead cause substantial abstention
+(Table~\ref{tab:app-v20-c1}). Thus the discovery advantage depends on
+the stated structural and observation contracts, rather than ensuring
+efficient search under arbitrary hidden misspecification.
 
 \section{Outlook}
 \label{sec:discussion}
@@ -1751,7 +1307,7 @@ For the central methodology, read Sections~\ref{app:group-cert}--\ref{app:df-com
 The common-environment characterization and sparse conic witness are proved in Sections~\ref{app:common-environment} and~\ref{app:ellipsoid-proofs}. Acquisition guarantees and mixture-complexity results are separated in Sections~\ref{app:group-acquisition} and~\ref{app:group-mixture-complexity}, with their empirical mechanisms examined in Section~\ref{app:group-results}. Frontier certificates and the constructed discovery separation are in Section~\ref{app:growing-dags}, supported by the access-controlled experiments in Section~\ref{app:discovery-evaluation}. Localized Bayesian and fresh-observation certificates are in Sections~\ref{app:summed-tail-theory} and~\ref{app:df-localized-validation}; their acquisition interactions and misspecification behavior are examined in Sections~\ref{app:acquisition-stopping-evaluation} and~\ref{app:reliability-evaluation}. The variance- and gap-sensitive completion results culminate in Section~\ref{app:exact-completion}.
 
 \paragraph{Scope and interpretation.}
-Every guarantee retains its stated observation, access, and numerical assumptions. We distinguish statistical safety from eventual completion, observation counts from computation, and posterior-model guarantees from empirical calibration. The dedicated information-optimal trackers are separate algorithms from the experimental contrast-directed policies. The repository's earlier 62-result Lean formalization is indexed by the original statement labels; it does not imply that the additional proofs in this manuscript have been formally verified.
+Every guarantee retains its stated observation, access, and numerical assumptions. We distinguish statistical safety from eventual completion, observation counts from computation, and posterior-model guarantees from empirical calibration. The dedicated information-optimal trackers are separate algorithms from the experimental contrast-directed policies. The repository's 62-result Lean formalization covers the statements identified by its indexed labels; it does not imply formal verification of every proof in this manuscript.
 
 % Appendix-only, hyperlinked contents; main-text numbering is unchanged.
 \makeatletter
@@ -1816,6 +1372,23 @@ A supremum commutes with a finite maximum, proving the identity.
 \label{app:rect-proof}
 
 For a rectangular uncertainty set, each terminal coordinate can vary independently. The most adverse comparison therefore raises an excluded outcome and lowers all retained outcomes simultaneously. The next result makes this calculation exact and shows how a simultaneous confidence box turns it into an anytime stopping rule.
+
+Let the nonempty simultaneous confidence box be
+\begin{equation}
+ \mathcal B_t=\prod_{z\in Z}[l_t(z),u_t(z)],\qquad
+ \Pr_\mu(\forall t:\mu\in\mathcal B_t)\ge1-\delta.
+ \label{eq:terminal-box}
+\end{equation}
+For a proper support write $U_t^-(a)=\max_{z\notin S(a)}u_t(z)$ and
+$L_t(a)=\max_{y\in S(a)}l_t(y)$. Joint and marginal regret then satisfy
+\begin{equation}
+ \mathcal R_t(a)=[U_t^-(a)-L_t(a)]_+
+ \le\Bigl[\max_{b\ne a}\max_{z\in S(b)}u_t(z)-L_t(a)\Bigr]_+.
+ \label{eq:exact-robust-regret}
+\end{equation}
+The distinction is the challenger set: joint regret retains only outcomes
+excluded by the commitment. The next theorem verifies exactness, rather
+than merely an improvement of one confidence bound over another.
 
 \begin{theorem}[Exact rectangular shared-support certificate]
 \label{thm:shared-regret}\label{thm:regret}
@@ -1957,6 +1530,17 @@ We begin with contrast-directed acquisition and its safeguards, establish finite
 
 Algorithm~\ref{alg:cd-joint} uses the sparse outside--inside witness to select an informative measurement. Its score measures the reduction in variance of that contrast. This is a tractable surrogate for progress toward certification; it does not evaluate the full posterior value of information. The analysis below uses the stated fixed-feature observation model and confidence construction. A fitted Gaussian-process covariance may guide the same acquisition rule, but its use does not by itself establish the stopping guarantee.
 
+The posterior-risk objective averages the effect of a prospective observation
+on the best available commitment. With $\rho_t=\min_a q_t(a)$, its gain
+per unit cost is
+\begin{equation}
+ \alpha_t^{\rm risk}(x)=
+ \frac{\rho_t-\mathbb E_{Y_x\mid\mathcal D_t}[\rho_{t+1}]}{c_x}.
+ \label{eq:main-risk-acquisition}
+\end{equation}
+Evaluating this quantity requires posterior integration and reoptimization.
+Contrast-directed variance reduction provides a simpler local surrogate.
+
 For a fixed contrast $g$, Gaussian conditioning subtracts the rank-one matrix $\Sigma_t\phi_x\phi_x^\top\Sigma_t/(\sigma_x^2+\phi_x^\top\Sigma_t\phi_x)$ from $\Sigma_t$. Applying the quadratic form associated with $g$ and dividing by $c_x$ gives~\eqref{eq:main-contrast-acquisition}. The posterior-risk objective~\eqref{eq:main-risk-acquisition} instead averages the effect of an observation on the best available decision. The variance-reduction score is a tractable contrast-specific surrogate, not an identity for posterior-risk value of information.
 
 \subsubsection{Why contrast variance reduction needs a safeguard}
@@ -1976,6 +1560,47 @@ restores exploration of the omitted inside candidate.
 \end{remark}
 
 \subsubsection{Safeguarded acquisition and finite-sample cost}
+
+At a continuing checkpoint, select the globally optimistic terminal
+$y_t^{\rm opt}\in\argmax_{y\in Z}
+(\phi_y^\top m_t+\beta_t\|L_t^\top\phi_y\|)$ and choose, by fixed tie
+breaking, an action $b_t$ retaining it. Let $z_t$ maximize its outside
+conic gap and $p_t^*$ minimize the corresponding mixture objective.
+In the unit-noise fixed-feature representation,
+$V_t=\lambda I+\sum_{s\le t}\phi_{x_s}\phi_{x_s}^\top$,
+$\Sigma_t=V_t^{-1}$ and $m_t=\widehat\theta_t$ is the ridge estimate.
+Writing $g_t^{\rm dual}=g_{z_t,p_t^*}$, define
+\begin{equation}
+ \begin{gathered}
+ g_t=\begin{cases}
+ g_t^{\rm dual},& (g_t^{\rm dual})^\top m_t\le\varepsilon/2,\\
+ \phi_{z_t}-\phi_{y_t^{\rm opt}},&\text{otherwise},
+ \end{cases}\\
+ x_{t+1}\in\argmax_{x\in\mathcal X}\alpha_t^{\rm CD}(x),\qquad
+ \alpha_t^{\rm CD}(x)=\alpha_t^{\rm contrast}(x;g_t).
+ \end{gathered}
+ \label{eq:safeguard}
+\end{equation}
+The adaptive extension replaces the maximizer only when its auxiliary
+query satisfies the accumulated-credit gate in
+Section~\ref{app:adaptive-smooth-cd}; it uses the CD maximizer on
+mean-margin safeguard triggers or undefined auxiliary scores. This
+preserves the stopping rule and the required information progress.
+
+\begin{algorithm}[!htbp]
+\caption{CD-Joint and its adaptive acquisition extension}
+\label{alg:cd-joint}
+\begin{algorithmic}[1]
+\STATE Initialize model, radius, supports and credit $B_0=0$.
+\LOOP
+\STATE Return a minimizing action if $\min_a R_t(a)\le\varepsilon$.
+\STATE Find $y_t^{\rm opt}\in\argmax_{y\in Z}(\phi_y^\top m_t+\beta_t\|L_t^\top\phi_y\|)$; choose $b_t$ retaining it by fixed tie breaking.
+\STATE Find the worst outsider $z_t$ and minimizing mixture $p_t^*$ via~\eqref{eq:bay-main-dual}.
+\STATE Form the safeguarded contrast; select the CD maximizer or, when eligible, the best credit-admissible LMA query.
+\STATE Observe query and update model, radius and adaptive credit.
+\ENDLOOP
+\end{algorithmic}
+\end{algorithm}
 
 The safeguard restores progress by switching to an optimistic retained continuation when the current dual contrast has insufficient estimated separation. The proof follows a single accounting argument: every continuing step leaves a contrast with nonnegligible uncertainty, and the selected measurement increases the information determinant by a controlled amount. Summing these increases gives Theorem~\ref{thm:t4-finite-sample}. The result uses the fixed-feature, unit-noise representation and nondecreasing self-normalized radius of Section~\ref{app:fixed-feature-coverage}.
 
@@ -2219,6 +1844,8 @@ For every proper root support $S(a) \subsetneq Z$, covariance $\Sigma_t = L_t L_
 \begin{equation}
   R_t(a) \le \varepsilon \quad\Longleftrightarrow\quad H_t(a) \ge \beta_t.
   \label{eq:ma-equiv}
+  % Alias to this numbered equation, preserving cleveref and hyperref metadata.
+  \csname ltx@label\endcsname{{eq:main-standardized-margin}}
 \end{equation}
 \end{lemma}
 
@@ -2394,6 +2021,8 @@ which satisfies $\Phi_t^{(3)}(b_t) = 0 \iff \min_{z \notin S(b_t)} H_t(z) \ge \b
        - H_t(z)
      \Bigr),
   \label{eq:lma-acq}
+  % Alias to this numbered equation, preserving cleveref and hyperref metadata.
+  \csname ltx@label\endcsname{{eq:main-lma-score}}
 \end{equation}
 retaining the exact $\varepsilon/2$ safeguard~\eqref{eq:safeguard}, the identical witness pool $\mathcal{W}_t$ ($|\mathcal{W}_t| \le 9$) and shortlist $\mathcal{C}_t$, and $9$-point Gauss--Hermite quadrature (\texttt{lma\_cd\_joint\_quadrature} in \texttt{dagcert/\_native/\_cpp\_v17\_ma.cpp}), with \emph{zero} periodic alternation. (Setting $\lambda_t = \delta_{z_t}$ on the single worst challenger yields the single-challenger ablation \textsc{AC-MA-CD-Joint}.)
 
@@ -2403,11 +2032,12 @@ Consider the one-step Gaussian fantasy update~\eqref{eq:ma-rank1} with non-degen
 \begin{enumerate}[label=(\alph*),leftmargin=1.8em]
   \item \textbf{Concave-cap drag of $\Psi$ vs.\ exact positivity of \textsc{LMA-CD-Joint}.} Even on a \emph{single} challenger $z_1$ with $H_t(z_1, w) = h \in (0, \beta_t)$ and contrast correlation $r := |g_1^\top v_x| / s_1 \in (0, 1)$, the capped utility $\Psi(h) = \min(1, h/\beta_t)$ obeys
   \begin{equation}
-    \mathbb{E}_\xi\bigl[\Psi\bigl(H_{t+1}^{(x,\xi)}(z_1, w)\bigr)\bigr] - \Psi(h)
-    = \frac{h}{\beta_t}\Bigl(\frac{1}{\sqrt{1 - r^2}} - 1\Bigr)
-      - \frac{r}{\beta_t\sqrt{1 - r^2}}\bigl(\phi(\tilde u) - \tilde u\bar\Phi(\tilde u)\bigr),
-    \quad
-    \tilde u := \frac{\beta_t\sqrt{1 - r^2} - h}{r},
+    \begin{aligned}
+    &\mathbb{E}_\xi\bigl[\Psi\bigl(H_{t+1}^{(x,\xi)}(z_1, w)\bigr)\bigr] - \Psi(h)\\
+    &\quad= \frac{h}{\beta_t}\Bigl(\frac{1}{\sqrt{1 - r^2}} - 1\Bigr)
+      - \frac{r}{\beta_t\sqrt{1 - r^2}}\bigl(\phi(\tilde u) - \tilde u\bar\Phi(\tilde u)\bigr),\\
+    &\tilde u := \frac{\beta_t\sqrt{1 - r^2} - h}{r}.
+    \end{aligned}
     \label{eq:lma-cap-drag}
   \end{equation}
   whose second term tends, as $h\uparrow\beta_t$, to $-\frac{r}{\beta_t\sqrt{1-r^2}}(\phi(u_0)-u_0\bar\Phi(u_0))$, where $u_0=-\beta_t r/(1+\sqrt{1-r^2})$. Its leading small-$r$ term is $-r/(\beta_t\sqrt{2\pi})$. For every fixed $r\in(0,1)$ the full capped score is strictly negative sufficiently near the stopping boundary. By contrast, on the exact two-challenger, single-witness setting of Proposition~\ref{prop:ma-jensen-drag}(a) ($H_t(z_1, w) = H_t(z_2, w) = h \in (0, \beta_t)$, $g_2^\top v_x = 0$), \textsc{LMA-CD-Joint} eliminates both concave-$\min_z$ and concave-cap drag:
@@ -2420,9 +2050,11 @@ Consider the one-step Gaussian fantasy update~\eqref{eq:ma-rank1} with non-degen
   \end{equation}
   \item \textbf{Exact variance-reduction plus witness-discovery decomposition.} For any witness pool $\mathcal{W}_t$ with current maximizers $w_z^* \in \argmax_{w \in \mathcal{W}_t} H_t(z, w)$, $h_z := H_t(z, w_z^*)$, and correlations $r_{z,x} := |g_{z, w_z^*}^\top v_x| / s_{z, w_z^*} \in [0, 1)$,
   \begin{equation}
+    \begin{aligned}
     \alpha_t^{\mathrm{LMA}}(x)
-    = \underbrace{\frac{1}{c_x}\sum_{z \notin S(b_t)} \lambda_t(z)\, h_z\Bigl(\frac{1}{\sqrt{1 - r_{z,x}^2}} - 1\Bigr)}_{\text{weighted contrast variance reduction}}
-      + \underbrace{\frac{1}{c_x}\sum_{z \notin S(b_t)} \lambda_t(z)\, \mathbb{E}_\xi\Bigl[\max_{w \in \mathcal{W}_t} H_{t+1}^{(x,\xi)}(z, w) - H_{t+1}^{(x,\xi)}(z, w_z^*)\Bigr]}_{\ge\, 0,\;\text{multi-challenger witness-discovery option value}}.
+    &= \underbrace{\frac{1}{c_x}\sum_{z \notin S(b_t)} \lambda_t(z)\, h_z\Bigl(\frac{1}{\sqrt{1 - r_{z,x}^2}} - 1\Bigr)}_{\text{weighted contrast variance reduction}}\\
+    &\quad+ \underbrace{\frac{1}{c_x}\sum_{z \notin S(b_t)} \lambda_t(z)\, \mathbb{E}_\xi\Bigl[\max_{w \in \mathcal{W}_t} H_{t+1}^{(x,\xi)}(z, w) - H_{t+1}^{(x,\xi)}(z, w_z^*)\Bigr]}_{\ge\, 0,\;\text{multi-challenger witness-discovery option value}}.
+    \end{aligned}
     \label{eq:lma-decomp}
   \end{equation}
   Whenever $h_z \ge 0$ on $\{z : \lambda_t(z) > 0\}$, every summand in~\eqref{eq:lma-decomp} is nonnegative, and $\alpha_t^{\mathrm{LMA}}(x) > 0$ whenever $r_{z,x} > 0$ for some active challenger with $h_z > 0$.
@@ -2503,12 +2135,14 @@ For (a), letting $h_{\min} := \min_{z \in B_a} h_z$, $\frac{1}{|B_a|} e^{-h_{\mi
 
 For (b), fix any step $t < \tau$ and let $g_t$ be the safeguarded active contrast of Theorem~\ref{thm:t4-finite-sample}. By $\log(1 + u) \ge \frac{u}{1 + u}$ and Cauchy--Schwarz in $V_t^{-1}$,
 \[
+ \begin{aligned}
   \log\frac{\det V_{t+1}}{\det V_t}
-  = \log\bigl(1 + \|\phi_{x_{t+1}}\|_{V_t^{-1}}^2\bigr)
-  \ge \frac{\|\phi_{x_{t+1}}\|_{V_t^{-1}}^2}{1 + \|\phi_{x_{t+1}}\|_{V_t^{-1}}^2}
-  \ge \frac{(g_t^\top V_t^{-1}\phi_{x_{t+1}})^2}{\|g_t\|_{V_t^{-1}}^2(1 + \|\phi_{x_{t+1}}\|_{V_t^{-1}}^2)}
-  = \frac{c_{x_{t+1}}\alpha_t^{\mathrm{CD}}(x_{t+1})}{\|g_t\|_{V_t^{-1}}^2}
-  = c_{x_{t+1}}\rho_t(x_{t+1})\frac{\alpha_{\max}^{\mathrm{CD}}}{\|g_t\|_{V_t^{-1}}^2}.
+  &= \log\bigl(1 + \|\phi_{x_{t+1}}\|_{V_t^{-1}}^2\bigr)\\
+  &\ge \frac{\|\phi_{x_{t+1}}\|_{V_t^{-1}}^2}{1 + \|\phi_{x_{t+1}}\|_{V_t^{-1}}^2}\\
+  &\ge \frac{(g_t^\top V_t^{-1}\phi_{x_{t+1}})^2}{\|g_t\|_{V_t^{-1}}^2(1 + \|\phi_{x_{t+1}}\|_{V_t^{-1}}^2)}\\
+  &= \frac{c_{x_{t+1}}\alpha_t^{\mathrm{CD}}(x_{t+1})}{\|g_t\|_{V_t^{-1}}^2}\\
+  &= c_{x_{t+1}}\rho_t(x_{t+1})\frac{\alpha_{\max}^{\mathrm{CD}}}{\|g_t\|_{V_t^{-1}}^2}.
+ \end{aligned}
 \]
 By the width lemma~\eqref{eq:cd-width-lemma} in the proof of Theorem~\ref{thm:t4-finite-sample}, $\frac{\alpha_{\max}^{\mathrm{CD}}}{\|g_t\|_{V_t^{-1}}^2} \ge \frac{\varepsilon^2}{16 c_{\max}(1 + L_\phi^2/\lambda)\beta_t^2} \ge \frac{\varepsilon^2}{16 c_{\max}(1 + L_\phi^2/\lambda)\beta_{\tau - 1}^2}$. Summing from $t = 0$ to $\tau - 1$ telescopes to
 \[
@@ -2894,7 +2528,7 @@ Gaussian fixed-count calculation on an adaptively selected count.
 
 \subsubsection{A matching singleton rate and the safeguard phase transition}
 \begin{theorem}[Bounded-feature mixture versus singleton acquisition under identical stopping]
-\label{thm:unbounded-mixture-separation}
+\label{thm:unbounded-mixture-separation}\label{prop:main-mixture-separation}
 Fix $0<\delta<1$.  The two policies defined above are uniformly
 $\delta$-correct and have finite mean stopping times throughout $\Theta$.
 At $\theta=0$, there are positive constants $c_\delta,C'_\delta$ and
@@ -3074,7 +2708,7 @@ For (b), at $\Sigma = \operatorname{diag}(\tfrac{1}{2}, 1)$, $m = (u, 0)$, $u \i
 
 A certificate can also guide which parts of a search graph should be discovered. If an unresolved frontier region remains reachable after the proposed commitment, its descendants need not be identified merely to establish that commitment's quality. Excluded regions require sound bounds because they may still contain a counterexample.
 
-We define the expansion and measurement interfaces, derive shared-frontier certificates, and analyze policies that alternate between these sources of information. Observable progress safeguards make the completion requirements explicit. Discovery lower bounds then identify both a constructed exponential separation and the limits imposed by local access. Advanced structural and intrinsic-information certificates are developed in Section~\ref{app:advanced-structural-information}; experiments are collected in Section~\ref{app:discovery-evaluation}.
+This section develops the discovery mechanism introduced in Section~\ref{sec:main-growing}. We first specify the expansion interface and prove that the frontier certificate is sound. The next step is algorithmic: distinguish uncertainty that measurements can reduce from uncertainty that requires exposing more graph structure. Cost-aware scores guide this choice, while separate observable safeguards establish completion. We then prove the constructed decision--outcome discovery separation and examine what can be certified under model misspecification. Advanced structural and intrinsic-information results are in Section~\ref{app:advanced-structural-information}; matched discovery experiments are in Section~\ref{app:discovery-evaluation}.
 
 \subsection{Implicit graphs and sound frontier envelopes}
 \label{app:growing-model}
@@ -3115,9 +2749,9 @@ with $R_t^{\mathrm{grow}}(a):=0$ when the outside boundary is empty, and $R_t^{\
 \subsection{Shared-frontier cancellation and sparse conic certificates}
 \label{app:growing-duality}
 
-Sharing matters before a terminal has been discovered. If a frontier node is reachable from the retained action through revealed edges, every continuation below it remains available after commitment. Its unknown value therefore cannot by itself establish regret. The first result formalizes this cancellation and shows how sound envelope refinement tightens the certificate.
+Sharing matters before a terminal has been discovered. If a frontier node is reachable from the retained action through revealed edges, every continuation below it remains available after commitment. Its unknown value therefore cannot by itself establish regret. The following theorem supplies the soundness and refinement guarantees for the main-text certificate~\eqref{eq:main-growing}, using the explicit prefix and envelope contracts above.
 \begin{theorem}[Exact shared-subtree cancellation and monotone tightening]
-\label{thm:growing-cancellation}
+\label{thm:growing-cancellation}\label{prop:main-frontier-soundness}
 Let $G_t$ be a canonical prefix-DAG with sound nested envelopes (Definition~\ref{def:growing-prefix}), and suppose $\theta^* \in \Theta_t$. Assume every terminal of $G^*$ is reachable from some root action and each root action has a nonempty full support.
 \begin{enumerate}[label=(\alph*),leftmargin=1.8em]
   \item \textbf{Soundness with shared-subtree cancellation.} Every node $v \in T_t(a) \cup F_t(a)$ reachable from $a$ in $G_t$ satisfies $Z^*(v) \subseteq S^*(a)$, regardless of any undiscovered deeper transpositions below $v$. Consequently, no terminal in $Z^*(v)$ can contribute positive regret against $a$, and the outside-restricted prefix bound is globally sound on the full implicit DAG $G^*$:
@@ -3141,25 +2775,28 @@ Let $\Theta_t = \{m_t + L_t u : \|u\|_2 \le \beta_t\}$ with $\Sigma_t = L_t L_t^
 \begin{enumerate}[label=(\alph*),leftmargin=1.8em]
   \item \textbf{Minimax dual upper bound (exact on terminals).} The exact worst-case advantage of $v$ over $T_t(a)$ satisfies
   \begin{align}
-    D_t^{\mathrm{grow}}(v, T_t(a))
-    &:= \sup_{\theta \in \Theta_t} \sup_{\phi \in \widehat\Phi(v)} \min_{y \in T_t(a)}
-        \bigl[(\phi - \phi(y))^\top \theta + \bar\xi(v) + \bar\xi(y)\bigr] \nonumber\\
-    &\le \min_{p \in \Delta(T_t(a))} \sup_{\phi \in \widehat\Phi(v)}
-       \Bigl[(\phi - \phi_p)^\top m_t + \beta_t \|L_t^\top(\phi - \phi_p)\|_2 + \bar\xi(v) + \sum_{y \in T_t(a)} p_y \bar\xi(y)\Bigr],
+    &D_t^{\mathrm{grow}}(v, T_t(a)) \nonumber\\
+    &\quad:= \sup_{\theta \in \Theta_t} \sup_{\phi \in \widehat\Phi(v)}
+      \min_{y \in T_t(a)}
+      \bigl[(\phi - \phi(y))^\top\theta + \bar\xi(v) + \bar\xi(y)\bigr]
+      \nonumber\\
+    &\quad\le \min_{p \in \Delta(T_t(a))} \sup_{\phi \in \widehat\Phi(v)}
+      \Bigl[(\phi - \phi_p)^\top m_t
+      + \beta_t\|L_t^\top(\phi - \phi_p)\|_2 \nonumber\\
+    &\hspace{6em}{}+\bar\xi(v)
+      +\sum_{y \in T_t(a)}p_y\bar\xi(y)\Bigr].
     \label{eq:growing-exact-dual}
   \end{align}
   where $\phi_p := \sum_{y \in T_t(a)} p_y \phi(y)$, with exact equality whenever $v \in T_t$ is a materialized terminal ($\widehat\Phi(v) = \{\phi(v)\}$).
   \item \textbf{Self-collapsing split-envelope SOCP upper bound.} Let $\phi_v^{\mathrm{opt}} \in \argmax_{\phi \in \widehat\Phi(v)} \phi^\top m_t$ be a mean-optimal anchor in $\widehat\Phi(v)$, and let $s_{\mathrm{opt}}(v) \ge \sup_{\phi \in \widehat\Phi(v)} \bigl[(\phi - \phi_v^{\mathrm{opt}})^\top m_t + \beta_t \|L_t^\top(\phi - \phi_v^{\mathrm{opt}})\|_2\bigr]$ be any sound \emph{structural envelope slack} (for box envelopes $[c_v - h_v, c_v + h_v]$, $s_{\mathrm{opt}}(v) = \sum_{j=1}^d 2 h_{v,j} [\beta_t \|L_t^\top e_j\|_2 - |m_{t,j}|]_+$ is a sound upper bound that self-collapses to $0$ as soon as all coordinate signs are statistically resolved---note it can be strictly looser than the coupled box supremum prior to sign resolution, e.g.\ on $[-1, 1]^2$ with $m_t = (\tfrac{1}{2}, \tfrac{1}{2})$, $L_t = I_2$, $\beta_t = 1$, where the exact box slack is $1$ while the coordinate sum equals $2$). Then
   \begin{align}
-    D_t^{\mathrm{grow}}(v, T_t(a))
-    &\le \widehat D_t^{\mathrm{grow}}(v, T_t(a)) \nonumber\\
-    &:= \min_{p \in \Delta(T_t(a))}
-       \Bigl[
-         (\phi_v^{\mathrm{opt}} - \phi_p)^\top m_t
-         + \beta_t \bigl\|L_t^\top(\phi_v^{\mathrm{opt}} - \phi_p)\bigr\|_2
-         + \bar\xi(v) + \sum_{y \in T_t(a)} p_y \bar\xi(y)
-       \Bigr]
-       + s_{\mathrm{opt}}(v).
+    &D_t^{\mathrm{grow}}(v,T_t(a))
+      \le \widehat D_t^{\mathrm{grow}}(v,T_t(a)) \nonumber\\
+    &\quad:=\min_{p\in\Delta(T_t(a))}
+      \Bigl[(\phi_v^{\mathrm{opt}}-\phi_p)^\top m_t \nonumber\\
+    &\qquad\quad{}+\beta_t\bigl\|L_t^\top(\phi_v^{\mathrm{opt}}-\phi_p)\bigr\|_2
+      +\bar\xi(v)+\sum_{y\in T_t(a)}p_y\bar\xi(y)\Bigr]
+      +s_{\mathrm{opt}}(v).
     \label{eq:growing-split-socp}
   \end{align}
   Whenever $v \in T_t$ is a materialized terminal ($\widehat\Phi(v) = \{\phi(v)\}$), $s_{\mathrm{opt}}(v) = 0$ identically and $\widehat D_t^{\mathrm{grow}}(v, T_t(a)) = D_t^{\mathrm{grow}}(v, T_t(a))$.
@@ -3279,10 +2916,16 @@ In both cases, $g_t = \phi_{v_t}^{\mathrm{opt}} - \phi_{q_t}$ for some $q_t \in 
 \]
 Choosing $x^* \in \argmax_{x \in T_t} |g_t^\top V_t^{-1}\phi(x)|$ and comparing with Rule~3's maximizer $x_{t+1} \in T_t$ gives
 \[
-  \frac{\|g_t\|_{V_t^{-1}}^2 \|\phi(x_{t+1})\|_{V_t^{-1}}^2}{c_{x_{t+1}}(1 + \|\phi(x_{t+1})\|_{V_t^{-1}}^2)}
-  \ge \frac{(g_t^\top V_t^{-1}\phi(x_{t+1}))^2}{c_{x_{t+1}}(1 + \|\phi(x_{t+1})\|_{V_t^{-1}}^2)}
-  \ge \frac{(g_t^\top V_t^{-1}\phi(x^*))^2}{c_{x^*}(1 + \|\phi(x^*)\|_{V_t^{-1}}^2)}
-  \ge \frac{\|g_t\|_{V_t^{-1}}^4}{(\kappa_T + 1)^2 c_{\max}(1 + L_\phi^2/\lambda)},
+\begin{aligned}
+  \frac{\|g_t\|_{V_t^{-1}}^2\|\phi(x_{t+1})\|_{V_t^{-1}}^2}
+       {c_{x_{t+1}}(1+\|\phi(x_{t+1})\|_{V_t^{-1}}^2)}
+  &\ge \frac{(g_t^\top V_t^{-1}\phi(x_{t+1}))^2}
+       {c_{x_{t+1}}(1+\|\phi(x_{t+1})\|_{V_t^{-1}}^2)}\\
+  &\ge \frac{(g_t^\top V_t^{-1}\phi(x^*))^2}
+       {c_{x^*}(1+\|\phi(x^*)\|_{V_t^{-1}}^2)}\\
+  &\ge \frac{\|g_t\|_{V_t^{-1}}^4}
+       {(\kappa_T+1)^2c_{\max}(1+L_\phi^2/\lambda)},
+\end{aligned}
 \]
 where the first inequality is Cauchy--Schwarz in $V_t^{-1}$. Dividing by $\|g_t\|_{V_t^{-1}}^2 > 0$, substituting $\|g_t\|_{V_t^{-1}} > \frac{\varepsilon}{2(1 + \eta)\beta_t}$, and applying $\log(\det V_{t+1}/\det V_t) = \log(1 + \|\phi(x_{t+1})\|_{V_t^{-1}}^2) \ge \frac{\|\phi(x_{t+1})\|_{V_t^{-1}}^2}{1 + \|\phi(x_{t+1})\|_{V_t^{-1}}^2}$ gives
 \[
@@ -3293,15 +2936,15 @@ Summing over $t \in \mathcal{T}_{\mathrm{meas}}$ and telescoping $\sum_{t \in \m
 
 For (b), because $\phi_v^{\mathrm{opt}} \in \widehat\Phi(v)$ we have $\phi_v^{\mathrm{opt}\,\top}\theta^* \le V^*(a^*) - \Delta_{\mathrm{env}}(v)$ while $\phi(y^*)^\top\theta^* = V^*(a^*) - \delta_{\mathrm{in}}$. On the event $\theta^* \in \Theta_t$, Cauchy--Schwarz gives $(\phi_v^{\mathrm{opt}} - \phi(y^*))^\top (m_t - \theta^*) \le \beta_t \|\phi_v^{\mathrm{opt}} - \phi(y^*)\|_{V_t^{-1}}$, so evaluating~\eqref{eq:growing-split-socp} at the feasible singleton $\delta_{y^*} \in \Delta(T_t(a^*))$ yields
 \begin{align*}
-  \widehat D_t^{\mathrm{grow}}(v, T_t(a^*))
-  &\le (\phi_v^{\mathrm{opt}} - \phi(y^*))^\top \theta^*
-       + (\phi_v^{\mathrm{opt}} - \phi(y^*))^\top (m_t - \theta^*)
-       + \beta_t \|\phi_v^{\mathrm{opt}} - \phi(y^*)\|_{V_t^{-1}}
-       + s_{\mathrm{opt}}(v) \\
-  &\le 2\beta_t \|\phi_v^{\mathrm{opt}} - \phi(y^*)\|_{V_t^{-1}}
-       + s_{\mathrm{opt}}(v)
-       - \bigl(\Delta_{\mathrm{env}}(v) - \delta_{\mathrm{in}}\bigr)
-  \le \varepsilon
+  &\widehat D_t^{\mathrm{grow}}(v,T_t(a^*))\\
+  &\quad\le(\phi_v^{\mathrm{opt}}-\phi(y^*))^\top\theta^*
+       +(\phi_v^{\mathrm{opt}}-\phi(y^*))^\top(m_t-\theta^*)\\
+  &\qquad\quad{}+\beta_t\|\phi_v^{\mathrm{opt}}-\phi(y^*)\|_{V_t^{-1}}
+       +s_{\mathrm{opt}}(v)\\
+  &\quad\le2\beta_t\|\phi_v^{\mathrm{opt}}-\phi(y^*)\|_{V_t^{-1}}
+       +s_{\mathrm{opt}}(v)
+       -\bigl(\Delta_{\mathrm{env}}(v)-\delta_{\mathrm{in}}\bigr)\\
+  &\quad\le\varepsilon
 \end{align*}
 whenever~\eqref{eq:growing-prune-gap} holds. Theorem~\ref{thm:growing-separation}(b) then excludes $v$ from the active outside challenges to $a^*$ at that checkpoint. Retaining a valid screening record preserves this conclusion for that candidate.
 \end{proof}
@@ -3347,7 +2990,7 @@ Finite oracle-cost guarantees instead require the explicit safeguards in Theorem
 
 \subsection{Observable progress and completeness}
 \label{app:growing-completeness-theory}
-The original \texttt{joint\_cost\_cd\_joint} implementation can override an informative aggregate proposal with a zero-score tie winner when the active frontier contrast is orthogonal to available terminals. Retaining a fraction of the proposed score also need not suffice. Two explicit constructions identify these failure modes:
+A useful acquisition score does not by itself guarantee completion. An override can replace an informative aggregate proposal with a zero-score tie winner when the active frontier contrast is orthogonal to available terminals; retaining a fraction of the aggregate score can also leave discovery permanently deferred. The unguarded \texttt{joint\_cost\_cd\_joint} policy exhibits these two failure modes in the following constructions:
 \begin{itemize}[leftmargin=1.6em]
   \item \textbf{B V10 absorbing loop (\texttt{BV10AbsorbingTreeDAG}):} On a $3$-leaf tree ($A$: terminal $z_0 = 0$; $B$: terminal $x = e_1$ and point-envelope frontier $v = 2 e_2$; $\lambda = \sigma = c_{\mathrm{meas}} = 1$, $c_{\mathrm{exp}} = 3$, $\delta = \tfrac{1}{4}$, $\varepsilon = (1 + \sqrt{\log 32})/8$, $\theta^* = 0$), the unguarded override repeatedly queries $z_0 = 0$ on a positive-probability event, leaving $V_t$ and $\widehat\theta_t$ invariant forever.
   \item \textbf{B V11 Gaussian retention stall (\texttt{BV11RetentionStallTreeDAG}):} Retaining a fraction $\gamma \in (0, 1]$ of the aggregate score alone does \emph{not} guarantee termination: on a $4$-leaf tree ($A$: terminal $y = e_1$; $B$: terminal $z_0 = 0$ and point-envelope frontiers $u = \frac{3}{2}e_1$, $v = e_1 + 2e_2$; $\lambda = 16$, $\sigma = c_{\mathrm{meas}} = 1$, $c_{\mathrm{exp}} = 3$, $\theta^* = \theta_0 = e_1$, $B_\theta = 1$, $\delta = \tfrac{1}{4}$, $\varepsilon = \tfrac{1}{4}$), on an event of probability at least $\frac{3}{4} - 2e^{-2} > 0$, even $\gamma = 1$ score retention measures $y = e_1$ forever with vanishing determinant gain $\log(1 + \frac{1}{16 + n}) \to 0$ and never expands $u$ or $v$.
@@ -3432,14 +3075,16 @@ A pair $(v,C)$ is an ancestor accessibility cut for the policy class if expandin
   \end{equation}
   In particular, writing $e_v := \mathbb{P}_\omega(v \text{ expanded before }\tau)$ and $n_x := \mathbb{E}_\omega[N_x]$, the expected total cost of every uniformly $\delta$-correct randomized policy is bounded below by the convex occupancy program
   \begin{equation}
-    \mathcal{L}_\delta(\omega)
-    := \inf_{\substack{e_v \in [0, 1],\; n_x \ge 0 \\ e_v \le \sum_{u \in C} e_u\;\forall\text{ cuts }C}}
-       \left\{
-         \sum_v c_{\mathrm{exp}}(v)\, e_v + \sum_x c_{\mathrm{meas}}(x)\, n_x
-         \;:\;
-         \sum_x n_x \operatorname{KL}(P_{\omega, x} \| P_{\omega', x})
-         \ge L_\delta\!\left(\sum_{v \in B_{\omega'}} e_v\right)\;\forall \omega'
-       \right\}.
+    \begin{aligned}
+    \mathcal L_\delta(\omega):=\inf_{e,n}\quad
+      &\sum_v c_{\mathrm{exp}}(v)e_v+\sum_x c_{\mathrm{meas}}(x)n_x\\
+    \text{subject to}\quad
+      &e_v\in[0,1],\qquad n_x\ge0,\\
+      &e_v\le\sum_{u\in C}e_u\qquad\forall\text{ cuts }C,\\
+      &\sum_x n_x\operatorname{KL}(P_{\omega,x}\|P_{\omega',x})\\
+      &\qquad\ge L_\delta\!\left(\sum_{v\in B_{\omega'}}e_v\right)
+        \qquad\forall\omega'.
+    \end{aligned}
     \label{eq:joint-lower-bound}
   \end{equation}
   For pure structural alternatives ($K_{\omega'} = 0$), \eqref{eq:censored-hybrid-kl} gives $h_{\omega'} \ge 1 - 2\delta$; this factor $(1 - 2\delta)$ is sharp and cannot be raised to $1$ for unrestricted randomized policies (e.g., on two completions differing only at a single expansion of cost $c$, skipping expansion with probability $2\delta$ and guessing uniformly is uniformly $\delta$-correct at expected cost $(1 - 2\delta)c < c$, showing that marginal $\delta$-correctness does \emph{not} imply pathwise structural certification $G_\tau \in \mathcal{G}_{\mathrm{cert}}$ on every realized path).
@@ -3555,9 +3200,16 @@ Two decision-local constructions complement these regimes. Section~\ref{app:summ
 \label{app:posterior-calibration}
 
 \paragraph{Bayesian guarantee.}
-Suppose the prior and observation model are correctly specified, and
-$q_t(a)=\mathbb P(r_\theta(a)>\varepsilon\mid\mathcal F_t)$ is the exact
-conditional posterior risk.  If a stopping rule returns $A_t$ only when
+For observation history $\mathcal D_t$, including the query history,
+define the exact conditional posterior risk and its best attainable value:
+\begin{equation}
+ q_t(a)=\Pr(r_\mu(a)>\varepsilon\mid\mathcal D_t),\qquad
+ \rho_t=\min_{a\in\mathcal A}q_t(a).
+ \label{eq:main-posterior-risk}
+\end{equation}
+Suppose the prior and observation model are correctly specified and let
+$\mathcal F_t$ be the associated history filtration.
+If a stopping rule returns $A_t$ only when
 $q_t(A_t)\le\delta$, then
 \begin{equation}
  \mathbb P(\tau<\infty,\ r_\theta(A_\tau)>\varepsilon)
@@ -3586,7 +3238,7 @@ radius by a lower-dimensional one without handling nuisance parameters.
 
 Approximating posterior risk introduces a second source of uncertainty: Monte Carlo error. At check $t\ge1$ and action $a$, draw fresh conditionally independent posterior samples and form an upper Clopper--Pearson bound with auxiliary budget $\eta_{t,a}=\eta/[K\,t(t+1)]$. Stop only when this upper bound is at most $\delta_{\rm post}$, where $\delta_{\rm post}+\eta\le\delta$. A union bound controls all Monte Carlo underestimates by $\eta$; exact posterior validity supplies the remaining $\delta_{\rm post}$ contribution. The resulting guarantee is prior-predictive and assumes a correct model.
 
-This schedule is implemented in the $410$ protein campaigns reported as Condition~E in Appendix~\ref{app:v14-protein-credible}, with $\delta_{\rm post}=.04$, $\eta=.01$, and $4{,}096$ fresh posterior draws per check. The earlier $M=16$ diagnostic in Table~\ref{tab:app-v12-voi16} uses its own reported protocol and should not be assigned this guarantee retrospectively.
+This schedule is implemented in the $410$ protein campaigns reported as Condition~E in Appendix~\ref{app:v14-protein-credible}, with $\delta_{\rm post}=.04$, $\eta=.01$, and $4{,}096$ fresh posterior draws per check. The $M=16$ diagnostic in Table~\ref{tab:app-v12-voi16} uses a different protocol and is not covered by this guarantee.
 
 \subsection{Localized Bayesian risk and optimized mixture witnesses}
 \label{app:summed-tail-theory}
@@ -3606,7 +3258,7 @@ For each outsider $z \in O_a$ and any measurable retained mixture witness $p_z \
 \end{equation}
 
 \begin{theorem}[Summed-tail Bayesian validity, weak dominance, and homogeneous-QP witness classification]
-\label{thm:summed-tail-qp}
+\label{thm:summed-tail-qp}\label{prop:main-summed-tails}
 Assume a correctly specified Gaussian prior and likelihood so that $\mu \mid \mathcal{F}_t \sim \mathcal{N}(m_t, \Sigma_t)$ along any adaptive stopping time $\tau$.
 \begin{enumerate}[label=(\alph*),leftmargin=1.8em]
   \item \textbf{Exact Bayesian stopping validity without time-union charge.} For any $\mathcal{F}_t$-measurable action $a$ and witnesses $\{p_z\}_{z \in O_a}$, $\mathbb{P}(r(a) > \varepsilon \mid \mathcal{F}_t) \le \min(1, Q_t(a))$. Consequently, if a policy stops at the first finite $\mathcal{F}_t$-stopping time $\tau$ where $\min_a Q_\tau(a) \le \delta$ (returning $\hat a \in \argmin_a Q_\tau(a)$), then on the event $R := \{\tau < \infty\}$ of returning a certificate, the joint error event $E := \{R \text{ and } r(\hat a) > \varepsilon\}$ satisfies the censoring-aware Bayesian bound
@@ -3976,6 +3628,25 @@ Localized posterior stopping can substantially reduce assay cost, but its model-
 Localized contrast validation separates these roles. A correlated model proposes a candidate action, retained mixtures, validation allocations, and test families. Fresh bounded observations then evaluate the proposed decision. The single-attempt method, DF-LCV, and its multi-epoch survivor-elimination extension, DF-LCV-SE, use the model for design while deriving validity from the validation observations.
 
 The first results assume independent fresh observations $Y_{x,r}\in[0,1]$ with unknown means and variances, extending the pilot-fixed Gaussian argument in Remark~\ref{rem:pilot-fixed-iut}. The later completion policies state a broader conditional-mean contract explicitly. These contracts should not be inferred from boundedness alone.
+
+\paragraph{Allocating the validation measurements.}
+For a proposed candidate, write
+$g_z=e_z-\sum_{y\in S(a)}p_{z,y}e_y$ for its terminal-coordinate
+contrasts. Pilot means $\tilde\mu$ predict which comparisons require the
+most precision. When all predicted margins are positive, one planning
+criterion chooses sampling fractions $w\in\Delta(Z)$, positive on the
+active coordinates, to minimize
+\[
+ \max_{z\notin S(a)}
+ \frac{\sum_{i:g_{z,i}\ne0}g_{z,i}^2/w_i}
+ { (\varepsilon-g_z^\top\tilde\mu)^2}.
+\]
+The numerator approximates the contrast uncertainty at a fixed total
+budget, while the denominator rewards predicted separation. This
+criterion motivates localized allocation, but safety requires only
+predictable design and valid fresh-data tests, not its exact solution.
+Section~\ref{app:df-completion-complexity} develops explicit completion
+policies and charges their planning and validation observations.
 
 \begin{theorem}[Exact finite-sample distribution-free weighted-contrast bounds on {$[0, 1]$}]
 \label{thm:df-lcv-bounds}
@@ -4758,7 +4429,7 @@ Lemma~\ref{lem:c9-margin}, which proves the acceptance assertion.
 
 \subsubsection{Completion, all observation costs, and the improved rate}
 
-The variance-sensitive test changes the required validation scale, but the pilot and failed attempts must still be charged. The following theorem gives the total cost of the specified policy and shows when the lower noise level improves the original bound.
+The variance-sensitive test changes the required validation scale, but the pilot and failed attempts must still be charged. The following theorem gives the total cost of the specified policy and shows when lower noise improves on the variance-independent bound.
 Use the bounded-contrast policy's complete policy: fresh uniform pilot counts
 $\lceil n_j/K\rceil$, bounded planning and output size, the checked
 fallback, and fresh rounded validation counts. Modify only the allocation
@@ -5727,6 +5398,52 @@ wall-clock computation, which is why $J$ is explicit.
 \subsection{Exact certification under exterior separation}
 \label{app:exact-completion}
 
+Exact certification depends on separating a retained group from its
+outsiders, rather than separating every pair of retained outcomes.
+The following summary states the cost consequence before the policy and
+proof. Throughout this section $K$ denotes the number of terminals.
+A full-support action is certified without observations. Otherwise,
+consider a known finite covered family of nonempty proper supports and
+a fixed pool $\mathcal A_0$ checked in full, together with a known
+fallback action retaining each terminal. Define
+\[
+ \begin{aligned}
+ \theta_*&=\max_i\theta_i,\qquad \Delta_i=\theta_*-\theta_i,\\
+ \Gamma_0&=\max_{a\in\mathcal A_0}
+       \left(\theta_*-\max_{z\notin S_a}\theta_z\right),\\
+ G&=\max\{\varepsilon,\Gamma_0\},\qquad g_i=\max\{G,\Delta_i\},
+ \end{aligned}
+\]
+with $\Gamma_0=0$ for an empty checked pool.
+
+\begin{theorem}[Variance-sensitive exact certification]
+\label{thm:main-gap-exact}
+Let $K\ge2$, $0\le\varepsilon\le1/4$ and $0<\delta<1/2$.
+Assume observations in $[0,1]$ have fixed conditional means $\theta_i$
+and deterministic conditional variance bounds $s_i\le1/4$, and all
+entry and return events and outputs are measurable in the observation
+filtration. The restarted precision policy below is $\delta$-safe.
+If $G>0$, it returns almost surely and, conditional on an initial
+history with charged cost $N_{\rm init}$, satisfies
+\begin{equation}
+ \E\tau\le N_{\rm init}+O\!\left[\sum_{i=1}^{K}
+ \left(\frac{s_i}{g_i^2}+\frac1{g_i}\right)
+ \left(1+\log\frac{g_i}{G}\right)
+ \log\frac{K}{\delta G}\right].
+ \label{eq:main-gap-cost}
+\end{equation}
+The policy requires neither the gaps nor the variance bounds.
+For $\Gamma_0>0$, the bound is uniform down to $\varepsilon=0$.
+\end{theorem}
+
+The bound includes calibration, evaluation and failed epochs; random
+initial costs must be integrable when averaging over the initial
+history. It concerns the restarted coordinate-record policy with charged
+support scans, not the empirical DF-LCV-SE implementation.
+Theorems~\ref{thm:c13-safe}, \ref{thm:c13-complete} and
+\ref{thm:c13-total} establish its safety, return and cost claims,
+respectively. We now specify the policy and derive those components.
+
 \subsubsection{A policy whose budgets do not use the final tolerance}
 
 The persistent-record bound still contains a confidence allocation tied to the requested tolerance. That dependence is undesirable when exterior separation already makes exact certification possible. The restarted policy below uses tolerance-independent epoch budgets and continues to finer scales only while no checked action is certified.
@@ -6092,7 +5809,7 @@ uniform as $\varepsilon\downarrow0$.
 
 All bounds concern exact data and scalar arithmetic. Outward numerical enclosures preserve safety but require separate charged width allowances for the cost claims. This is a known-support result, not an implicit discovery theorem.
 
-Theorem~\ref{thm:c13-total} gives the main-text bound in Theorem~\ref{thm:main-gap-exact}; Corollary~\ref{cor:c13-exact} specializes it to zero tolerance. Existing restarted OS already permits exact identification at positive support margin (Theorem~\ref{thm:active-restart}); the advance here is heterogeneous variance adaptation with an unconditional expected bound uniform in the requested tolerance.
+Theorem~\ref{thm:c13-total} gives the bound summarized in Theorem~\ref{thm:main-gap-exact}; Corollary~\ref{cor:c13-exact} specializes it to zero tolerance. Existing restarted OS already permits exact identification at positive support margin (Theorem~\ref{thm:active-restart}); the advance here is heterogeneous variance adaptation with an unconditional expected bound uniform in the requested tolerance.
 
 
 \clearpage
@@ -6106,7 +5823,7 @@ The empirical evaluation proceeds from controlled mechanisms to application sett
 \section{Experimental Protocols and Evaluation Methodology}
 \label{app:group-protocols}
 
-The experiments address three distinct questions: which measurements help certify a commitment, how the stopping rule changes the evidence required, and which graph discoveries can be avoided. Each comparison specifies the acquisition policy, stopping rule, observation model, experimental unit, and budget. This separation is essential: an improvement obtained by changing both acquisition and stopping cannot be attributed to either component alone.
+The experiments develop the three questions of the framework: what to measure, where to explore, and when to stop. The main text presents the principal mechanisms and applications; this part supplies the protocols, detailed comparisons, and stress tests needed to interpret those conclusions. Each study identifies its acquisition policy, stopping rule, observation model, experimental unit, and budget. These components must be distinguished because an improvement obtained by changing both acquisition and stopping cannot be attributed to either alone.
 
 \paragraph{Matched comparisons.}
 For acquisition comparisons, policies use the same uncertainty model and stopping rule. Paired intrinsic observation tapes return the same observation on the $n$-th request to a given terminal, but different adaptive policies can query different terminals and therefore follow different trajectories. When isolating stopping on identical evidence, we explicitly freeze the acquisition trajectory and apply several certificate monitors to the same observations. Acquisition--stopping factorials instead compare complete policy pairs and may follow different adaptive trajectories; their protocols state which components are held fixed. Representation comparisons preserve the particular outputs promised by their coupling contract, such as the recommendation and stopping decision. The model assumptions in Section~\ref{app:group-robust}, rather than the pairing mechanism, determine the validity of each certificate.
@@ -6134,7 +5851,9 @@ For the matched Gaussian study, acquisition definitions, pilot/test separation, 
 \subsection{Reading the experimental evidence}
 \label{app:experiment-map}
 
-The experimental sections are organized by scientific question rather than by the order in which the studies were added. Development identifiers such as \texttt{v23} and \texttt{v40} are retained to locate configurations and recorded cohorts. They do not denote independent datasets, and pooled summaries are not additional replications of the rows they summarize.
+Section~\ref{app:group-results} isolates reachability, correlation, and witness selection. Section~\ref{app:acquisition-stopping-evaluation} then asks how acquisition rankings change with the stopping rule. The protein and workflow sections supply the application protocols; Sections~\ref{app:reliability-evaluation} and~\ref{app:discovery-evaluation} examine reliability and structural discovery. This order separates a mechanism's controlled demonstration from its application-specific interpretation.
+
+The numerical verification references, posterior-recalibration diagnostics, and expansion-cost sweeps are developed in Sections~\ref{app:df-information-reference}, \ref{app:loo-calibration-experiments}, and~\ref{app:v19-joint-cost-results}, respectively. Main-figure summaries and detailed tables retain their own cohorts and budgets. Archive identifiers locate configurations and recorded runs; pooled summaries are not additional replications of the rows they summarize.
 
 \begin{center}
 \small
@@ -6167,7 +5886,7 @@ Each comparison states what is held fixed. This is essential for interpreting a 
 \centering
 \includegraphics{figures/fig2_main_results.pdf}
 \vspace{-12pt}
-\caption{Earlier matched cohorts and mechanistic controls. \textbf{Tasks, decision-relevant information, and the role of the stopping rule.}
+\caption{\textbf{Task structure, decision-relevant information, and stopping controls.}
 \textbf{(a)} Simulated search graphs: each root action reaches private terminals and
 terminals shared by all actions (fraction $\rho$).
 \textbf{(b)} Protein engineering: the first substitution is the root action, and
@@ -6618,7 +6337,7 @@ $\varepsilon = 0.00$ (exact)& $\mathbf{100\%}\ (5{,}031)$ & $50.0\%\ (28{,}171)$
 
 \begin{table}[!htbp]
 \centering\small
-\caption{Earlier comparison: \textbf{Acquisition under an identical Gaussian model
+\caption{\textbf{Acquisition under an identical Gaussian model
 and joint stopping rule.} Restricted mean capped evaluations
 [certification rate] for $M=64$, $K=8$, $100$ paired instances
 per condition ($B=12{,}000$). Overlap $\omega$ and correlation
@@ -7346,7 +7065,7 @@ Wrong-Root Rescue Audit & $16$ & $60.3$ ($57.0$ / $98.3\%$) & $\mathbf{57.9}$ ($
 
 An acquisition policy is useful insofar as its observations resolve the uncertainty required by the stopping rule. This section therefore evaluates the pair rather than treating acquisition rankings as intrinsic properties of the methods. The matched Gaussian factorial first separates model specification from stopping geometry. Measured-landscape comparisons then show which conclusions survive when the working posterior is only an approximation.
 
-The reconciled comparison identifies reused cohorts and common settings before comparing methods. It retains cases in which conventional knowledge gradient is competitive or cheaper and cases in which low measurement cost accompanies excessive empirical error. Formal reliability under a misspecified acquisition model is addressed separately in Section~\ref{app:reliability-evaluation}.
+The joint comparison identifies shared cohorts and common settings before comparing methods. It retains cases in which conventional knowledge gradient is competitive or cheaper and cases in which low measurement cost accompanies excessive empirical error. Formal reliability under a misspecified acquisition model is addressed separately in Section~\ref{app:reliability-evaluation}.
 
 \subsection{Localized posterior stopping and acquisition on Gaussian and measured landscapes}
 \label{app:localized-experiments}
@@ -7567,7 +7286,9 @@ Development and confirmation templates have different starting sequences, but th
 \section{Certification on Measured Protein Fitness Landscapes}
 \label{app:group-proteins}
 
-Protein landscapes provide a setting in which an initial mutation preserves access to many downstream variants. The experiments replay sequential campaigns against published measured fitness values; they are not new wet-lab assays. This section specifies the landscape construction and observation models, then compares acquisition under common stopping rules. It also documents the limitations of a Gaussian working model on measured, non-prior-drawn landscapes. Distribution-free validation and localized posterior stopping are evaluated under their own contracts rather than treated as interchangeable certificates.
+Protein landscapes provide a setting in which an initial mutation preserves access to many downstream variants. Epistasis makes the usefulness of that mutation depend on subsequent substitutions, while experimental construction and characterization limit how much of the combinatorial space can be measured. Our model represents the final sequence and its fitness: commuting substitutions merge when they produce the same sequence, without asserting that all laboratory trajectories or intermediate variants are interchangeable.
+
+The experiments replay sequential campaigns against published measured fitness values; they are not new wet-lab assays. We first define the campaign graph and observation models, then compare acquisition under common stopping rules. Subsequent studies distinguish a correctly formed Gaussian credible set from a correctly specified fitness model. Localized posterior stopping and distribution-free validation retain their separate statistical contracts, with the latter evaluated in Section~\ref{app:df-lcv-experiments}.
 
 \subsection{Measured landscapes and assay protocols}
 
@@ -7603,7 +7324,7 @@ The nominal-radius control leaves two questions open: whether the acquisition ad
 
 \begin{table}[t]
 \centering\small
-\caption{Earlier comparison: \textbf{Protein certification under different stopping rules.}
+\caption{\textbf{Protein certification under different stopping rules.}
 Restricted mean capped assays [completion \%], $B=25{,}000$.
 The joint ellipsoid and posterior-risk criteria are model-based;
 observed posterior-risk decision errors range from $1.5$ to $5.2\%$.
@@ -7631,7 +7352,7 @@ The credibility audit reuses all $410$ campaigns without retuning the templates,
 
 The joint contrast credible radius is $\beta_{0.95}=\sqrt{\chi^2_{r,0.95}}$, without a time-union factor. The $90\%$ sensitivity uses $\beta_{0.90}=\sqrt{\chi^2_{r,0.90}}$. Their mean values are respectively $23.18$ and $22.92$ on GB1, and $25.29$ and $25.03$ on TmTrpB. These large radii motivate the separate question of whether a decision-local certificate can avoid paying for directions irrelevant to the retained commitment.
 
-The comparison includes correlated KG, correlated GP-OS, and CD-Joint under the original nominal radius (A), the rank-correct $95\%$ ellipsoid (B), and the $90\%$ sensitivity (C). In B and C, the interval- and contrast-directed acquisitions receive the same radius as the certificate; KG does not use a radius parameter. Frozen-trajectory controls B$_{\rm frz}$ and C$_{\rm frz}$ instead apply the new certificates to unchanged nominal-radius trajectories. This distinguishes changing the stopping rule alone from changing acquisition and stopping together.
+The comparison includes correlated KG, correlated GP-OS, and CD-Joint under the nominal radius (A), the rank-correct $95\%$ ellipsoid (B), and the $90\%$ sensitivity (C). In B and C, the interval- and contrast-directed acquisitions receive the same radius as the certificate; KG does not use a radius parameter. Frozen-trajectory controls B$_{\rm frz}$ and C$_{\rm frz}$ instead apply the corresponding certificates to unchanged nominal-radius trajectories. This distinguishes changing the stopping rule alone from changing acquisition and stopping together.
 
 Condition E monitors those frozen trajectories using the time-uniform Monte Carlo posterior-risk procedure of Appendix~\ref{app:v12-bed}: each checkpoint uses $4{,}096$ fresh conditionally independent draws, spends $\eta_{j,a}=0.01/[Kj(j+1)]$, and uses posterior-risk budget $\delta_{\rm post}=0.04$, so $\delta_{\rm post}+\eta=.05$. Condition D is the separate empirical-Bernstein distribution-free baseline.
 
@@ -7643,7 +7364,7 @@ which is necessary and sufficient for the true contrast vector $H\mu^*$ to lie i
 \centering
 \includegraphics{figures/supp_protein_credibility_audit.pdf}
 \vspace{-12pt}
-\caption{\textbf{Corrected joint-ellipsoid audit on measured protein landscapes.} (a--b) Restricted mean simulated assays under the $\sqrt{\chi^2_{M-1,.95}}$ joint contrast ellipsoid ($25$k cap), with acquisition policies using the same relevant radius; error bars are $95\%$ bootstrap intervals and labels give the certification rate. (c) Empirical simultaneous coverage of the true mean contrast vector at the stopping time for each policy; all bars remain below the nominal $95\%$ reference. Replotted from Table~\ref{tab:app-v14-protein-credible}. Actual root-decision outcomes, direct-risk stopping, and formal distribution-free controls appear in that table and Figure~\ref{fig:main-results}f--h.}
+\caption{\textbf{Rank-correct joint ellipsoids on measured protein landscapes.} (a--b) Restricted mean simulated assays under the $\sqrt{\chi^2_{M-1,.95}}$ joint contrast ellipsoid ($25$k cap), with acquisition policies using the same relevant radius; error bars are $95\%$ bootstrap intervals and labels give the certification rate. (c) Empirical simultaneous coverage of the true mean contrast vector at the stopping time for each policy; all bars remain below the nominal $95\%$ reference. Replotted from Table~\ref{tab:app-v14-protein-credible}. Actual root-decision outcomes, direct-risk stopping, and formal distribution-free controls appear in that table and Figure~\ref{fig:main-results}f--h.}
 \label{fig:app-v14-protein-credible}
 \end{figure}
 
@@ -8136,7 +7857,9 @@ GP-Root-Info + Exact & $145$ & $\mathbf{100\%}$ & $\mathbf{13{,}688}$\\
 \section{Agentic Workflow Optimization}
 \label{app:group-workflows}
 
-The workflow studies ask whether an initial configuration can be certified while later stages remain flexible. They complement the protein experiments by using discrete tool, planning, decoding, and verification choices. Cached runs provide controlled sequential comparisons on stored task scores; uncached runs evaluate fresh model executions. The two settings have different estimands and cost interpretations, which are specified before the results.
+The workflow studies ask whether one design choice can be certified while the remaining configuration stays flexible. Tool representation, planning, decoding, and verification jointly determine a complete workflow. A root commitment fixes one of these choices; different orders of fixing the rest can reach the same configuration. This is a graph of design decisions, distinct from the order in which components execute at runtime.
+
+Cached runs provide controlled sequential comparisons on stored task scores, while uncached runs evaluate fresh model executions. We specify these different estimands and cost interpretations before reporting results. The acquisition comparison examines whether it is more useful to reduce uncertainty about an existing witness or to discover a stronger retained workflow. Held-out tasks then assess empirical transfer beyond the certification pool.
 
 \subsection{Configuration space, task splits, and cached evaluation}
 
@@ -8310,7 +8033,7 @@ Fresh execution changes the observation source as well as the cost accounting. T
 
 \begin{table}[!htbp]
 \centering\small
-\caption{Earlier comparison: \textbf{WorFBench: shared-support certification and uncached execution.}
+\caption{\textbf{WorFBench: shared-support certification and uncached execution.}
 Offline and live cohorts have different task pools and budgets.
 DF denotes bounded-stream stopping, conditional on the stated
 sampling assumptions; EB denotes empirically calibrated GP stopping.
@@ -8516,7 +8239,7 @@ C4: Residual $\xi$ & $\xi=0 / .02 / .04 / .08$ & \textsc{Safe Hybrid} & $100\tim
 
 \label{app:cross-application-validity}
 
-The application bridge distinguishes a correct feature model from a useful but misspecified one. Projected means satisfy the fixed-feature assumptions by construction, while the raw measured means retain residual mismatch. The comparison therefore tests where the theoretical tracker applies and what changes when its mean-model contract is violated. Original cohorts and estimands are kept separate; protein and workflow protocols appear in Sections~\ref{app:group-proteins} and~\ref{app:group-workflows}.
+The application bridge distinguishes a correct feature model from a useful but misspecified one. Projected means satisfy the fixed-feature assumptions by construction, while the raw measured means retain residual mismatch. The comparison therefore tests where the theoretical tracker applies and what changes when its mean-model contract is violated. The cohorts and estimands are kept separate; protein and workflow protocols appear in Sections~\ref{app:group-proteins} and~\ref{app:group-workflows}.
 
 \begin{table}[!htbp]
 \caption{\textbf{Real-world heteroscedastic Sparse-KL bridge on measured GB1 ($10$ templates $\times 16$ seeds $=160$ runs/method, $M=21, K=6, d=3$, authentic Wu et al.\ sequencing read-count shot-noise spread $8.6\times$) and WorFBench ($8$ campaigns $\times 20$ seeds $=160$ runs/method, $M=14, K=4, d=4$, empirical task-score std spread $9.7\times$; $\delta=.05$, $40$k cap).} Compares exact fixed-feature projections (\emph{Projected}) against unprojected measured means (\emph{Raw, $\xi>0$}), isolating Sparse-KL's gains under fixed features from its residual-misspecification boundary, where full-rank \textsc{Calibrated EB+LOO} and \textsc{Student-$t$ OS} remain error-free.}
@@ -8635,7 +8358,11 @@ The validation policy is specified in Appendix~\ref{app:df-localized-validation}
 \label{app:df-validation-ablation}
 This study asks whether a model can guide useful measurements without determining the validity of the final certificate. The archived configuration \texttt{v32}, \nolinkurl{experiment/exp_v32_df_localized_validation.py}, compares localized contrast validation with distribution-free optimistic separation and root-information sampling. It includes $6{,}800$ application runs and a separate $2{,}700$-run adversarial working-model audit. The four application cohorts are original GB1 ($200$ campaigns), twenty confirmation GB1 templates ($200$), all twenty-one TmTrpB templates ($210$), and cached WorFBench ($240$). Development and confirmation template sequences are disjoint; the neighborhood-overlap limitation is quantified in Section~\ref{app:unified-pareto}.
 
-The adaptive survivor-elimination validator reduces measurement cost relative to the distribution-free baselines across these cohorts, with no observed false certificates in the application runs (Table~\ref{tab:app-v32-dflcv}; Figure~\ref{fig:app-v32-dflcv}). This comparison retains a common bounded-observation validity objective, unlike the comparison between working-posterior and distribution-free stopping. The adaptive variant predictably selects among Hoeffding, empirical-Bernstein, and linear-KL bounds; it also removes resolved challengers and allows completed validation observations to inform later planning.
+The adaptive survivor-elimination validator reduces restricted mean measurement cost relative to the distribution-free baselines across these cohorts, with no observed false certificates in the application runs (Table~\ref{tab:app-v32-dflcv}; Figure~\ref{fig:app-v32-dflcv}). This comparison retains a common bounded-observation validity objective. It therefore isolates the organization of validation evidence, rather than exchanging a working-posterior guarantee for a distribution-free one.
+
+Cost and completion must be read together. Localized validation does not complete every protein campaign within the prescribed cap, and its lower restricted mean cost can accompany lower completion than optimistic separation. The full table preserves both quantities, uncertainty intervals, and component ablations. In the combined GB1-confirmation baseline row, the displayed completion rate belongs to DF-OS; a separate DF-Root-Info completion rate is not reported.
+
+The adaptive variant predictably selects among Hoeffding, empirical-Bernstein, and linear-KL bounds. It also removes resolved challengers and allows completed validation observations to inform later planning. These operations use different parts of the same design--validation separation: the model proposes informative contrasts, while fresh observations determine whether they can be certified.
 
 The ablations identify complementary sources of efficiency. Variance-sensitive bounds reduce the cost of validating a given contrast. Survivor elimination avoids repeatedly validating already resolved challengers. Reusing completed validation blocks for subsequent planning improves later witness and action choices; disabling that planning reuse sharply reduces completion in the protein cohorts. These observations concern the tested implementations and do not replace the fresh-data conditions used to justify each validation step.
 
@@ -8644,8 +8371,8 @@ The adversarial audit uses an inverted, overconfident GP together with Bernoulli
 
 \begin{table}[!htbp]
 \centering
-\caption{\textbf{Fresh distribution-free contrast validation and component ablations.} Part A compares localized validation with distribution-free optimistic separation and root-information sampling on measured-landscape and cached-workflow cohorts ($6{,}800$ runs, $\delta=.05$, no observed false certificates). Part B deliberately misspecifies the working GP and varies the non-Gaussian observation law ($2{,}700$ runs). Paired cost-ratio intervals use a hierarchical template-level $95\%$ bootstrap. The formal guarantee follows from the validation contract, not from empirical error proportions below the target. Archived study: \texttt{v32}.}
-\label{tab:app-v32-dflcv}
+\caption{\textbf{Fresh distribution-free contrast validation and component ablations.} Mean evaluation counts are restricted means in individual observations, with unfinished runs charged their cohort cap. Part A compares localized validation with distribution-free optimistic separation and root-information sampling on measured-landscape and cached-workflow cohorts ($6{,}800$ runs, $\delta=.05$, no observed false certificates). Part B deliberately misspecifies the working GP and varies the non-Gaussian observation law ($2{,}700$ runs). Paired cost-ratio intervals use a hierarchical template-level $95\%$ bootstrap. The formal guarantee follows from the validation contract, not from empirical error proportions below the target. Archived study: \texttt{v32}.}
+\label{tab:app-v32-dflcv}\label{tab:main-dflcv}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llrrrrrrr@{}}
 \toprule
@@ -9436,7 +9163,7 @@ The joint-cost policy is competitive in aggregate, but the reference and certifi
 \label{app:growing-completeness-experiment}
 Experiment~\texttt{v30} tests the explicit failure constructions and checks the safeguard's cost on the preceding benchmarks. Its $4{,}240$ campaigns and $200$ exact rational checkpoint audits are generated by \nolinkurl{experiment/simulated/exp_v30_completeness_safeguard_audit.py}. No false certificates were observed, and all rational audits satisfied the tested invariants.
 
-On the absorbing-loop construction, the information-floor wrapper completes every campaign, whereas the original policy often stalls. On the retention-stall construction, both the original and retention-only policies fail to complete under the budget, while the information-floor variants complete. The finite-precision reserve can require additional measurements; Table~\ref{tab:app-v30-completeness} reports that cost separately.
+On the absorbing-loop construction, the information-floor wrapper completes every campaign, whereas the unguarded policy often stalls. On the retention-stall construction, both the unguarded and retention-only policies fail to complete under the budget, while the information-floor variants complete. The finite-precision reserve can require additional measurements; Table~\ref{tab:app-v30-completeness} reports that cost separately.
 
 The six standard benchmark cells use $200$ paired seeds for commuting graphs and workflows at expansion costs $\{0.01,1,100\}$. Their observed total-cost ratios remain close to one, and the difficult high-cost workflow cell has a higher completion rate. These checks show that the safeguard repairs the constructed stalls without a substantial measured penalty in this suite, rather than proving zero overhead on every instance.
 
@@ -9585,7 +9312,7 @@ $128 / 512$ & \textsc{Full-$d$} & $1000\,(0\%) / 1000\,(0\%)$ & $987.3\,(9\%) / 
 This experiment evaluates the structural certificate of Section~\ref{app:structural-intersection}. It asks whether tighter cell-level failure bounds translate into useful search savings after numerical integration is charged.
 
 \paragraph{Experimental design.}
-Experiment~\texttt{v36}, generated by \texttt{exp\_v36\_structural\_intersection.py}, uses the coupled two-resource commuting family of \texttt{v31}, with $c_{\mathrm{meas}}=1$, $c_{\mathrm{exp}}=2$, $\varepsilon=0.08$, and $\delta=0.05$. It separates cell-level probability tightness from end-to-end search cost.
+Experiment~\texttt{v36}, generated by \nolinkurl{exp_v36_structural_intersection.py}, uses the coupled two-resource commuting family of \texttt{v31}, with $c_{\mathrm{meas}}=1$, $c_{\mathrm{exp}}=2$, $\varepsilon=0.08$, and $\delta=0.05$. It separates cell-level probability tightness from end-to-end search cost.
 
 The cell audit contains $3{,}000$ cells: $200$ random positive-semidefinite contrast families per setting, formed by blending $0.35$ correlated and $0.65$ orthogonal components. A $10^5$-draw Monte Carlo calculation provides an empirical reference. The search study contains $2{,}900$ rows across five $(D,d)$ settings, with $100$ paired campaigns per setting and matched trajectories for the stopping comparisons. Across the $2{,}500$ runs using conservative-target certificates, no false certificates were observed. All $2{,}400$ available reachable-leaf risk audits at $D\le4$ agreed with the reported bounds. These numerical checks are empirical evidence, not proofs that QMC errors are enclosed.
 
@@ -9773,9 +9500,12 @@ When $\varepsilon\le g/\sqrt N$, the $N/(g+\varepsilon)^2$ term is the smaller o
 \label{prop:df-lower-bound}
 Assume $0<\varepsilon<1$ and a finite nonempty family of nonempty supports covering $[M]$. Generalizing \cref{thm:active-kl-projection} from Bernoulli laws to arbitrary bounded product oracles $P = (P_x)_{x \in [M]} \in \mathcal{P}([0, 1])^M$ with means $\mu_x = \E_{P_x}[Y]$ and $\varepsilon$-optimal action set $\mathcal{A}_\varepsilon(P) := \{a \in [K] : r_\mu(a) \le \varepsilon\}$, let
 \[
-  \mathrm{KL}_{\inf}^+(P_x, \nu) := \inf_{Q \in \mathcal{P}([0,1]):\, \E_Q[Y] \ge \nu} \mathrm{KL}(P_x \| Q),
-  \qquad
-  \mathrm{KL}_{\inf}^-(P_x, \nu) := \inf_{Q \in \mathcal{P}([0,1]):\, \E_Q[Y] \le \nu} \mathrm{KL}(P_x \| Q)
+\begin{aligned}
+  \mathrm{KL}_{\inf}^+(P_x, \nu)
+  &:= \inf_{Q \in \mathcal{P}([0,1]):\, \E_Q[Y] \ge \nu} \mathrm{KL}(P_x \| Q),\\
+  \mathrm{KL}_{\inf}^-(P_x, \nu)
+  &:= \inf_{Q \in \mathcal{P}([0,1]):\, \E_Q[Y] \le \nu} \mathrm{KL}(P_x \| Q)
+\end{aligned}
 \]
 be the Honda--Takemura nonparametric boundary divergences on $[0, 1]$, and for any nonempty proper $S \subsetneq [M]$ define
 \begin{equation}
@@ -9827,7 +9557,7 @@ where $q\in[0,1]$. These Bernoulli infima equal $\kl(\mu_x,\nu)$ only on the res
 \end{proof}
 
 \paragraph{Statistical and computational boundaries.}
-The scalar information projection is an information-theoretic benchmark, not an uncharged online allocation oracle. The support-margin theorem is nonasymptotic for its stated policy, not an assertion of universal instance-optimality or a theorem for the original UCB-inside minimizer. The certification guarantees do not charge legal-path discovery, repeated root-support scans, or cold compilation unless the explicitly stated representation bound is also invoked.
+The scalar information projection is an information-theoretic benchmark, not an uncharged online allocation oracle. The support-margin theorem is nonasymptotic for its stated policy, not an assertion of universal instance-optimality or a theorem for the UCB-inside minimizer. The certification guarantees do not charge legal-path discovery, repeated root-support scans, or cold compilation unless the explicitly stated representation bound is also invoked.
 
 \subsection{Bernoulli information-optimal certification for overlapping supports}
 \label{app:ast-optimal}
@@ -10661,16 +10391,17 @@ For the same known-noise Gaussian experiment model and any fixed instance with $
 \mathbb E_\theta\tau\le D(\theta,G,\varepsilon,s)+(1+s)I_*(\theta)^{-1}\log(1/\delta)+R_s(\theta,\delta),
 \label{eq:bay-finite-main}
 \end{equation}
-where $D$ is finite and independent of $\delta$, and $R_s=O_{\theta,G,s}(1+\log\log(1/\delta))$ as $\delta\downarrow0$. The explicit budgets and numeric-oracle requirements are stated in the supplement; this is an \emph{observation} theorem, not a uniform end-to-end runtime guarantee or a guarantee for CD-Joint.
+where $D$ is finite and independent of $\delta$, and $R_s=O_{\theta,G,s}(1+\log\log(1/\delta))$ as $\delta\downarrow0$. The explicit budgets and numerical-oracle requirements are specified below; this is an \emph{observation} theorem, not a uniform end-to-end runtime guarantee or a guarantee for CD-Joint.
 \end{proposition}
 
-The earlier information theorem characterizes the asymptotic observation
-constant but does not itself yield a practical moderate-confidence bound.
+The information theorem in Section~\ref{app:known-gauss-info} characterizes
+the asymptotic observation constant but does not itself yield a practical
+moderate-confidence bound.
 Here a separate confidence-dependent discovery-and-commitment construction
 makes a finite expectation bound explicit for fixed $\varepsilon\ge0$.
 It uses the screened alternative sets, the square-root distance modulus,
-and verified finite allocation oracles established in Section~\ref{app:known-gauss-info}.  The new conclusion is the completely
-specified discovery cost and remainder.  Related discovery-and-commitment methods and Gaussian confidence bounds
+and verified finite allocation oracles established in Section~\ref{app:known-gauss-info}.  The finite-confidence result makes the discovery cost and remainder
+explicit.  Related discovery-and-commitment methods and Gaussian confidence bounds
 have an established literature. No claim of general priority for these
 components is intended.
 
@@ -10943,7 +10674,7 @@ At global observation $t$, give the safeguard an observation exactly
 when $\lfloor kt\rfloor>\lfloor k(t-1)\rfloor$; otherwise advance
 the main procedure.  All numerical work between observations is finite.
 The two branches use independent tapes and fixed or independently
-randomized tie rules.  This is a constant-share calendar, with a new explicit Gaussian main and reference contract.
+randomized tie rules.  This constant-share calendar uses the specified Gaussian main and reference procedures.
 
 For any $\alpha\in(0,1/4]$, put $c_0=c_*C$ and set
 \begin{align}
@@ -11089,7 +10820,7 @@ most one matrix solve and a constant number of norm and scalar enclosures
 per nominal count.  The reference safeguard still pays all of its
 projection calls.  The finite numerical-oracle bounds above can be inserted for each
 actual call; no graph-uniform advantageous runtime is asserted here.
-The computational supplement gives a sharper optional certificate interface when an information solve already exposes dual multipliers.
+Section~\ref{app:group-compute} specifies the numerical directions required for sound certificate evaluation.
 
 An exact numerical diagnostic again prevents overinterpreting the form
 of the theorem.  Take one scalar whitened query $q_x=1$, reference
@@ -11296,7 +11027,7 @@ incumbent if its displayed score is within
 $h_k=(k+1)^{-1/2}$ of $\max_b\widehat C_b^k$;
 otherwise switch to the lowest-index displayed maximizer. Until the next
 refresh, deploy that action's returned $w_a^k$, rounded to integer batch
-counts with the uniform baseline specified in the main text. Wealth for
+counts with the uniform baseline $b_j$ in the batch schedule above. Wealth for
 each action--component pair is \emph{retained across switches}; only the
 selected action is evaluated at a given batch. This rule and
 \eqref{eq:v34-predictor-density} completely specify the statistically
@@ -12582,17 +12313,19 @@ which charges precisely the redundant incidences that this compiler
 removes.
 \end{proof}
 
-\begin{remark}[What has and has not been extended beyond UCT]
-The new separation starts at the uninformative box, derives an actual
-non-UCT stopping horizon, proves strictly changing updates after the cut,
-and includes the sampler's repeated traversals of the collected monitor
-subgraph. It does not assume the UCT funnel appendix. It still concerns
-a particular known DAG, fixed positive root priors, deterministic-return
-laws, the stated confidence radius, and a leader-and-stop interface.
-No corresponding claim is made here for learned or vanishing priors,
-positive-variance rewards, changing exploration coefficients, unknown
-transition laws, or arbitrary recursive PUCT estimators. Those are new
-proof obligations, not immediate corollaries.
+\begin{remark}[Scope of the root-PUCT work separation]
+The separation starts at the uninformative box, derives the stopping
+horizon of the stated root-PUCT controller, and proves that updates
+continue to change after retirement. Its work accounting includes the
+sampler's repeated traversals of the collected monitor subgraph, without
+assuming the UCT funnel construction. The result concerns a particular
+known DAG, fixed positive root priors, deterministic-return laws, the
+stated confidence radius, and a leader-and-stop interface. Extending
+this work separation to learned or vanishing priors, positive-variance
+rewards, changing exploration coefficients, unknown transition laws,
+or arbitrary recursive PUCT estimators requires separate proofs.
+The following subsection addresses noisy terminal coverage and
+certification under its own controller assumptions.
 \end{remark}
 
 
@@ -13317,11 +13050,12 @@ Unobserved residuals can only be controlled through explicit structural assumpti
 \label{app:growing-containment-bridge}
 At the abstract level of any nonempty compact convex feature sets $P_a \subseteq P \subset \mathbb{R}^d$ (attainable after vs.\ before committing to action $a$, e.g.\ $\operatorname{conv}\phi(S(a)) \subseteq \operatorname{conv}\phi(Z)$ in finite all-MAX DAGs or occupancy-feature polytopes in known-transition MDPs) and any compact convex plausible set $C \subset \mathbb{R}^d$, define $C_0 := \operatorname{conv}(C \cup \{0\})$ with support function $h_{C_0}(u) = \max\{0, h_C(u)\}$ and closed convex sublevel set $K_\varepsilon(C) := \{u \in \mathbb{R}^d : h_{C_0}(u) \le \varepsilon\}$. By Sion's minimax theorem on $P_a \times C_0$,
 \begin{equation}
-  R_C(a)
-  := \max_{\theta \in C}\bigl(h_P(\theta) - h_{P_a}(\theta)\bigr)
-  = \max_{q \in P}\min_{p \in P_a} h_{C_0}(q - p),
-  \qquad\text{so}\qquad
-  R_C(a) \le \varepsilon \;\Longleftrightarrow\; P \subseteq P_a + K_\varepsilon(C).
+  \begin{aligned}
+  R_C(a)&:=\max_{\theta\in C}\bigl(h_P(\theta)-h_{P_a}(\theta)\bigr)\\
+        &=\max_{q\in P}\min_{p\in P_a}h_{C_0}(q-p),\\
+  R_C(a)\le\varepsilon
+        &\quad\Longleftrightarrow\quad P\subseteq P_a+K_\varepsilon(C).
+  \end{aligned}
   \label{eq:exact-containment}
 \end{equation}
 Since $q \mapsto \min_{p \in P_a} h_{C_0}(q - p)$ is convex, only extreme global features of $P$ ever enter the outer maximum, and certifying $P \subseteq P_a + K_\varepsilon(C)$ requires only a decision-directed separation oracle rather than full feature-polytope reconstruction.
@@ -13385,11 +13119,13 @@ This construction covers all excluded completions, including cases where no prop
 \begin{enumerate}[label=(\alph*),leftmargin=1.8em]
   \item \textbf{Exact joint $(\theta, b)$ residual-flow witness LP and partial identification (E V9).} Let $G = (V_G, E_G)$ be a finite connected weighted graph (finite nonnegative edge lengths) with $L$-Lipschitz residual $|b(u) - b(w)| \le L a_e$ on each edge $e = (u, w)$, nonempty retained terminals $Y$, nonempty measured anchors $A$ with valid payoff intervals $f(a) = \phi(a)^\top\theta^* + b(a) \in [l_a, u_a]$, excluded node $v$ with anchor feature $\psi_v$ (and feature slack $s_v$), and parameter confidence set $\Theta$ with support function $h_\Theta$. For any $p \in \Delta(Y)$, anchor weights $\lambda\in\mathbb R^{|A|}$ (flow conservation implies $\mathbf1^\top\lambda=0$), and oriented edge flows $f$ satisfying flow conservation $B f + P p + E_A \lambda = e_v$,
   \begin{equation}
-    f(v) - \max_{y \in Y} f(y)
-    \;\le\;
-    h_\Theta\!\left(\psi_v - \sum_{y \in Y} p_y \phi(y) - \sum_{a \in A} \lambda_a \phi(a)\right)
-    + \sum_{a \in A}\bigl(u_a \lambda_a^+ - l_a \lambda_a^-\bigr)
-    + L\sum_{e \in E_G} a_e |f_e| + s_v.
+    \begin{aligned}
+    &f(v)-\max_{y\in Y}f(y)\\
+    &\quad\le h_\Theta\!\left(\psi_v-\sum_{y\in Y}p_y\phi(y)
+                                  -\sum_{a\in A}\lambda_a\phi(a)\right)\\
+    &\qquad\quad{}+\sum_{a\in A}\bigl(u_a\lambda_a^+-l_a\lambda_a^-\bigr)
+       +L\sum_{e\in E_G}a_e|f_e|+s_v.
+    \end{aligned}
     \label{eq:ev9-joint-flow}
   \end{equation}
   In particular, the common residual offset cancels identically, and for finite anchor intervals and finite slack $s_v$, a finite upper bound of the displayed flow-witness form \emph{independent of parameter uncertainty} ($\Theta = \mathbb{R}^d$) exists if and only if $\psi_v \in \operatorname{conv}(\phi(Y)) + W_A$, where $W_A := \operatorname{span}\{\phi(a) - \phi(a_0) : a \in A\}$ (\texttt{check\_partial\_identification}, \texttt{solve\_joint\_residual\_flow\_lp}).
@@ -14283,8 +14019,13 @@ Let $\theta \mid \mathcal{D}_t \sim \mathcal{N}(m_t, \Sigma_t)$ and let $\mathca
 \begin{enumerate}
   \item \textbf{Symbolic exchange intersection.} Suppose a dual-certified capacity-exchange set $\mathcal{E}(P) = \{e_1, \dots, e_M\}$ (Theorem~\ref{thm:ev9-ev12-symbolic}) maps every absent-site completion $z \in L(P) \setminus L(a)$ into $M$ distinct feasible retained completions in $L(a)$ with contrast rows $G_P = [\phi(e_j) - \phi(a)]_{j=1}^M \in \mathbb{R}^{M \times d}$ (plus optional wrong-variant branch bound $p_{\mathrm{wrong}}(P)$ when $q \ge 1$). Then for every nonempty subset of up to $M_{\mathrm{pol}}\le M$ rows $G_{P, S}$,
   \begin{equation}
-    \mathbb{P}\!\left(\exists\, z \in L(P) : \phi(z)^\top \theta - \max_{y \in L(a)} \phi(y)^\top \theta > \varepsilon \,\Big|\, \mathcal{D}_t\right)
-    \;\le\; p_{\mathrm{wrong}}(P) + \mathbb P(G_{P,S}\theta>\varepsilon\mathbf1\mid\mathcal D_t),
+    \begin{aligned}
+    &\mathbb P\!\left(\exists\,z\in L(P):\phi(z)^\top\theta
+       -\max_{y\in L(a)}\phi(y)^\top\theta>\varepsilon
+       \,\Big|\,\mathcal D_t\right)\\
+    &\quad\le p_{\mathrm{wrong}}(P)
+       +\mathbb P(G_{P,S}\theta>\varepsilon\mathbf1\mid\mathcal D_t),
+    \end{aligned}
     \label{eq:struct-inter-bound}
   \end{equation}
   The orthant probability is bounded above by the scalar mixture tail $q_{\mathrm{QP}}(G_{P, S}, \varepsilon) = \min_{p \in \Delta_{|S|}} \mathbb{P}(p^\top G_{P, S} \theta > \varepsilon \mid \mathcal{D}_t)$ (Theorem~\ref{thm:summed-tail-qp}), which may be used instead when an outward-certified orthant calculation is unavailable.
