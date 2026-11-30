@@ -1,0 +1,34 @@
+{
+  "title": "Certify the Decision, Not the Outcome: Bayesian Experimental Design on Search Graphs (dagcert v2.0.0)",
+  "upload_type": "software",
+  "version": "2.0.0",
+  "language": "eng",
+  "access_right": "open",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "Pélissier, Aurélien"
+    }
+  ],
+  "description": "<p>Official Python library (<code>dagcert</code> v2.0.0), complete SHA-256-verified experimental suite (76 suites across synthetic search graphs, measured GB1/TmTrpB protein fitness landscapes, WorFBench agentic workflows, and SameGame endgames), bundled benchmark datasets, manuscript figures, and Lean 4 / Mathlib formalization accompanying the preprint <em>Certify the Decision, Not the Outcome: Bayesian Experimental Design on Search Graphs</em>.</p><p>An initial action can be optimal without its best continuation being known. Joint Root Certification evaluates competing root commitments under a common uncertain environment on directed acyclic graphs, unifying Bayesian experimental design (what to measure), adaptive graph discovery (where to explore), and decision-local / distribution-free statistical certification (when to stop).</p>",
+  "keywords": [
+    "Bayesian experimental design",
+    "directed acyclic graphs",
+    "Monte Carlo tree search",
+    "pure exploration",
+    "best-arm identification",
+    "Bayesian optimization",
+    "statistical certification",
+    "distribution-free validation",
+    "protein engineering",
+    "agentic workflows",
+    "Lean 4"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/Aurelien-Pelissier/dag-uct-latex",
+      "relation": "isDocumentedBy",
+      "scheme": "url"
+    }
+  ]
+}
