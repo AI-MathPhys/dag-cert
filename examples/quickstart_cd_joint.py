@@ -59,7 +59,7 @@ def main() -> None:
         )
 
     # 3. Decision-local Bayesian certification (Summed Tails & LOO-Calibrated Summed Tails)
-    print("\n3. Decision-local Bayesian certification (Proposition 2.5 & Appendix L.8):")
+    print("\n3. Decision-local Bayesian certification (Theorem E.1 & Appendix L.5):")
     for stop in ("summed_tails", "loo_calibrated_summed_tails"):
         rng = np.random.default_rng(2026)
         res_loc = certify_root_action(
@@ -80,7 +80,7 @@ def main() -> None:
         )
 
     # 4. Model-independent validation on bounded [0, 1] data (DF-LCV-SE vs. zero-GP DF-OS)
-    print("\n4. Model-independent validation on bounded [0, 1] observations (Theorem 2.6):")
+    print("\n4. Model-independent validation on bounded [0, 1] observations (Theorem 2.4):")
     for stop in ("df_lcv_se", "distribution_free"):
         rng = np.random.default_rng(2026)
         res_df = certify_root_action(

@@ -74,7 +74,7 @@ SUITES: tuple[SuiteSpec, ...] = (
     SuiteSpec(
         "v32_dflcv", "cross_domain", "experiment/cross_domain/exp_v32_df_localized_validation.py",
         "results/bayesian_ucd_v1/v32_df_localized_validation", "files_map", "--out-dir",
-        "Model-independent DF-LCV-SE vs. DF-OS & DF-Root-Info on GB1/TmTrpB/WorFBench + wrong-GP calibration audit (Table 1, App. L.3, Fig. 19)",
+        "Model-independent DF-LCV-SE vs. DF-OS & DF-Root-Info on GB1/TmTrpB/WorFBench + wrong-GP calibration audit (App. L.3, Table 63, Fig. 19)",
     ),
     SuiteSpec(
         "v23_loc", "cross_domain", "experiment/cross_domain/exp_v23_localized_stopping_factorial.py",

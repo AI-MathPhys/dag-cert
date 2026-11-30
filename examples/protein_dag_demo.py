@@ -1,7 +1,7 @@
 """Protein engineering example: certifying an initial GB1 mutation on a canonical 3-edit DAG.
 
 Compares localized Bayesian certification (`summed_tails` with `adaptive_lma_cd`) and
-model-independent sequential contrast validation (`df_lcv_se`, Theorem 2.6) on the
+model-independent sequential contrast validation (`df_lcv_se`, Theorem 2.4) on the
 measured Wu et al. (2016) GB1 fitness landscape.
 """
 from __future__ import annotations

@@ -1,6 +1,6 @@
 """Growing implicit DAG example: shared-frontier cancellation without enumerating the search space.
 
-Instantiates the exponential decision-vs.-outcome discovery separation family (Theorem 2.8,
+Instantiates the exponential decision-vs.-outcome discovery separation family (Theorem 2.3,
 Figure 1c & Figure 2h): two root actions share an unresolved binary subtree of 2^{D-1} hidden
 leaves. `growing_cd_joint` cancels the shared frontier in O(D) expansions, whereas
 `growing_best_leaf` must expand Omega(2^D) nodes to resolve the hidden plateau.
