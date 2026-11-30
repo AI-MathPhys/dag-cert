@@ -691,7 +691,7 @@ configurations remain plausible. The benchmark therefore tests a
 commitment within a configurable agent, rather than requiring one
 fully specified workflow to be identified first.
 
-Our WorFBench study~\citep{qiao2025worfbench} uses Qwen3-0.6B and
+Our WorFBench study~\citep{qiao2025worfbench} uses Qwen3-0.6B~\citep{yang2025qwen3} and
 $81$ workflows, scored by graph $F_1$. Task-level cached scores are
 sampled uniformly with replacement from a designated certification
 pool. The estimand is the mean stored score over that pool, rather
@@ -785,7 +785,7 @@ is inexpensive. It does not consistently outperform independently
 tuned balances. Cost sweeps and completion trade-offs are reported
 in Appendix~\ref{app:v19-joint-cost-results}.
 
-To test cancellation across search policies, we use SameGame, a
+To test cancellation across search policies, we use SameGame~\citep{schadd2012samegame}, a
 single-player puzzle in which removing adjacent groups of colored
 tiles can lead different move sequences to the same board.
 Progressive-widening UCT, best-first branch-and-bound, and Growing
@@ -841,7 +841,7 @@ Source code, experimental configurations, and evaluation scripts
 are available at \url{https://github.com/AI-MathPhys/dag-cert}.
 The supplementary material provides mathematical proofs,
 experimental protocols, and extended results.
-Lean~4 formalizations of the manuscript's core theoretical
+Lean~4~\citep{demoura2021lean4} formalizations of the manuscript's core theoretical
 statements are provided in the \texttt{lean/} directory.
 
 
@@ -863,6 +863,18 @@ Yasin Abbasi-Yadkori, D\'avid P\'al, and Csaba Szepesv\'ari.
 Improved algorithms for linear stochastic bandits.
 In \emph{Advances in Neural Information Processing Systems 24}, pp.\ 2312--2320, 2011.
 \url{https://proceedings.neurips.cc/paper/2011/hash/e1d5be1c7f2f456670de3d53c7b54f4a-Abstract.html}.
+
+\bibitem[Agrawal et~al.(2018)Agrawal, Verschueren, Diamond, and Boyd]{agrawal2018rewriting}
+Akshay Agrawal, Robin Verschueren, Steven Diamond, and Stephen Boyd.
+A rewriting system for convex optimization problems.
+\emph{Journal of Control and Decision}, 5(1):42--60, 2018.
+\url{https://doi.org/10.1080/23307706.2017.1397554}.
+
+\bibitem[Alpaydin and Kaynak(1998)]{alpaydin1998optdigits}
+Ethem Alpaydin and Cenk Kaynak.
+Optical Recognition of Handwritten Digits [Dataset].
+UCI Machine Learning Repository, 1998.
+\url{https://doi.org/10.24432/C50P49}.
 
 \bibitem[Bogunovic et~al.(2016)Bogunovic, Scarlett, Krause, and Cevher]{bogunovic2016truvar}
 Ilija Bogunovic, Jonathan Scarlett, Andreas Krause, and Volkan Cevher.
@@ -888,6 +900,14 @@ Combinatorial pure exploration of multi-armed bandits.
 In \emph{Advances in Neural Information Processing Systems 27}, pp.\ 379--387, 2014.
 \url{https://proceedings.neurips.cc/paper_files/paper/2014/hash/d3ea0f3316d2da934d79b8b344eafee4-Abstract.html}.
 
+\bibitem[Chen et~al.(2015)Chen, Javdani, Karbasi, Bagnell,
+Srinivasa, and Krause]{chen2015submodular}
+Yuxin Chen, Shervin Javdani, Amin Karbasi, J.~Andrew Bagnell,
+Siddhartha S.~Srinivasa, and Andreas Krause.
+Submodular surrogates for value of information.
+In \emph{Proceedings of AAAI}, pp.\ 3511--3518, 2015.
+\url{https://doi.org/10.1609/AAAI.V29I1.9694}.
+
 \bibitem[Childs et~al.(2008)Childs, Brodeur, and Kocsis]{childs2008transpositions}
 Benjamin E. Childs, James H. Brodeur, and Levente Kocsis.
 Transpositions and move groups in Monte Carlo tree search.
@@ -899,6 +919,12 @@ Sayak Ray Chowdhury and Aditya Gopalan.
 On kernelized multi-armed bandits.
 In \emph{Proceedings of ICML}, volume 70 of PMLR, pp.\ 844--853, 2017.
 \url{https://proceedings.mlr.press/v70/chowdhury17a.html}.
+
+\bibitem[Cou\"etoux et~al.(2011)Cou\"etoux, Hoock, Sokolovska, Teytaud, and Bonnard]{couetoux2011continuous}
+Adrien Cou\"etoux, Jean-Baptiste Hoock, Nataliya Sokolovska, Olivier Teytaud, and Nicolas Bonnard.
+Continuous upper confidence trees.
+In \emph{Learning and Intelligent Optimization (LION)}, pp.\ 433--445, 2011.
+\url{https://doi.org/10.1007/978-3-642-25566-3_32}.
 
 \bibitem[Czech et~al.(2021)Czech, Korus, and Kersting]{czech2021mcgs}
 Johannes Czech, Patrick Korus, and Kristian Kersting.
@@ -929,6 +955,18 @@ R\'emy Degenne, Pierre M\'enard, Xuedong Shang, and Michal Valko.
 Gamification of pure exploration for linear bandits.
 In \emph{Proceedings of ICML}, volume 119 of PMLR, pp.\ 2432--2442, 2020.
 \url{https://proceedings.mlr.press/v119/degenne20a.html}.
+
+\bibitem[de Moura and Ullrich(2021)]{demoura2021lean4}
+Leonardo de Moura and Sebastian Ullrich.
+The Lean 4 theorem prover and programming language.
+In \emph{Automated Deduction -- CADE 28}, pp.\ 625--635, 2021.
+\url{https://doi.org/10.1007/978-3-030-79876-5_37}.
+
+\bibitem[Diamond and Boyd(2016)]{diamond2016cvxpy}
+Steven Diamond and Stephen Boyd.
+CVXPY: A Python-embedded modeling language for convex optimization.
+\emph{Journal of Machine Learning Research}, 17(83):1--5, 2016.
+\url{https://jmlr.org/papers/v17/15-408.html}.
 
 \bibitem[Drton(2008)]{drton2008}
 Mathias Drton.
@@ -978,6 +1016,20 @@ Goal-driven Bayesian optimal experimental design for robust decision-making unde
 \emph{arXiv preprint arXiv:2605.26093}, 2026.
 \url{https://arxiv.org/abs/2605.26093}.
 
+\bibitem[Harris et~al.(2020)]{harris2020numpy}
+Charles R. Harris, K. Jarrod Millman, St\'efan J. van der Walt, Ralf Gommers, Pauli Virtanen, David Cournapeau, Eric Wieser, Julian Taylor, Sebastian Berg, Nathaniel J. Smith, Robert Kern, Matti Picus, Stephan Hoyer, Marten H. van Kerkwijk, Matthew Brett, Allan Haldane, Jaime Fern\'andez del R\'io, Mark Wiebe, Pearu Peterson, Pierre G\'erard-Marchant, Kevin Sheppard, Tyler Reddy, Warren Weckesser, Hameer Abbasi, Christoph Gohlke, and Travis E. Oliphant.
+Array programming with NumPy.
+\emph{Nature}, 585:357--362, 2020.
+\url{https://doi.org/10.1038/s41586-020-2649-2}.
+
+\bibitem[Hay et~al.(2012)Hay, Russell, Tolpin, and Shimony]
+{hay2012selecting}
+Nicholas Hay, Stuart Russell, David Tolpin, and
+Solomon Eyal Shimony.
+Selecting computations: Theory and applications.
+In \emph{Proceedings of UAI}, pp.\ 344--353, 2012.
+\url{https://proceedings.mlr.press/r10/hay12a.html}.
+
 \bibitem[Hennig and Schuler(2012)]{hennig2012entropy}
 Philipp Hennig and Christian J. Schuler.
 Entropy search for information-efficient global optimization.
@@ -1020,6 +1072,15 @@ Fixed confidence best arm identification in the Bayesian setting.
 In \emph{Advances in Neural Information Processing Systems 37}, 2024.
 \url{https://papers.nips.cc/paper/2024/hash/1fb0a4de9c14f5557eeea886e22569cd-Abstract-Conference.html}.
 
+\bibitem[Javdani et~al.(2014)Javdani, Chen, Karbasi, Krause,
+Bagnell, and Srinivasa]{javdani2014near}
+Shervin Javdani, Yuxin Chen, Amin Karbasi, Andreas Krause,
+Drew Bagnell, and Siddhartha Srinivasa.
+Near optimal Bayesian active learning for decision making.
+In \emph{Proceedings of AISTATS}, volume 33 of PMLR,
+pp.\ 430--438, 2014.
+\url{https://proceedings.mlr.press/v33/javdani14.html}.
+
 \bibitem[Jedra and Proutiere(2020)]{jedra2020linear}
 Yassir Jedra and Alexandre Proutiere.
 Optimal best-arm identification in linear bandits.
@@ -1036,6 +1097,12 @@ Kadina E. Johnston, Patrick J. Almhjell, Ella J. Watkins-Dulaney, Grace Liu, Nic
 A combinatorially complete epistatic fitness landscape in an enzyme active site.
 \emph{Proceedings of the National Academy of Sciences}, 121(32):e2400439121, 2024.
 \url{https://doi.org/10.1073/pnas.2400439121}.
+
+\bibitem[Jones et~al.(1998)Jones, Schonlau, and Welch]{jones1998ego}
+Donald R. Jones, Matthias Schonlau, and William J. Welch.
+Efficient global optimization of expensive black-box functions.
+\emph{Journal of Global Optimization}, 13:455--492, 1998.
+\url{https://doi.org/10.1023/A:1008306431147}.
 
 \bibitem[Jourdan and Degenne(2022)]{jourdan2022answers}
 Marc Jourdan and R\'emy Degenne.
@@ -1085,11 +1152,24 @@ Continuous Monte Carlo graph search.
 In \emph{Proceedings of AAMAS}, pp.\ 1047--1056, 2024.
 \url{https://doi.org/10.5555/3635637.3662960}.
 
+\bibitem[Lacoste-Julien and Jaggi(2015)]{lacostejulien2015frankwolfe}
+Simon Lacoste-Julien and Martin Jaggi.
+On the global linear convergence of Frank-Wolfe optimization variants.
+In \emph{Advances in Neural Information Processing Systems 28}, pp.\ 496--504, 2015.
+\url{https://arxiv.org/abs/1511.05932}.
+
 \bibitem[Laurent and Massart(2000)]{laurent2000}
 B\'eatrice Laurent and Pascal Massart.
 Adaptive estimation of a quadratic functional by model selection.
 \emph{The Annals of Statistics}, 28(5):1302--1338, 2000.
 \url{https://doi.org/10.1214/aos/1015957395}.
+
+\bibitem[Leurent and Maillard(2020)]{leurent2020graph}
+Edouard Leurent and Odalric-Ambrym Maillard.
+Monte-Carlo graph search: The value of merging similar states.
+In \emph{Proceedings of ACML}, volume 129 of PMLR,
+pp.\ 577--592, 2020.
+\url{https://proceedings.mlr.press/v129/leurent20a.html}.
 
 \bibitem[Luong et~al.(2026)Luong, Nguyen, Ta, Tran, and Dam]{luong2026varde}
 Khang Luong, Nam Nguyen, Hoang Ta, Hung The Tran, and Tuan Quang Dam.
@@ -1097,11 +1177,28 @@ Variance driven exploration: A provable and efficient methodology for pure explo
 In \emph{Proceedings of ICML}, volume 306 of PMLR, pp.\ 83248--83283, 2026.
 \url{https://proceedings.mlr.press/v306/luong26a.html}.
 
+\bibitem[Mandalika et~al.(2019)Mandalika, Choudhury,
+Salzman, and Srinivasa]{mandalika2019generalized}
+Aditya Mandalika, Sanjiban Choudhury, Oren Salzman,
+and Siddhartha Srinivasa.
+Generalized lazy search for robot motion planning:
+Interleaving search and edge evaluation via event-based toggles.
+In \emph{Proceedings of ICAPS}, volume 29,
+pp.\ 745--753, 2019.
+\url{https://arxiv.org/abs/1904.02795}.
+
 \bibitem[Maurer and Pontil(2009)]{maurer2009empirical}
 Andreas Maurer and Massimiliano Pontil.
 Empirical Bernstein bounds and sample variance penalization.
 In \emph{Proceedings of COLT}, 2009.
 \url{https://arxiv.org/abs/0907.3740}.
+
+\bibitem[Nameki et~al.(2026)Nameki, Nakamura, Komiyama, and Tabata]
+{nameki2026thresholding}
+Shoma Nameki, Atsuyoshi Nakamura, Junpei Komiyama, and Koji Tabata.
+An efficient algorithm for thresholding Monte Carlo tree search.
+\emph{arXiv preprint arXiv:2601.22600}, 2026.
+\url{https://arxiv.org/abs/2601.22600}.
 
 \bibitem[P\'elissier et~al.(2019)P\'elissier, Nakamura, and Tabata]{pelissier}
 Aur\'elien P\'elissier, Atsuyoshi Nakamura, and Koji Tabata.
@@ -1127,17 +1224,29 @@ Benchmarking agentic workflow generation.
 In \emph{Proceedings of ICLR}, 2025.
 \url{https://arxiv.org/abs/2410.07869}.
 
-\bibitem[Sion(1958)]{sion1958}
-Maurice Sion.
-On general minimax theorems.
-\emph{Pacific Journal of Mathematics}, 8(1):171--176, 1958.
-\url{https://doi.org/10.2140/pjm.1958.8.171}.
+\bibitem[Qin et~al.(2024)]{qin2024toolllm}
+Yujia Qin, Shihao Liang, Yining Ye, Kunlun Zhu, Lan Yan, Yaxi Lu, Yankai Lin, Xin Cong, Xiangru Tang, Bill Qian, Sihan Zhao, Lauren Hong, Runchu Tian, Ruobing Xie, Jie Zhou, Mark Gerstein, Dahai Li, Zhiyuan Liu, and Maosong Sun.
+ToolLLM: Facilitating large language models to master 16000+ real-world APIs.
+In \emph{Proceedings of ICLR}, 2024.
+\url{https://openreview.net/forum?id=dHng2O0Jjr}.
 
 \bibitem[Qin and You(2026)]{qin2026dual}
 Chao Qin and Wei You.
 Dual-directed algorithm design for efficient pure exploration.
 \emph{Operations Research}, 74(2):1104--1125, 2026.
 \url{https://doi.org/10.1287/opre.2023.0590}.
+
+\bibitem[Rosin(2011)]{rosin2011episode}
+Christopher D. Rosin.
+Multi-armed bandits with episode context.
+\emph{Annals of Mathematics and Artificial Intelligence}, 61(3):203--230, 2011.
+\url{https://doi.org/10.1007/s10472-011-9258-6}.
+
+\bibitem[Russell and Wefald(1989)]{russell1989optimal}
+Stuart J.~Russell and Eric Wefald.
+On optimal game-tree search using rational meta-reasoning.
+In \emph{Proceedings of IJCAI}, pp.\ 334--339, 1989.
+\url{https://ijcai.org/proceedings/1989/53}.
 
 \bibitem[Russo and Van Roy(2018)]{russo2018ids}
 Daniel Russo and Benjamin Van Roy.
@@ -1151,11 +1260,30 @@ UCD: Upper confidence bound for rooted directed acyclic graphs.
 \emph{Knowledge-Based Systems}, 34:26--33, 2012.
 \url{https://doi.org/10.1016/j.knosys.2011.11.014}.
 
+\bibitem[Schadd et~al.(2012)Schadd, Winands, Tak, and Uiterwijk]{schadd2012samegame}
+Maarten P. D. Schadd, Mark H. M. Winands, Mandy J. W. Tak, and Jos W. H. M. Uiterwijk.
+Single-player Monte-Carlo tree search for SameGame.
+\emph{Knowledge-Based Systems}, 34:3--11, 2012.
+\url{https://doi.org/10.1016/j.knosys.2011.08.008}.
+
+\bibitem[Sezener and Dayan(2020)]{sezener2020static}
+Eren Sezener and Peter Dayan.
+Static and dynamic values of computation in MCTS.
+In \emph{Proceedings of UAI}, volume 124 of PMLR,
+pp.\ 31--40, 2020.
+\url{https://proceedings.mlr.press/v124/sezener20a.html}.
+
 \bibitem[Shang et~al.(2020)Shang, de Heide, M\'enard, Kaufmann, and Valko]{shang2020bayesian}
 Xuedong Shang, Rianne de Heide, Pierre M\'enard, Emilie Kaufmann, and Michal Valko.
 Fixed-confidence guarantees for Bayesian best-arm identification.
 In \emph{Proceedings of AISTATS}, volume 108 of PMLR, pp.\ 1823--1832, 2020.
 \url{https://proceedings.mlr.press/v108/shang20a.html}.
+
+\bibitem[Sion(1958)]{sion1958}
+Maurice Sion.
+On general minimax theorems.
+\emph{Pacific Journal of Mathematics}, 8(1):171--176, 1958.
+\url{https://doi.org/10.2140/pjm.1958.8.171}.
 
 \bibitem[Soare et~al.(2014)Soare, Lazaric, and Munos]{soare2014linear}
 Marta Soare, Alessandro Lazaric, and R\'emi Munos.
@@ -1169,17 +1297,36 @@ Information-theoretic regret bounds for Gaussian process optimization in the ban
 \emph{IEEE Transactions on Information Theory}, 58(5):3250--3265, 2012.
 \url{https://doi.org/10.1109/TIT.2011.2182033}.
 
+\bibitem[Tang et~al.(2023)Tang, Deng, Lin, Han, Liang, Cao, and Sun]{tang2023toolalpaca}
+Qiaoyu Tang, Ziliang Deng, Hongyu Lin, Xianpei Han, Qiao Liang, Boxi Cao, and Le Sun.
+ToolAlpaca: Generalized tool learning for language models with 3000 simulated cases.
+\emph{arXiv preprint arXiv:2306.05301}, 2023.
+\url{https://arxiv.org/abs/2306.05301}.
+
 \bibitem[Tesauro et~al.(2010)Tesauro, Rajan, and Segal]{tesauro2010bayesian}
 Gerald Tesauro, V. T. Rajan, and Richard Segal.
 Bayesian inference in Monte-Carlo tree search.
 In \emph{Proceedings of UAI}, pp.\ 587--595, 2010.
 \url{https://proceedings.mlr.press/r8/tesauro10a.html}.
 
+\bibitem[Tran et~al.(2026)Tran, Mai, Ta, and Dam]{tran2026graph}
+Tung Tran, Viet Bao Mai, Hoang Ta, and Tuan Dam.
+Graph-based stochastic Power-UCT: Monte-Carlo graph search
+with power mean estimation.
+\emph{arXiv preprint arXiv:2609.19956}, 2026.
+\url{https://arxiv.org/abs/2609.19956}.
+
 \bibitem[Tuynman and Degenne(2025)]{tuynman2025batch}
 Adrienne Tuynman and R\'emy Degenne.
 The batch complexity of bandit pure exploration.
 In \emph{Proceedings of ICML}, volume 267 of PMLR, pp.\ 60442--60468, 2025.
 \url{https://proceedings.mlr.press/v267/tuynman25a.html}.
+
+\bibitem[Virtanen et~al.(2020)]{virtanen2020scipy}
+Pauli Virtanen, Ralf Gommers, Travis E. Oliphant, Matt Haberland, Tyler Reddy, David Cournapeau, Evgeni Burovski, Pearu Peterson, Warren Weckesser, Jonathan Bright, St\'efan J. van der Walt, Matthew Brett, Joshua Wilson, K. Jarrod Millman, Nikolay Mayorov, Andrew R. J. Nelson, Eric Jones, Robert Kern, Eric Larson, C. J. Carey, \.Ilhan Polat, Yu Feng, Eric W. Moore, Jake VanderPlas, Denis Laxalde, Josef Perktold, Robert Cimrman, Ian Henriksen, E. A. Quintero, Charles R. Harris, Anne M. Archibald, Ant\^onio H. Ribeiro, Fabian Pedregosa, Paul van Mulbregt, and SciPy 1.0 Contributors.
+SciPy 1.0: Fundamental algorithms for scientific computing in Python.
+\emph{Nature Methods}, 17:261--272, 2020.
+\url{https://doi.org/10.1038/s41592-019-0686-2}.
 
 \bibitem[Wang and Scarlett(2022)]{wang2022grouped}
 Zhenlin Wang and Jonathan Scarlett.
@@ -1199,11 +1346,23 @@ Stopping Bayesian optimization with probabilistic regret bounds.
 In \emph{Advances in Neural Information Processing Systems 37}, 2024.
 \url{https://proceedings.neurips.cc/paper_files/paper/2024/hash/b204de7078301292a8876a762eed3dcb-Abstract-Conference.html}.
 
+\bibitem[Wolberg et~al.(1993)Wolberg, Mangasarian, Street, and Street]{wolberg1993wdbc}
+William Wolberg, Olvi Mangasarian, Nick Street, and W. Street.
+Breast Cancer Wisconsin (Diagnostic) [Dataset].
+UCI Machine Learning Repository, 1993.
+\url{https://doi.org/10.24432/C5DW2B}.
+
 \bibitem[Wu et~al.(2016)Wu, Dai, Olson, Lloyd-Smith, and Sun]{wu2016gb1}
 Nicholas C. Wu, Lei Dai, C. Anders Olson, James O. Lloyd-Smith, and Ren Sun.
 Adaptation in protein fitness landscapes is facilitated by indirect paths.
 \emph{eLife}, 5:e16965, 2016.
 \url{https://doi.org/10.7554/eLife.16965}.
+
+\bibitem[Wu et~al.(2024)Wu, Zhu, Han, Tan, Zhang, and Chen]{wu2024sealtools}
+Mengsong Wu, Tong Zhu, Han Han, Chuanyuan Tan, Xiang Zhang, and Wenliang Chen.
+Seal-Tools: Self-instruct tool learning dataset for agent tuning and detailed benchmark.
+In \emph{Natural Language Processing and Chinese Computing (NLPCC)}, pp.\ 372--384, 2024.
+\url{https://arxiv.org/abs/2405.08355}.
 
 \bibitem[Xie et~al.(2016)Xie, Frazier, and Chick]{xie2016correlated}
 Jing Xie, Peter I. Frazier, and Stephen E. Chick.
@@ -1217,80 +1376,29 @@ A fully adaptive algorithm for pure exploration in linear bandits.
 In \emph{Proceedings of AISTATS}, volume 84 of PMLR, pp.\ 843--851, 2018.
 \url{https://proceedings.mlr.press/v84/xu18d.html}.
 
-\bibitem[Zhang et~al.(2025)Zhang, Xiang, Yu, Teng, Chen, Chen, Zhuge, Cheng, Hong, Wang, Zheng, Liu, Luo, and Wu]{zhang2025aflow}
+\bibitem[Yang et~al.(2025)]{yang2025qwen3}
+An Yang, Anfeng Li, Baosong Yang, Beichen Zhang, Binyuan Hui, Bo Zheng, Bowen Yu, Chang Gao, Chengen Huang, Chenxu Lv, Chujie Zheng, Dayiheng Liu, Fan Zhou, Fei Huang, Feng Hu, Hao Ge, Haoran Wei, Huan Lin, Jialong Tang, Jian Yang, Jianhong Tu, Jianwei Zhang, Jianxin Yang, Jiaxi Yang, Jing Zhou, Jingren Zhou, Junyang Lin, Kai Dang, Keqin Bao, Kexin Yang, Le Yu, Lianghao Deng, Mei Li, Mingfeng Xue, Mingze Li, Pei Zhang, Peng Wang, Qin Zhu, Rui Men, Ruize Gao, Shixuan Liu, Shuang Luo, Tianhao Li, Tianyi Tang, Wenbiao Yin, Xingzhang Ren, Xinyu Wang, Xinyu Zhang, Xuancheng Ren, Yang Fan, Yang Su, Yichang Zhang, Yinger Zhang, Yu Wan, Yuqiong Liu, Zekun Wang, Zeyu Cui, Zhenru Zhang, Zhipeng Zhou, and Zihan Qiu.
+Qwen3 technical report.
+\emph{arXiv preprint arXiv:2505.09388}, 2025.
+\url{https://arxiv.org/abs/2505.09388}.
+
+\bibitem[Yao et~al.(2022)Yao, Chen, Yang, and Narasimhan]{yao2022webshop}
+Shunyu Yao, Howard Chen, John Yang, and Karthik Narasimhan.
+WebShop: Towards scalable real-world web interaction with grounded language agents.
+In \emph{Advances in Neural Information Processing Systems 35}, pp.\ 20744--20757, 2022.
+\url{https://arxiv.org/abs/2207.01206}.
+
+\bibitem[Zhang et~al.(2025a)Zhang, Xiang, Yu, Teng, Chen, Chen, Zhuge, Cheng, Hong, Wang, Zheng, Liu, Luo, and Wu]{zhang2025aflow}
 Jiayi Zhang, Jinyu Xiang, Zhaoyang Yu, Fengwei Teng, Xiong-Hui Chen, Jiaqi Chen, Mingchen Zhuge, Xin Cheng, Sirui Hong, Jinlin Wang, Bingnan Zheng, Bang Liu, Yuyu Luo, and Chenglin Wu.
 AFlow: Automating agentic workflow generation.
-In \emph{Proceedings of ICLR}, 2025.
+In \emph{Proceedings of ICLR}, 2025a.
 \url{https://arxiv.org/abs/2410.10762}.
 
-\bibitem[Leurent and Maillard(2020)]{leurent2020graph}
-Edouard Leurent and Odalric-Ambrym Maillard.
-Monte-Carlo graph search: The value of merging similar states.
-In \emph{Proceedings of ACML}, volume 129 of PMLR,
-pp.\ 577--592, 2020.
-\url{https://proceedings.mlr.press/v129/leurent20a.html}.
-
-\bibitem[Tran et~al.(2026)Tran, Mai, Ta, and Dam]{tran2026graph}
-Tung Tran, Viet Bao Mai, Hoang Ta, and Tuan Dam.
-Graph-based stochastic Power-UCT: Monte-Carlo graph search
-with power mean estimation.
-\emph{arXiv preprint arXiv:2609.19956}, 2026.
-\url{https://arxiv.org/abs/2609.19956}.
-
-\bibitem[Nameki et~al.(2026)Nameki, Nakamura, Komiyama, and Tabata]
-{nameki2026thresholding}
-Shoma Nameki, Atsuyoshi Nakamura, Junpei Komiyama, and Koji Tabata.
-An efficient algorithm for thresholding Monte Carlo tree search.
-\emph{arXiv preprint arXiv:2601.22600}, 2026.
-\url{https://arxiv.org/abs/2601.22600}.
-
-\bibitem[Javdani et~al.(2014)Javdani, Chen, Karbasi, Krause,
-Bagnell, and Srinivasa]{javdani2014near}
-Shervin Javdani, Yuxin Chen, Amin Karbasi, Andreas Krause,
-Drew Bagnell, and Siddhartha Srinivasa.
-Near optimal Bayesian active learning for decision making.
-In \emph{Proceedings of AISTATS}, volume 33 of PMLR,
-pp.\ 430--438, 2014.
-\url{https://proceedings.mlr.press/v33/javdani14.html}.
-
-\bibitem[Chen et~al.(2015)Chen, Javdani, Karbasi, Bagnell,
-Srinivasa, and Krause]{chen2015submodular}
-Yuxin Chen, Shervin Javdani, Amin Karbasi, J.~Andrew Bagnell,
-Siddhartha S.~Srinivasa, and Andreas Krause.
-Submodular surrogates for value of information.
-In \emph{Proceedings of AAAI}, pp.\ 3511--3518, 2015.
-\url{https://doi.org/10.1609/AAAI.V29I1.9694}.
-
-\bibitem[Russell and Wefald(1989)]{russell1989optimal}
-Stuart J.~Russell and Eric Wefald.
-On optimal game-tree search using rational meta-reasoning.
-In \emph{Proceedings of IJCAI}, pp.\ 334--339, 1989.
-\url{https://ijcai.org/proceedings/1989/53}.
-
-\bibitem[Hay et~al.(2012)Hay, Russell, Tolpin, and Shimony]
-{hay2012selecting}
-Nicholas Hay, Stuart Russell, David Tolpin, and
-Solomon Eyal Shimony.
-Selecting computations: Theory and applications.
-In \emph{Proceedings of UAI}, pp.\ 344--353, 2012.
-\url{https://proceedings.mlr.press/r10/hay12a.html}.
-
-\bibitem[Sezener and Dayan(2020)]{sezener2020static}
-Eren Sezener and Peter Dayan.
-Static and dynamic values of computation in MCTS.
-In \emph{Proceedings of UAI}, volume 124 of PMLR,
-pp.\ 31--40, 2020.
-\url{https://proceedings.mlr.press/v124/sezener20a.html}.
-
-\bibitem[Mandalika et~al.(2019)Mandalika, Choudhury,
-Salzman, and Srinivasa]{mandalika2019generalized}
-Aditya Mandalika, Sanjiban Choudhury, Oren Salzman,
-and Siddhartha Srinivasa.
-Generalized lazy search for robot motion planning:
-Interleaving search and edge evaluation via event-based toggles.
-In \emph{Proceedings of ICAPS}, volume 29,
-pp.\ 745--753, 2019.
-\url{https://arxiv.org/abs/1904.02795}.
+\bibitem[Zhang et~al.(2025b)Zhang, Li, Long, Zhang, Lin, Yang, Xie, Yang, Liu, Lin, Huang, and Zhou]{zhang2025qwenembedding}
+Yanzhao Zhang, Mingxin Li, Dingkun Long, Xin Zhang, Huan Lin, Baosong Yang, Pengjun Xie, An Yang, Dayiheng Liu, Junyang Lin, Fei Huang, and Jingren Zhou.
+Qwen3 Embedding: Advancing text embedding and reranking through foundation models.
+\emph{arXiv preprint arXiv:2506.05176}, 2025b.
+\url{https://arxiv.org/abs/2506.05176}.
 
 \end{thebibliography}
 
@@ -1888,7 +1996,7 @@ To reward progress toward certification without overvaluing excess margin beyond
   \Bigr).
   \label{eq:ma-acq}
 \end{equation}
-We evaluate~\eqref{eq:ma-acq} with $9$-point standard-normal Gauss--Hermite quadrature (exact for polynomials up to degree $17$), accelerated by a native \texttt{-O3} C++17 kernel (\texttt{dagcert/\_native/\_cpp\_v17\_ma.cpp}) verified to match pure NumPy to $10^{-15}$. To limit acquisition work with the same candidate-selection rule across domains, all $M$ terminals are scored when $M \le 100$ (Synthetic and WorFBench), while for $M > 100$ (GB1 and TmTrpB) $\alpha_t^{\mathrm{MA}}$ is evaluated over a fixed structured shortlist $\mathcal{C}_t$ of at most $18$ candidates: the deduplicated union of the top-$8$ \textsc{CD-Joint} queries, top-$8$ inside-support one-step knowledge-gradient queries, the \textsc{GP-OS} query, and the \textsc{GP-Root-Info} query.
+We evaluate~\eqref{eq:ma-acq} with $9$-point standard-normal Gauss--Hermite quadrature (exact for polynomials up to degree $17$), accelerated by a native \texttt{-O3} C++17 kernel (\texttt{dagcert/\_native/\_cpp\_v17\_ma.cpp}) verified to match pure NumPy~\citep{harris2020numpy} to $10^{-15}$. To limit acquisition work with the same candidate-selection rule across domains, all $M$ terminals are scored when $M \le 100$ (Synthetic and WorFBench), while for $M > 100$ (GB1 and TmTrpB) $\alpha_t^{\mathrm{MA}}$ is evaluated over a fixed structured shortlist $\mathcal{C}_t$ of at most $18$ candidates: the deduplicated union of the top-$8$ \textsc{CD-Joint} queries, top-$8$ inside-support one-step knowledge-gradient queries, the \textsc{GP-OS} query, and the \textsc{GP-Root-Info} query.
 
 Both \textsc{MA-CD-Joint} and \textsc{MA-CD-Joint-Safe} retain the exact conic stopping certificate~\eqref{eq:bay-main-dual} and the $\varepsilon/2$ safeguard of~\eqref{eq:safeguard}: whenever $g_{z_t, p_t^*}^\top m_t > \varepsilon/2$, the safeguarded contrast $g_t = \phi_{z_t} - \phi_{y_t^{\mathrm{opt}}}$ overrides the lookahead. In addition, \textsc{MA-CD-Joint-Safe} enforces a fixed periodic safeguarded \textsc{CD-Joint} step whenever $t \equiv 0 \pmod{q}$ (fixed $q = 2$ across all experiments; Algorithm~\ref{alg:ma-cd-joint}).
 
@@ -5829,7 +5937,7 @@ The experiments develop the three questions of the framework: what to measure, w
 For acquisition comparisons, policies use the same uncertainty model and stopping rule. Paired intrinsic observation tapes return the same observation on the $n$-th request to a given terminal, but different adaptive policies can query different terminals and therefore follow different trajectories. When isolating stopping on identical evidence, we explicitly freeze the acquisition trajectory and apply several certificate monitors to the same observations. Acquisition--stopping factorials instead compare complete policy pairs and may follow different adaptive trajectories; their protocols state which components are held fixed. Representation comparisons preserve the particular outputs promised by their coupling contract, such as the recommendation and stopping decision. The model assumptions in Section~\ref{app:group-robust}, rather than the pairing mechanism, determine the validity of each certificate.
 
 \paragraph{Method families.}
-Outcome-directed acquisition, including Gaussian-process upper-confidence, Thompson-sampling, expected-improvement, and knowledge-gradient rules, seeks informative or promising terminal outcomes. Root-aware interval policies use the retained and excluded terminal sets to guide sampling. Contrast-directed policies additionally use joint uncertainty and retained mixture witnesses. These acquisition families can be paired with different stopping rules: a working-posterior ellipsoid or localized posterior risk, an anytime-valid confidence set under its stated observation model, or fresh bounded-observation contrast validation. The method name alone therefore does not identify its statistical guarantee; every comparison states the acquisition--stopping pair.
+Outcome-directed acquisition, including Gaussian-process upper-confidence bounds~\citep{srinivas2012gpucb}, Thompson sampling~\citep{chowdhury2017kernelized}, expected improvement~\citep{jones1998ego}, and correlated knowledge gradient~\citep{frazier2009kg}, seeks informative or promising terminal outcomes. Root-aware interval policies use the retained and excluded terminal sets to guide sampling. Contrast-directed policies additionally use joint uncertainty and retained mixture witnesses. These acquisition families can be paired with different stopping rules: a working-posterior ellipsoid or localized posterior risk, an anytime-valid confidence set under its stated observation model, or fresh bounded-observation contrast validation. The method name alone therefore does not identify its statistical guarantee; every comparison states the acquisition--stopping pair.
 
 \subsection{Evaluation metrics, censoring, and application protocols}
 \label{sec:real-world-appendix}\label{app:realworld-expanded}
@@ -6371,7 +6479,7 @@ The implementation uses \texttt{SharedGaussianPosterior}. Analytical correlated 
 All seven policies use the same posterior-update equations, prior, query costs, paired intrinsic observation tapes, and stopping schedule (checked every step for $t\le 50$, every $5$ for $t\le 500$, every $10$ for $t\le 2{,}000$, and every $20$ for $t>2{,}000$). All parameters are frozen in the companion configuration archives (\texttt{v15\_synthetic\_7method/config.json}):
 \begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
 \item \emph{Synthetic generator (\texttt{GaussianPairedDeconfoundedProblem}):} $M=64$ terminals, $K=8$ root actions, $8$ motifs per action, zero support containments ($\omega=0$ gives $0$ shared motifs; $\omega=0.75$ gives $16$ shared motifs across actions; motifs $b\in\{6,7\}$ are strictly private with a $+0.025$ peak at $b=7$); action-gap vector $(0.100,0.045,0.02575,-0.010,-0.025,-0.040,-0.055,-0.070)$ (target root margin $0.055$); prior mean $m_0=0.48$, prior scale $\tau_0=0.14$, noise $\sigma_{\mathrm{obs}}=0.08083$, and kernel $K(\rho)=\tau_0^2[(1-\rho)I_{64}+\rho((0.25 I_8+0.75\mathbf{1}_8\mathbf{1}_8^\top)\otimes\mathrm{AR1}(8,\rho))]$. The fixed-feature confirmation model uses $d=8$ linear features with RKHS bound $B=\|\theta^*\|_2+0.05$.
-\item \emph{Decision-free BO baselines (smallest-index tie-breaking):} \textsc{GP-UCB} maximizes $m_{t,x}+\kappa_t s_{t,x}$ with Srinivas--Krause--Kakade--Seeger schedule $\kappa_t=\sqrt{2\log(M\pi^2 t^2/(6\delta))}$; \textsc{GP-TS} maximizes one joint posterior draw $\widetilde\mu\sim\mathcal N(m_t,\Sigma_t)$ from an independent seeded RNG; \textsc{Noisy GP-EI} maximizes $\log(s_{t,x} h((m_{t,x}-\max_z m_{t,z})/s_{t,x})/c_x)$ using exact underflow-free Mills-ratio $\log h$ over the posterior-mean incumbent $\max_z m_{t,z}$; \textsc{Correlated KG} maximizes $\log(\mathrm{KG}_t(x)/c_x)$ via the exact $O(M\log M)$ convex upper envelope of \citet{frazier2009kg} in log-space.
+\item \emph{Decision-free BO baselines (smallest-index tie-breaking):} \textsc{GP-UCB} maximizes $m_{t,x}+\kappa_t s_{t,x}$ with the schedule of \citet{srinivas2012gpucb}, $\kappa_t=\sqrt{2\log(M\pi^2 t^2/(6\delta))}$; \textsc{GP-TS}~\citep{chowdhury2017kernelized} maximizes one joint posterior draw $\widetilde\mu\sim\mathcal N(m_t,\Sigma_t)$ from an independent seeded RNG; \textsc{Noisy GP-EI}, using the expected-improvement criterion~\citep{jones1998ego} with a posterior-mean incumbent, maximizes $\log(s_{t,x} h((m_{t,x}-\max_z m_{t,z})/s_{t,x})/c_x)$ using exact underflow-free Mills-ratio $\log h$ over the posterior-mean incumbent $\max_z m_{t,z}$; \textsc{Correlated KG} maximizes $\log(\mathrm{KG}_t(x)/c_x)$ via the exact $O(M\log M)$ convex upper envelope of \citet{frazier2009kg} in log-space.
 \item \emph{Root-aware policies:} \textsc{Correlated GP-OS} selects $b_t=\arg\max_a(U_a-L_a^-)$ on posterior intervals $m_{t,z}\pm\beta s_{t,z}$ and queries the wider of $\{p_t,q_t\}$; \textsc{GP-Root-Info} (an independent seventh policy defined purely from posterior intervals rather than conic contrasts) sets $w^*=\arg\max_z u_z$, $b_t=\arg\max_{a\ni w^*}(u_{w^*}-\max_{z\notin S(a)} u_z)$, $z_{\mathrm{box}}=\arg\max_{z\notin S(b_t)} u_z$, and queries the wider of $\{w^*,z_{\mathrm{box}}\}$; \textsc{CD-Joint} executes Algorithm~\ref{alg:cd-joint} with conic dual mixture $p^*\in\Delta(S(b_t))$ and the $\varepsilon/2$ safeguard~\eqref{eq:safeguard}.
 \end{itemize}
 Test seeds were strictly disjoint from the $40$ pilot seeds. To provide a uniform seven-method benchmark at $1{,}000$ instances per policy alongside direct component ablations, we expanded the primary cohort from $100$ seeds/condition ($400$ instances, seeds \texttt{2000--2099}) to $250$ paired seeds/condition ($1{,}000$ instances, seeds \texttt{2000--2249}, strictly nesting the original $400$ with bit-exact reproduction of every original six-method cell). Uncertainty intervals use $10{,}000$-resample stratified paired bootstraps and exact Clopper--Pearson intervals.
@@ -7293,7 +7401,7 @@ The experiments replay sequential campaigns against published measured fitness v
 \subsection{Measured landscapes and assay protocols}
 
 \paragraph{Landscapes and commuting mutation graphs.}
-We use the public four-site GB1 dataset of \citet{wu2016gb1}, as curated in FLIP~\citep{dallago2021flip}, and the four-site active-site \emph{Thermotoga maritima} TrpB dataset of \citet{johnston2024trpb}. GB1 contains $149{,}361$ measured variants at V39, D40, G41, and V54; the wild type \texttt{VDGV} has fitness $1.000$ and the maximum \texttt{FWAA} has $F_{\max}=8.762$. TmTrpB contains $159{,}129$ stop-free measured variants at V183, F184, V227, and S228; the parent \texttt{VFVS} has activity $0.408$ and the maximum \texttt{AIKG} has $F_{\max}=1.000$.
+Epistatic interactions make the fitness effects of mutations sequence-context dependent~\citep{poelwijk2019epistasis,wu2016gb1,johnston2024trpb}. We use the public four-site GB1 dataset of \citet{wu2016gb1}, as curated in FLIP~\citep{dallago2021flip}, and the four-site active-site \emph{Thermotoga maritima} TrpB dataset of \citet{johnston2024trpb}. GB1 contains $149{,}361$ measured variants at V39, D40, G41, and V54; the wild type \texttt{VDGV} has fitness $1.000$ and the maximum \texttt{FWAA} has $F_{\max}=8.762$. TmTrpB contains $159{,}129$ stop-free measured variants at V183, F184, V227, and S228; the parent \texttt{VFVS} has activity $0.408$ and the maximum \texttt{AIKG} has $F_{\max}=1.000$.
 
 A three-round campaign from template $s_0$ assigns one root action $a=(i,\alpha)$ to each eligible single-site substitution whose one-mutant sequence $s^{(1)}$ is measured. Intermediate states are unordered pairs and triples of substitutions at distinct sites. Different mutation orders merge at canonical sequence leaves, and each action retains its one-mutant sequence, $s^{(1)}\in S(a)$, ensuring zero support containments in these campaign graphs. Fitness is normalized as $\mu_z=0.10+0.80(F_z/F_{\max})\in[0.10,0.90]$.
 
@@ -7882,7 +7990,7 @@ The row ``All (64)'' below is the pooled-task stratum; ``Overall'' aggregates
 that stratum and the four domain-specific strata.
 
 \paragraph{Workflow choices and task splits.}
-The configuration space contains $81=3^4$ four-stage workflows, executed with local \texttt{Qwen3-0.6B} on WorFBench graph-planning tasks~\citep{qiao2025worfbench}. Each stage offers three choices: tool-context formatting (\texttt{raw\_schema}, \texttt{compact\_sig}, or embedding-based \texttt{embed\_top4}); planning (\texttt{zero\_shot}, \texttt{step\_cot}, or \texttt{one\_shot}); decoding (\texttt{greedy}, \texttt{temp\_sample}, or two-pass \texttt{mbr\_select}); and verification (\texttt{raw\_parse}, \texttt{norm\_endpts}, or cycle-breaking \texttt{dag\_repair}). Embedding operations use \texttt{Qwen3-Embedding-0.6B}.
+The configuration space contains $81=3^4$ four-stage workflows, executed with local \texttt{Qwen3-0.6B}~\citep{yang2025qwen3} on WorFBench graph-planning tasks~\citep{qiao2025worfbench}. The four WorFBench domains derive from ToolBench~\citep{qin2024toolllm}, ToolAlpaca~\citep{tang2023toolalpaca}, Seal-Tools~\citep{wu2024sealtools}, and WebShop~\citep{yao2022webshop}. These are the upstream task sources of the WorFBench graph-planning evaluation, rather than four separate environment-execution benchmarks. Each stage offers three choices: tool-context formatting (\texttt{raw\_schema}, \texttt{compact\_sig}, or embedding-based \texttt{embed\_top4}); planning (\texttt{zero\_shot}, \texttt{step\_cot}, or \texttt{one\_shot}); decoding (\texttt{greedy}, \texttt{temp\_sample}, or two-pass \texttt{mbr\_select}); and verification (\texttt{raw\_parse}, \texttt{norm\_endpts}, or cycle-breaking \texttt{dag\_repair}). Embedding operations use \texttt{Qwen3-Embedding-0.6B}~\citep{zhang2025qwenembedding}.
 
 Tasks are split before evaluation. Index zero in each domain supplies the one-shot exemplar. Indices $1$--$16$ form the certification pool $\mathcal D_{\mathrm{cert}}$ ($64$ tasks), and indices $17$--$24$ form the untouched test pool $\mathcal D_{\mathrm{test}}$ ($32$ tasks, with input/output tokens and forward passes recorded). A separate set of sixty ToolAlpaca tasks, indices $25$--$84$, supports the initial uncached online study. Tables~\ref{tab:app-worfbench-domains} and~\ref{tab:app-worfbench-overlap-live} report these separate evaluations.
 
@@ -8541,7 +8649,7 @@ Matched trajectory monitors isolate the effect of shared-frontier cancellation f
 \subsection{Controlled benchmarks for structural discovery}
 \label{app:growing-results}
 
-These experiments ask whether directing discovery toward a root certificate reduces work as the implicit outcome space grows. The four suites cover commuting DAGs, combinatorial feature selection, synthetic deep-mutation landscapes calibrated to protein data, and staged workflows. The constructed $G_D$ family isolates the discovery separation; the remaining domains test its practical relevance under different envelope geometries.
+These experiments ask whether directing discovery toward a root certificate reduces work as the implicit outcome space grows. The four suites cover commuting DAGs, combinatorial feature selection, synthetic deep-mutation landscapes calibrated to protein data, and staged workflows. The constructed $G_D$ family isolates the discovery separation; the remaining domains test its practical relevance under different envelope geometries. The feature-selection suite includes the Wisconsin Diagnostic Breast Cancer dataset (\texttt{breast\_cancer})~\citep{wolberg1993wdbc}, the Optical Recognition of Handwritten Digits dataset (\texttt{digits\_p64})~\citep{alpaydin1998optdigits}, and the constructed redundant-feature dataset (\texttt{collinear\_p40}).
 
 All policies share canonical transposition tables, sound envelopes, and the same fixed-feature uncertainty construction. Growing Best-Leaf targets the best continuation following \citet{pelissier}; Growing GP-OS uses outside-support stopping with optimistic inside/outside queries; Growing Marginal propagates separate action bounds. The suite contains $3{,}140$ campaigns, with no observed false certificates. Implementation parity checks are recorded in \nolinkurl{tests/test_v16_growing_dag.py}. Tables~\ref{tab:app-v16-scaling}--\ref{tab:app-v16-mve} report each cohort and budget separately.
 
@@ -8841,7 +8949,7 @@ We next restrict access to finite application datasets so that the online algori
 
 The protein suite uses the full published $20$-amino-acid GB1 and TmTrpB landscapes, containing $149{,}361$ and $159{,}129$ variants. Each cell combines ten templates and three seeds, with $\varepsilon=0.03$ and caps of $800$ simulated assays and $300$ expansions. Table~\ref{tab:app-v20-c1} compares seven policies where applicable, including an enumerated reference at $k=2$. The $k=4$ comparison avoids the memory requirements of a full tabular GP, reported as exceeding $178\,\mathrm{GB}$. Uncalibrated additive envelopes ($\bar\xi=0$) and residual-guarded envelopes ($\bar\xi=0.05$) are evaluated separately. The guarded cohort has no observed false certificates in $660$ runs; its formal interpretation still requires the stated envelope assumptions.
 
-The SameGame suite contains $150$ five-color endgame boards, with $50$ in each of three strata: $S_1$ has $12$--$18$ tiles; $S_2$ has $19$--$26$ tiles and substantial transpositions; $S_3$ has $22$--$30$ tiles and includes the twenty bundled \nolinkurl{StandardTestset.txt} endgames. Here $d=0$: the certificates use monotone combinatorial bounds $[L_{\mathrm{det}}(v),U_{\mathrm{det}}(v)]$ and range-tightened terminal intervals. No false certificates were observed in the $750$ runs. Certification rates report the fraction of runs that certify a root action, not a game win rate.
+The SameGame suite~\citep{schadd2012samegame} contains $150$ five-color endgame boards, with $50$ in each of three strata: $S_1$ has $12$--$18$ tiles; $S_2$ has $19$--$26$ tiles and substantial transpositions; $S_3$ has $22$--$30$ tiles and includes the twenty bundled \nolinkurl{StandardTestset.txt} endgames (for the standard full-board SameGame benchmark, see \citealp{schadd2012samegame}). Here $d=0$: the certificates use monotone combinatorial bounds $[L_{\mathrm{det}}(v),U_{\mathrm{det}}(v)]$ and range-tightened terminal intervals. No false certificates were observed in the $750$ runs. Certification rates report the fraction of runs that certify a root action, not a game win rate.
 
 \begin{table}[!htbp]
 \caption{\textbf{Lazy access to full measured protein landscapes.} Ten templates and three seeds give $30$ runs per cell, with $\varepsilon=0.03$ and caps of $800$ simulated assays and $300$ expansions. Paired stratified and hierarchical template-level $95\%$ intervals use $10{,}000$ bootstrap resamples and compare with Growing CD-Joint. Uncalibrated and residual-guarded envelopes are shown separately; no false certificates were observed in the $660$ guarded runs. Low cost under an invalid envelope is not reliable certification. Experiment \texttt{v20}, protein suite.}
@@ -8940,7 +9048,7 @@ The application results separate two issues. In protein search, efficient explor
 
 Canonical transposition merging and shared-frontier cancellation provide different benefits. Merging shares information between equivalent states. Cancellation removes the need to resolve a region that remains accessible after commitment. To separate them, this experiment compares stopping monitors along identical DAG trajectories and includes a separate no-merge tree control.
 
-Three exploration policies are tested: progressive-widening UCT, best-first branch-and-bound, and Growing CD-Joint. On each DAG trajectory, both Marginal-DAG and Joint-DAG are checked at every checkpoint using the same revealed graph, observations, and uncertainty intervals. The marginal monitor uses $R_t^{\mathrm{marg}}(a)=[\max_{b\ne a}U_t(b)-L_t(a)]_+$; the joint monitor uses $R_t^{\mathrm{joint}}(a)=[\max_{v\in O_t(a)}U_t(v)-L_t(a)]_+$. Neither changes exploration, which continues until both certify or a cap is reached. Separate Marginal-Tree executions disable canonical merging.
+Three exploration policies are tested: progressive-widening UCT~\citep{uctoriginal,couetoux2011continuous}, best-first branch-and-bound, and Growing CD-Joint. On each DAG trajectory, both Marginal-DAG and Joint-DAG are checked at every checkpoint using the same revealed graph, observations, and uncertainty intervals. The marginal monitor uses $R_t^{\mathrm{marg}}(a)=[\max_{b\ne a}U_t(b)-L_t(a)]_+$; the joint monitor uses $R_t^{\mathrm{joint}}(a)=[\max_{v\in O_t(a)}U_t(v)-L_t(a)]_+$. Neither changes exploration, which continues until both certify or a cap is reached. Separate Marginal-Tree executions disable canonical merging.
 
 The protocol freezes the settings of the preceding study: $\varepsilon=\delta=0.05$, caps of $1{,}000$ evaluations and $400$ expansions, model-free combinatorial envelopes, and range-tightened Hoeffding/Empirical Bernstein intervals. The cohorts comprise the original $150$ boards (\texttt{val\_150}, $50$ per stratum) and $300$ disjoint confirmation boards (\texttt{conf\_300}, $100$ per stratum). The archive \nolinkurl{v40_samegame_policy_indep_cert/} contains $4{,}050$ runs across $450$ boards; its generating script is \nolinkurl{experiment/simulated/exp_v40_samegame_policy_indep_cert.py}.
 
@@ -11856,7 +11964,7 @@ Because the DAG has size $\Theta(r^2)$ and height $O(\log r)$, each terminal upd
 \subsection{Fixed-prior Root-PUCT count and work separations}
 \label{app:root-puct-proofs}
 
-The deterministic root-bandit setting makes the effect of a fixed PUCT prior transparent. We derive visit counts first, then combine them with the confidence radius to obtain a certification horizon. Embedding the same root process in a graph with shared descendants separates sampling cost from the work required to maintain confidence bounds.
+The deterministic root-bandit setting makes the effect of a fixed PUCT-style prior~\citep{rosin2011episode} transparent. We derive visit counts first, then combine them with the confidence radius to obtain a certification horizon. Embedding the same root process in a graph with shared descendants separates sampling cost from the work required to maintain confidence bounds.
 \subsubsection{Fixed-prior root-PUCT allocation}
 \label{sec:v2puctcounts}
 Consider $K$ deterministic-return arms with rewards $\mu_i\in[0,1]$.
@@ -14344,7 +14452,7 @@ Timings are conditional on the reported hardware, implementations, and tested co
 \subsection{Conic solver scaling and acquisition-cost crossover}
 \label{app:conic-compute}
 
-The first comparison asks when sparse or delayed certificate updates reduce computational overhead. Tables~\ref{tab:main-conic-cost}--\ref{tab:app-v8-scaling} report the update schedules and their scaling limits. These measurements complement the evaluation-count comparisons: a policy can require fewer observations while spending more time selecting each observation.
+The first comparison asks when sparse or delayed certificate updates reduce computational overhead. Dense numerical references use CVXPY~\citep{diamond2016cvxpy,agrawal2018rewriting} and away-step Frank--Wolfe optimization~\citep{lacostejulien2015frankwolfe}. Tables~\ref{tab:main-conic-cost}--\ref{tab:app-v8-scaling} report the update schedules and their scaling limits. These measurements complement the evaluation-count comparisons: a policy can require fewer observations while spending more time selecting each observation.
 
 \begin{table}[t]
 \centering\small
@@ -14735,7 +14843,7 @@ The native branch-and-bound study measures the cost of globally verified likelih
 
 \subsection{Independent numerical-oracle verification}
 
-Independent implementations were used to compare conic and likelihood calculations, test behavior near null boundaries, and recompute graph values. Table~\ref{tab:app-v11-oracle} lists the reference method and tolerance for each check. Agreement across these tests supports implementation correctness on the audited cases; finite grids, stochastic searches, and Monte Carlo checks are numerical diagnostics rather than general proofs of global optimality or statistical validity.
+Independent implementations were used to compare conic and likelihood calculations, test behavior near null boundaries, and recompute graph values. These include conic optimization through CVXPY~\citep{diamond2016cvxpy,agrawal2018rewriting} and numerical optimization through SciPy~\citep{virtanen2020scipy}. Table~\ref{tab:app-v11-oracle} lists the reference method and tolerance for each check. Agreement across these tests supports implementation correctness on the audited cases; finite grids, stochastic searches, and Monte Carlo checks are numerical diagnostics rather than general proofs of global optimality or statistical validity.
 \begin{table}[!htbp]
 \caption{\textbf{Independent numerical verification of five solver and graph routines.} All five reported checks passed in $276.8$ s. The listed routines are compared with independently implemented references (direct \texttt{CVXPY} SOCPs/QPs, \texttt{SciPy differential\_evolution} $+$ dense boundary grids $+$ $50$-digit \texttt{decimal} evaluation, $100{,}000$-draw Monte Carlo null-boundary supermartingale checks, and brute-force DAG dynamic programming).}
 \label{tab:app-v11-oracle}
