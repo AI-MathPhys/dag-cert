@@ -26,6 +26,12 @@
   ],
   "related_identifiers": [
     {
+      "identifier": "10.5281/zenodo.24672266",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-preprint",
+      "scheme": "doi"
+    },
+    {
       "identifier": "https://github.com/Aurelien-Pelissier/dag-uct-latex",
       "relation": "isDocumentedBy",
       "scheme": "url"

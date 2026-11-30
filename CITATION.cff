@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use this software or reproduce results from the paper, please cite this work."
+message: "If you use this software or reproduce results from the paper, please cite the preprint below."
 title: "Certify the Decision, Not the Outcome: Bayesian Experimental Design on Search Graphs"
 type: software
 authors:
@@ -10,3 +10,15 @@ url: "https://github.com/AI-MathPhys/dag-cert"
 license: MIT
 version: "2.0.0"
 date-released: "2026-11-30"
+preferred-citation:
+  type: article
+  title: "Certify the Decision, Not the Outcome: Bayesian Experimental Design on Search Graphs"
+  authors:
+    - family-names: "Pélissier"
+      given-names: "Aurélien"
+  year: 2026
+  month: 11
+  doi: "10.5281/zenodo.24672266"
+  url: "https://doi.org/10.5281/zenodo.24672266"
+  publisher:
+    name: "Zenodo"
