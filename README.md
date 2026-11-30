@@ -242,16 +242,6 @@ If you use `dagcert` or reproduce results from this repository, please cite the 
   doi       = {10.5281/zenodo.24672266},
   url       = {https://doi.org/10.5281/zenodo.24672266}
 }
-
-@software{pelissier2026dagcert_software,
-  title     = {Certify the Decision, Not the Outcome: Bayesian Experimental Design on Search Graphs (dagcert v2.0.0)},
-  author    = {P{\'e}lissier, Aur{\'e}lien},
-  version   = {v2.0.0},
-  year      = {2026},
-  publisher = {Zenodo},
-  doi       = {10.5281/zenodo.24672341},
-  url       = {https://doi.org/10.5281/zenodo.24672341}
-}
 ```
 
 ## License
