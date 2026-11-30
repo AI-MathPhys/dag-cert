@@ -73,7 +73,7 @@ all = ["dagcert[audit,experiments,llm,dev]"]
 Homepage = "https://github.com/AI-MathPhys/dag-cert"
 Repository = "https://github.com/AI-MathPhys/dag-cert"
 Issues = "https://github.com/AI-MathPhys/dag-cert/issues"
-Paper = "https://github.com/AI-MathPhys/dag-cert/blob/main/manuscript/Joint_cert_manuscript.pdf"
+Paper = "https://github.com/AI-MathPhys/dag-cert/blob/main/manuscript/dag_cert_manuscript.pdf"
 Reproducibility = "https://github.com/AI-MathPhys/dag-cert/blob/main/REPRODUCIBILITY.md"
 
 [tool.setuptools.dynamic]

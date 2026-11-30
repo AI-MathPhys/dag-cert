@@ -22,8 +22,19 @@ from dagcert._core.v12_bed_acquisition import (
     noisy_gp_ei_log_scores,
     select_bayesian_root_voi,
 )
+from dagcert.adaptive_ma import (
+    AdaptiveProgressState,
+    select_adaptive_ma_query,
+)
 from dagcert.certificates import check_ellipsoid_stopping
 from dagcert.graph import DAG, SearchDAG
+from dagcert.localized_cert import (
+    SummedTailCertifier,
+    check_calibrated_summed_tail_stopping,
+    check_summed_tail_stopping,
+    compute_gp_loo_diagnostics,
+    select_tail_coupled_adaptive_lma_query,
+)
 from dagcert.margin_aware import (
     GAUSS_HERMITE_9_NODES,
     GAUSS_HERMITE_9_WEIGHTS,
@@ -222,6 +233,64 @@ def select_gp_arm_with_beta(
             mode=policy,
             cd_stop_if_above_eps=cd_stop_if_above_eps,
             root_selection_mode="ucb_lcb_sep",
+            use_cpp=use_cpp,
+        )
+        return sel.arm
+
+    if policy == "adaptive_lma_cd":
+        sel = select_adaptive_ma_query(
+            supports=supports,
+            leaf_to_actions=leaf_to_actions,
+            posterior=posterior,
+            certifier=certifier,
+            beta=beta,
+            epsilon=epsilon,
+            step_idx=max(0, int(step) - 1),
+            objective="lma_cubic",
+            gamma=0.75,
+            gate_mode="credit",
+            credit_cap=4.0,
+            cd_stop_if_above_eps=cd_stop_if_above_eps,
+            root_selection_mode="ucb_lcb_sep",
+            use_cpp=use_cpp,
+        )
+        return sel.arm
+
+    if policy == "adaptive_smooth_ma":
+        sel = select_adaptive_ma_query(
+            supports=supports,
+            leaf_to_actions=leaf_to_actions,
+            posterior=posterior,
+            certifier=certifier,
+            beta=beta,
+            epsilon=epsilon,
+            step_idx=max(0, int(step) - 1),
+            objective="smooth_lse",
+            gamma=0.75,
+            kappa_scale=1.0,
+            gate_mode="credit",
+            credit_cap=4.0,
+            cd_stop_if_above_eps=cd_stop_if_above_eps,
+            root_selection_mode="ucb_lcb_sep",
+            use_cpp=use_cpp,
+        )
+        return sel.arm
+
+    if policy in ("tail_coupled_lma_cd", "adaptive_lma_cd_tail_coupled"):
+        st_cert = SummedTailCertifier(
+            supports, epsilon=epsilon, delta=delta, max_pool=24, max_qp_outsiders=20,
+            optimize_qp=True, check_singular=False,
+        )
+        sel = select_tail_coupled_adaptive_lma_query(
+            supports=supports,
+            leaf_to_actions=leaf_to_actions,
+            posterior=posterior,
+            st_certifier=st_cert,
+            delta=delta,
+            epsilon=epsilon,
+            step_idx=max(0, int(step) - 1),
+            gamma=0.75,
+            credit_cap=4.0,
             use_cpp=use_cpp,
         )
         return sel.arm
@@ -429,13 +498,147 @@ class LMACDJointPolicy(AcquisitionPolicy):
         return select_gp_arm_with_beta("lma_cd_joint", supports, l2a, posterior, certifier, b, epsilon, step, delta)
 
 
+class GPRootInfoPolicy(AcquisitionPolicy):
+    """Root-aware GP-Root-Info comparator (optimistic inside vs. worst excluded terminal)."""
+
+    name = "gp_root_info"
+
+    def select(self, posterior, supports, certifier, *, beta=None, epsilon=0.02, step=1, delta=0.05, leaf_to_actions=None):
+        b = posterior.beta() if beta is None else float(beta)
+        l2a = leaf_to_actions if leaf_to_actions is not None else _build_leaf_to_actions(supports)
+        return select_gp_arm_with_beta("gp_root_info", supports, l2a, posterior, certifier, b, epsilon, step, delta)
+
+
+class AdaptiveLMACDJointPolicy(AcquisitionPolicy):
+    """Credit-gated Adaptive Linearized Margin-Aware CD-Joint (Algorithm 1, Eq. 11--12).
+
+    Banks relative contrast-information progress ``rho_t(x) - gamma`` to admit
+    high-value orthogonal witness-discovery queries while preserving an exact
+    ``<= 1 / gamma`` worst-case finite-sample cost bound relative to CD-Joint
+    (Theorem 2.2).
+    """
+
+    name = "adaptive_lma_cd"
+
+    def __init__(self, gamma: float = 0.75, credit_cap: float = 4.0, use_cpp: bool = True) -> None:
+        self.gamma = float(gamma)
+        self.credit_cap = float(credit_cap)
+        self.use_cpp = bool(use_cpp)
+        self.progress_state = AdaptiveProgressState()
+
+    def reset(self) -> None:
+        self.progress_state = AdaptiveProgressState()
+
+    def select(self, posterior, supports, certifier, *, beta=None, epsilon=0.02, step=1, delta=0.05, leaf_to_actions=None):
+        b = posterior.beta() if beta is None else float(beta)
+        l2a = leaf_to_actions if leaf_to_actions is not None else _build_leaf_to_actions(supports)
+        sel = select_adaptive_ma_query(
+            supports=supports,
+            leaf_to_actions=l2a,
+            posterior=posterior,
+            certifier=certifier,
+            beta=b,
+            epsilon=epsilon,
+            step_idx=max(0, int(step) - 1),
+            objective="lma_cubic",
+            gamma=self.gamma,
+            gate_mode="credit",
+            credit_cap=self.credit_cap,
+            progress_state=self.progress_state,
+            cd_stop_if_above_eps=True,
+            root_selection_mode="ucb_lcb_sep",
+            use_cpp=self.use_cpp,
+        )
+        return int(sel.arm)
+
+
+class AdaptiveSmoothMAPolicy(AcquisitionPolicy):
+    """Credit-gated Smooth Log-Sum-Exp Margin-Aware CD-Joint."""
+
+    name = "adaptive_smooth_ma"
+
+    def __init__(self, gamma: float = 0.75, kappa_scale: float = 1.0, credit_cap: float = 4.0, use_cpp: bool = True) -> None:
+        self.gamma = float(gamma)
+        self.kappa_scale = float(kappa_scale)
+        self.credit_cap = float(credit_cap)
+        self.use_cpp = bool(use_cpp)
+        self.progress_state = AdaptiveProgressState()
+
+    def reset(self) -> None:
+        self.progress_state = AdaptiveProgressState()
+
+    def select(self, posterior, supports, certifier, *, beta=None, epsilon=0.02, step=1, delta=0.05, leaf_to_actions=None):
+        b = posterior.beta() if beta is None else float(beta)
+        l2a = leaf_to_actions if leaf_to_actions is not None else _build_leaf_to_actions(supports)
+        sel = select_adaptive_ma_query(
+            supports=supports,
+            leaf_to_actions=l2a,
+            posterior=posterior,
+            certifier=certifier,
+            beta=b,
+            epsilon=epsilon,
+            step_idx=max(0, int(step) - 1),
+            objective="smooth_lse",
+            gamma=self.gamma,
+            kappa_scale=self.kappa_scale,
+            gate_mode="credit",
+            credit_cap=self.credit_cap,
+            progress_state=self.progress_state,
+            cd_stop_if_above_eps=True,
+            root_selection_mode="ucb_lcb_sep",
+            use_cpp=self.use_cpp,
+        )
+        return int(sel.arm)
+
+
+class TailCoupledLMACDJointPolicy(AcquisitionPolicy):
+    """Localized Tail-Coupled Adaptive LMA-CD directly targeting Summed-Tail risk."""
+
+    name = "tail_coupled_lma_cd"
+
+    def __init__(self, gamma: float = 0.75, credit_cap: float = 4.0, use_cpp: bool = True) -> None:
+        self.gamma = float(gamma)
+        self.credit_cap = float(credit_cap)
+        self.use_cpp = bool(use_cpp)
+        self.progress_state = AdaptiveProgressState()
+
+    def reset(self) -> None:
+        self.progress_state = AdaptiveProgressState()
+
+    def select(self, posterior, supports, certifier, *, beta=None, epsilon=0.02, step=1, delta=0.05, leaf_to_actions=None):
+        l2a = leaf_to_actions if leaf_to_actions is not None else _build_leaf_to_actions(supports)
+        st_cert = SummedTailCertifier(
+            supports, epsilon=epsilon, delta=delta, max_pool=24, max_qp_outsiders=20,
+            optimize_qp=True, check_singular=False,
+        )
+        sel = select_tail_coupled_adaptive_lma_query(
+            supports=supports,
+            leaf_to_actions=l2a,
+            posterior=posterior,
+            st_certifier=st_cert,
+            delta=delta,
+            epsilon=epsilon,
+            step_idx=max(0, int(step) - 1),
+            gamma=self.gamma,
+            credit_cap=self.credit_cap,
+            progress_state=self.progress_state,
+            use_cpp=self.use_cpp,
+        )
+        return int(sel.arm)
+
+
 def make_policy(name: str, seed: int = 0) -> AcquisitionPolicy:
     """Instantiate a named Bayesian acquisition policy."""
     registry: dict[str, Callable[[], AcquisitionPolicy]] = {
+        "adaptive_lma_cd": AdaptiveLMACDJointPolicy,
+        "adaptive_smooth_ma": AdaptiveSmoothMAPolicy,
+        "tail_coupled_lma_cd": TailCoupledLMACDJointPolicy,
+        "adaptive_lma_cd_tail_coupled": TailCoupledLMACDJointPolicy,
         "cd_joint": CDJointPolicy,
         "lma_cd_joint": LMACDJointPolicy,
         "ma_cd_joint": MACDJointPolicy,
         "ma_cd_joint_safe": MACDJointSafePolicy,
+        "gp_root_info": GPRootInfoPolicy,
         "kg": CorrelatedKGPolicy,
         "gp_os": GPOSPolicy,
         "bayesian_voi": lambda: BayesianVOIPolicy(seed=seed),
@@ -464,6 +667,8 @@ class CertificationResult:
     beta: float | None = None
     contrast_rank: int | None = None
     mc_risk_upper: float | None = None
+    tail_risk_bound: float | None = None
+    loo_scale: float | None = None
 
 
 def certify_root_action(
@@ -474,11 +679,14 @@ def certify_root_action(
     prior_mean: float = 0.0,
     obs_std: float = 0.1,
     costs: Sequence[float] | np.ndarray | None = None,
-    policy: str | AcquisitionPolicy = "cd_joint",
+    policy: str | AcquisitionPolicy = "adaptive_lma_cd",
     stopping: Literal[
         "credible_ellipsoid",
         "anytime_frequentist",
+        "summed_tails",
+        "loo_calibrated_summed_tails",
         "direct_posterior_risk",
+        "df_lcv_se",
         "distribution_free",
     ] = "credible_ellipsoid",
     epsilon: float = 0.02,
@@ -488,6 +696,10 @@ def certify_root_action(
     mc_draws: int = 4096,
     mc_eta: float = 0.01,
     df_schedule: Literal["emp_bernstein", "hoeffding"] = "emp_bernstein",
+    df_lcv_test_family: Literal["adaptive", "hoeffding", "emp_bernstein", "linear_kl"] = "adaptive",
+    pilot_cap: int | None = None,
+    loo_spike_guard: bool = True,
+    loo_min_obs_arms: int = 8,
     seed: int = 0,
 ) -> CertificationResult:
     """Certify an ``epsilon``-optimal root action on a search DAG in a single function call.
@@ -499,27 +711,35 @@ def certify_root_action(
         lists such as ``[[0, 1, 2], [1, 2, 3]]``.
     observe_fn:
         Callable ``observe_fn(terminal_idx) -> float`` returning one noisy evaluation of canonical
-        terminal ``terminal_idx in 0..M-1``. For ``stopping="distribution_free"``, observations
-        must lie in ``[0, 1]``.
+        terminal ``terminal_idx in 0..M-1``. For ``stopping="distribution_free"`` or
+        ``stopping="df_lcv_se"``, observations must lie in ``[0, 1]``.
     kernel:
         Optional ``(M, M)`` prior covariance matrix over terminal means. Required for Bayesian /
-        fixed-feature stopping modes (defaults to ``0.25 * I_M`` if omitted in Gaussian modes).
+        fixed-feature / GP-guided modes (defaults to ``0.25 * I_M`` if omitted).
     prior_mean, obs_std:
         Prior mean and known observation noise standard deviation for conjugate Gaussian modes.
     costs:
         Optional length-``M`` positive query costs (uniform ``1.0`` by default).
     policy:
-        Acquisition policy name (``"cd_joint"``, ``"kg"``, ``"gp_os"``, ``"bayesian_voi"``,
-        ``"gp_ucb"``, ``"gp_ts"``, ``"gp_ei"``, or ``"df_os"`` for distribution-free Optimistic
-        Separation) or an :class:`AcquisitionPolicy` instance.
+        Acquisition policy name (``"adaptive_lma_cd"``, ``"cd_joint"``, ``"tail_coupled_lma_cd"``,
+        ``"adaptive_smooth_ma"``, ``"lma_cd_joint"``, ``"gp_root_info"``, ``"gp_os"``, ``"kg"``,
+        ``"bayesian_voi"``, ``"gp_ucb"``, ``"gp_ts"``, ``"gp_ei"``, or ``"df_os"``) or an
+        :class:`AcquisitionPolicy` instance.
     stopping:
         Stopping criterion:
         - ``"credible_ellipsoid"``: rank-calibrated ``sqrt(chi2_{r, 1-delta})`` joint Gaussian
           contrast ellipsoid (exact prior-predictive validity under the specified Gaussian model).
         - ``"anytime_frequentist"``: anytime-valid self-normalized RKHS/linear ellipsoid
           ``B + sqrt(2(gamma_t + log(1/delta)))`` (uniform fixed-parameter validity).
+        - ``"summed_tails"``: decision-local Bayesian summed-tail certificate
+          ``Q_t(a) = sum_{z notin S(a)} Phi_bar(H_t(z, p_z)) <= delta`` with homogeneous-QP
+          witness optimization (Proposition 2.5).
+        - ``"loo_calibrated_summed_tails"``: online LOO-``chi2`` covariance-inflated summed-tail
+          stopping with optional unvisited-outsider positive-spike guard (Appendix L.8).
         - ``"direct_posterior_risk"``: anytime union-bound Monte Carlo posterior-risk stopping
           with fresh draws per check (``delta_post = delta - mc_eta``).
+        - ``"df_lcv_se"``: model-independent GP-guided multi-epoch survivor-elimination validation
+          using fresh bounded ``[0, 1]`` observations with zero outsider multiplicity (Theorem 2.6).
         - ``"distribution_free"``: anytime-valid ``[0, 1]``-bounded Empirical Bernstein /
           Hoeffding confidence boxes with exact shared-support root regret (``DualWitnessCovers``).
     epsilon, delta:
@@ -530,6 +750,58 @@ def certify_root_action(
     graph = dag if isinstance(dag, DAG) else SearchDAG.from_supports(dag)
     ss = SupportStructure(graph, costs=costs)
     pol_name = policy.name if isinstance(policy, AcquisitionPolicy) else str(policy)
+
+    # Model-independent GP-guided localized contrast validation (Theorem 2.6: DF-LCV-SE)
+    if stopping == "df_lcv_se":
+        from dagcert.df_localized_validation import run_df_lcv_campaign
+
+        k_mat = (0.25 * np.eye(ss.m, dtype=np.float64)) if kernel is None else np.asarray(kernel, dtype=np.float64)
+        l2a = _build_leaf_to_actions(ss)
+        counts = np.zeros(ss.m, dtype=np.int64)
+        tot_cost = [0.0]
+
+        class _ObserveFnOracle:
+            def sample(self, leaf_id: int) -> float:
+                idx = ss.leaf_to_idx[int(leaf_id)]
+                val = float(observe_fn(idx))
+                counts[idx] += 1
+                tot_cost[0] += float(ss.costs[idx])
+                return val
+
+        pilot_pol = (
+            "adaptive_lma_cd_tail_coupled"
+            if pol_name in ("adaptive_lma_cd", "tail_coupled_lma_cd", "adaptive_lma_cd_tail_coupled")
+            else pol_name
+        )
+        eff_pilot_cap = int(pilot_cap) if pilot_cap is not None else max(16, min(1200, max_evals // 4))
+        df_res = run_df_lcv_campaign(
+            supports=ss,
+            leaf_to_actions=l2a,
+            kernel=k_mat,
+            prior_mean=float(prior_mean),
+            obs_std=float(obs_std),
+            oracle=_ObserveFnOracle(),
+            regrets=np.zeros(ss.k, dtype=np.float64),
+            epsilon=float(epsilon),
+            delta=float(delta),
+            cap=int(max_evals),
+            pilot_policy=pilot_pol,
+            pilot_delta=float(delta),
+            pilot_cap=eff_pilot_cap,
+            test_family=df_lcv_test_family,
+            protocol="survivor_elim",
+            seed=int(seed),
+        )
+        return CertificationResult(
+            certified=bool(df_res.certified),
+            action=int(df_res.recommended_root),
+            steps=int(df_res.n_evaluations),
+            total_cost=float(tot_cost[0]),
+            regret_bound=float(epsilon) if df_res.certified else math.inf,
+            policy=f"df_lcv_se({pilot_pol})",
+            stopping=stopping,
+            arm_counts=counts,
+        )
 
     # Distribution-free [0, 1]-bounded regime (DualWitnessCovers + Optimistic Separation)
     if stopping == "distribution_free":
@@ -548,7 +820,7 @@ def certify_root_action(
                     steps=step - 1,
                     total_cost=total_cost,
                     regret_bound=float(reg_df),
-                    policy="df_os" if pol_name in ("cd_joint", "df_os") else pol_name,
+                    policy="df_os" if pol_name in ("adaptive_lma_cd", "cd_joint", "df_os") else pol_name,
                     stopping=stopping,
                     arm_counts=counts,
                 )
@@ -571,7 +843,7 @@ def certify_root_action(
             steps=max_evals,
             total_cost=total_cost,
             regret_bound=float(reg_df),
-            policy="df_os" if pol_name in ("cd_joint", "df_os") else pol_name,
+            policy="df_os" if pol_name in ("adaptive_lma_cd", "cd_joint", "df_os") else pol_name,
             stopping=stopping,
             arm_counts=counts,
         )
@@ -590,6 +862,14 @@ def certify_root_action(
         contrast_rank=r_rank,
     )
     certifier = JointEllipsoidCertifier(ss, epsilon=epsilon, solver="colgen_lazy", exact_linear_mean=False)
+    st_certifier = (
+        SummedTailCertifier(
+            ss, epsilon=epsilon, delta=delta, max_pool=24, max_qp_outsiders=20,
+            optimize_qp=True, check_singular=False,
+        )
+        if stopping in ("summed_tails", "loo_calibrated_summed_tails")
+        else None
+    )
     pol_obj = policy if isinstance(policy, AcquisitionPolicy) else make_policy(pol_name, seed=seed)
     l2a = _build_leaf_to_actions(ss)
 
@@ -597,6 +877,9 @@ def certify_root_action(
     mc_delta_post = max(1e-6, float(delta) - float(mc_eta))
     mc_check_idx = 0
     total_cost = 0.0
+    raw_sum = np.zeros(ss.m, dtype=np.float64)
+    raw_cnt = np.zeros(ss.m, dtype=np.int64)
+    eff_min_loo = min(int(loo_min_obs_arms), max(2, ss.m // 2))
 
     for step in range(1, max_evals + 1):
         t_done = step - 1
@@ -619,6 +902,57 @@ def certify_root_action(
                         arm_counts=post.arm_counts.copy(),
                         beta=b_now,
                         contrast_rank=r_rank,
+                    )
+        elif stopping == "summed_tails":
+            assert st_certifier is not None
+            if t_done > 0 and (t_done <= 20 or default_check_schedule(t_done)):
+                ok_st, act_st, q_st, _ = check_summed_tail_stopping(
+                    st_certifier, post.mean, post.sigma_mat
+                )
+                if ok_st:
+                    return CertificationResult(
+                        certified=True,
+                        action=int(act_st),
+                        steps=t_done,
+                        total_cost=total_cost,
+                        regret_bound=float(epsilon),
+                        policy=pol_obj.name,
+                        stopping=stopping,
+                        posterior_mean=post.mean.copy(),
+                        arm_counts=post.arm_counts.copy(),
+                        contrast_rank=r_rank,
+                        tail_risk_bound=float(q_st),
+                    )
+        elif stopping == "loo_calibrated_summed_tails":
+            assert st_certifier is not None
+            if t_done >= eff_min_loo and (t_done <= 20 or default_check_schedule(t_done)):
+                diag = compute_gp_loo_diagnostics(
+                    k_mat, float(obs_std), raw_sum, raw_cnt, prior_mean=float(prior_mean), min_obs_arms=eff_min_loo
+                )
+                ok_l, act_l, q_l, _, _ = check_calibrated_summed_tail_stopping(
+                    st_certifier,
+                    post.mean,
+                    post.sigma_mat,
+                    raw_cnt,
+                    tau=float(diag.tau_chi2),
+                    z_pos_max=float(diag.z_pos_max),
+                    use_spike_guard=bool(loo_spike_guard),
+                    min_obs_arms=eff_min_loo,
+                )
+                if ok_l:
+                    return CertificationResult(
+                        certified=True,
+                        action=int(act_l),
+                        steps=t_done,
+                        total_cost=total_cost,
+                        regret_bound=float(epsilon),
+                        policy=pol_obj.name,
+                        stopping=stopping,
+                        posterior_mean=post.mean.copy(),
+                        arm_counts=post.arm_counts.copy(),
+                        contrast_rank=r_rank,
+                        tail_risk_bound=float(q_l),
+                        loo_scale=float(diag.tau_chi2),
                     )
         elif stopping == "direct_posterior_risk":
             if t_done > 0 and mc_postrisk_schedule(t_done, max_evals):
@@ -656,9 +990,57 @@ def certify_root_action(
         )
         r = float(observe_fn(arm))
         post.observe(arm, r)
+        raw_sum[arm] += r
+        raw_cnt[arm] += 1
         total_cost += float(ss.costs[arm])
 
     # Final check at max_evals
+    emp_a = int(np.argmax([float(np.max(post.mean[sup])) for sup in ss.supports]))
+    if stopping == "summed_tails":
+        assert st_certifier is not None
+        ok_st, act_st, q_st, _ = check_summed_tail_stopping(st_certifier, post.mean, post.sigma_mat)
+        return CertificationResult(
+            certified=bool(ok_st),
+            action=int(act_st) if ok_st else emp_a,
+            steps=max_evals,
+            total_cost=total_cost,
+            regret_bound=float(epsilon) if ok_st else math.inf,
+            policy=pol_obj.name,
+            stopping=stopping,
+            posterior_mean=post.mean.copy(),
+            arm_counts=post.arm_counts.copy(),
+            contrast_rank=r_rank,
+            tail_risk_bound=float(q_st),
+        )
+    if stopping == "loo_calibrated_summed_tails":
+        assert st_certifier is not None
+        diag = compute_gp_loo_diagnostics(
+            k_mat, float(obs_std), raw_sum, raw_cnt, prior_mean=float(prior_mean), min_obs_arms=eff_min_loo
+        )
+        ok_l, act_l, q_l, _, _ = check_calibrated_summed_tail_stopping(
+            st_certifier,
+            post.mean,
+            post.sigma_mat,
+            raw_cnt,
+            tau=float(diag.tau_chi2),
+            z_pos_max=float(diag.z_pos_max),
+            use_spike_guard=bool(loo_spike_guard),
+            min_obs_arms=eff_min_loo,
+        )
+        return CertificationResult(
+            certified=bool(ok_l),
+            action=int(act_l) if ok_l else emp_a,
+            steps=max_evals,
+            total_cost=total_cost,
+            regret_bound=float(epsilon) if ok_l else math.inf,
+            policy=pol_obj.name,
+            stopping=stopping,
+            posterior_mean=post.mean.copy(),
+            arm_counts=post.arm_counts.copy(),
+            contrast_rank=r_rank,
+            tail_risk_bound=float(q_l),
+            loo_scale=float(diag.tau_chi2),
+        )
     if stopping == "direct_posterior_risk":
         mc_check_idx += 1
         ok_e, act_e, _, cp_e = eval_direct_posterior_risk_valid(
@@ -672,7 +1054,6 @@ def certify_root_action(
             delta_post=mc_delta_post,
             rng=mc_rng,
         )
-        emp_a = int(np.argmax([float(np.max(post.mean[sup])) for sup in ss.supports]))
         return CertificationResult(
             certified=ok_e,
             action=int(act_e) if ok_e else emp_a,
@@ -689,7 +1070,6 @@ def certify_root_action(
 
     b_end = post.beta()
     ok, act_b, reg_b = check_ellipsoid_stopping(certifier, ss, post.mean, post.sigma_mat, b_end, epsilon)
-    emp_a = int(np.argmax([float(np.max(post.mean[sup])) for sup in ss.supports]))
     return CertificationResult(
         certified=ok,
         action=int(act_b) if ok else emp_a,
@@ -708,6 +1088,8 @@ def certify_root_action(
 __all__ = [
     "ALL_V12_POLICIES",
     "AcquisitionPolicy",
+    "AdaptiveLMACDJointPolicy",
+    "AdaptiveSmoothMAPolicy",
     "BayesianVOIPolicy",
     "CDJointPolicy",
     "CertificationResult",
@@ -715,6 +1097,7 @@ __all__ = [
     "GAUSS_HERMITE_9_NODES",
     "GAUSS_HERMITE_9_WEIGHTS",
     "GPOSPolicy",
+    "GPRootInfoPolicy",
     "GPTSPolicy",
     "GPUCBPolicy",
     "LMACDJointPolicy",
@@ -723,6 +1106,7 @@ __all__ = [
     "MarginAwareSelection",
     "MatchedModelBEDSession",
     "NoisyGPEIPolicy",
+    "TailCoupledLMACDJointPolicy",
     "build_query_shortlist",
     "build_witness_pool",
     "certify_root_action",

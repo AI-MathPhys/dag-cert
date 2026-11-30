@@ -7,14 +7,18 @@ import unittest
 import numpy as np
 
 from dagcert import (
+    AdaptiveLMACDJointPolicy,
+    AdaptiveSmoothMAPolicy,
     BayesianVOIPolicy,
     CDJointPolicy,
     CorrelatedKGPolicy,
     GPOSPolicy,
+    GPRootInfoPolicy,
     JointEllipsoidCertifier,
     SearchDAG,
     SharedGaussianPosterior,
     SupportStructure,
+    TailCoupledLMACDJointPolicy,
     certify_root_action,
     chi2_credible_beta,
     contrast_ellipsoid_coverage,
@@ -78,35 +82,66 @@ class TestDagCertLibraryAPI(unittest.TestCase):
         post = SharedGaussianPosterior(k_mat, prior_mean=0.5, obs_std=0.08, delta=0.05)
         cert = JointEllipsoidCertifier(ss, epsilon=0.05, solver="colgen_lazy")
 
-        for pol in (CDJointPolicy(), CorrelatedKGPolicy(), GPOSPolicy(), BayesianVOIPolicy(n_y=8, n_mu=128, seed=1)):
+        for pol in (
+            CDJointPolicy(),
+            AdaptiveLMACDJointPolicy(),
+            AdaptiveSmoothMAPolicy(),
+            TailCoupledLMACDJointPolicy(),
+            GPRootInfoPolicy(),
+            CorrelatedKGPolicy(),
+            GPOSPolicy(),
+            BayesianVOIPolicy(n_y=8, n_mu=128, seed=1),
+        ):
             arm = pol.select(post, ss, cert, epsilon=0.05)
             self.assertIn(arm, range(4))
-        self.assertEqual(make_policy("cd_joint").name, "cd_joint")
+        for pname in (
+            "adaptive_lma_cd",
+            "adaptive_smooth_ma",
+            "tail_coupled_lma_cd",
+            "cd_joint",
+            "gp_root_info",
+        ):
+            self.assertEqual(make_policy(pname).name, pname)
 
         true_means = np.array([0.85, 0.65, 0.60, 0.42])
-        for mode in ("credible_ellipsoid", "anytime_frequentist", "direct_posterior_risk", "distribution_free"):
+        for mode in (
+            "credible_ellipsoid",
+            "anytime_frequentist",
+            "summed_tails",
+            "loo_calibrated_summed_tails",
+            "direct_posterior_risk",
+            "df_lcv_se",
+            "distribution_free",
+        ):
             rng = np.random.default_rng(123)
-            if mode == "distribution_free":
+            if mode in ("distribution_free", "df_lcv_se"):
                 obs = lambda z, _r=rng: float(np.clip(true_means[z] + 0.05 * _r.uniform(-1, 1), 0.0, 1.0))
             else:
                 obs = lambda z, _r=rng: float(true_means[z] + 0.07 * _r.standard_normal())
+            pol_arg = "adaptive_lma_cd" if mode in ("credible_ellipsoid", "summed_tails") else "cd_joint"
             res = certify_root_action(
                 dag=dag,
                 observe_fn=obs,
                 kernel=k_mat,
                 prior_mean=0.5,
                 obs_std=0.07,
-                policy="cd_joint",
+                policy=pol_arg,
                 stopping=mode,
                 epsilon=0.05,
                 delta=0.05,
-                max_evals=1200,
+                max_evals=1500,
                 mc_draws=1024,
                 seed=5,
             )
             self.assertTrue(res.certified, f"Expected certification under {mode}")
             self.assertEqual(res.action, 0)
             self.assertGreater(res.steps, 0)
+            if mode == "summed_tails":
+                self.assertIsNotNone(res.tail_risk_bound)
+                self.assertLessEqual(float(res.tail_risk_bound), 0.05 + 1e-12)
+            if mode == "loo_calibrated_summed_tails":
+                self.assertIsNotNone(res.loo_scale)
+                self.assertGreaterEqual(float(res.loo_scale), 1.0)
 
     def test_bundled_domain_benchmarks_accessible(self) -> None:
         self.assertEqual(len(GB1_TEMPLATES), 10)
