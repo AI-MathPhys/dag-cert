@@ -223,7 +223,7 @@ Eight agents wrote `JointRootCert/Close*.lean` on top of the first-pass modules;
 of them; four independent reviewers then compared the new statements with the manuscript. All nine modules
 build with the library, with no `sorry`, and every main theorem depends only on `propext`,
 `Classical.choice`, `Quot.sound`. **Sections 1 and 2 above describe the state before this pass; this section
-supersedes them where they differ.**
+supersedes them where they differ, and section 6 supersedes this one.**
 
 **Tally for the 87 new results after this pass:** 76 as written (8 of them in a corrected form, see 5.3),
 8 as written apart from named clauses still open (`thm:c11-single-cost`, `thm:projected-score-nuisance`,
@@ -319,6 +319,87 @@ Results proved in corrected form: `prop:ma-jensen-drag` (issue 4), `thm:lma-prop
 `thm:mixture-sparsity` (issue 3), `prop:growing-scope` (issue 5), `thm:growing-finite-sample` (issue 10),
 `thm:growing-separation` (issue 11), `thm:lipschitz-impossibility` (issue 12), `thm:ev9-ev12-symbolic`
 (issue 13), `thm:df-lcv-bounds` (issue 14).
+
+## 6. Third and fourth passes: remaining easy/medium items, then the hard items
+
+Two further passes on the same manuscript. The third (`Final*.lean`) worked through the lists of 5.2; the
+fourth built shared machinery for general observation laws (`GenKL.lean`) and used it for the two open
+lower bounds, proved `prop:hybrid-growing-safety`, and constructed the sequential execution of the
+gap-exact policies (`SeqSched*.lean`). All modules build with the library, with no `sorry` and only the
+three standard axioms. Every file was independently reviewed except `SeqSched11.lean`. **This section
+supersedes 5.2 and the tallies above.**
+
+**Tally for the 87 new results:** 84 as written (12 of them in a corrected form, see 6.3 and 5.3), and 3
+as written apart from clauses that need a cost or computation model or are not formalisable
+(`thm:lipschitz-impossibility`, `v13-b-termination`, `thm:projected-score-nuisance`). No result is left
+with open mathematics. "As written" is up to the modelling notes below and in the tables, and excludes the
+cost-count and complexity clauses listed in 6.2.
+
+### 6.1 What these passes proved
+
+| Result | Now | New Lean (file) |
+|---|---|---|
+| `thm:c11-total` | as written | `Pol.c11_total`, `Pol.c11_total_order`, `c11_total_bernoulli` (`FinalC11`) |
+| `thm:main-gap-exact` | as written, one theorem; and for the sequential experiment | `main_gap_exact` (`FinalGap`); `main_gap_exact_sequential`, `main_gap_exact_driven` (`SeqSched`); `main_gap_exact_returned` (`SeqSched11`) |
+| `thm:c11-single-cost` | as written in full | `c11_single_cost_full` (`FinalGap`) |
+| `thm:c10-completion` | as written (no ε ≤ 1; first j₀ exists) | `c10_completion_all`, `c10_completion_first` (`FinalGap`) |
+| `thm:c12-*`, `thm:c13-*`, `thm:c11-total` for the sequential experiment | cost bounds on the number of sequential observations, no schedule hypothesis | `runFacts`, `c13_total_driven`, `c12_sequential` (`SeqSched`); `main_gap_exact_streams_sequential` (`SeqSchedb`); `c12_sequential_full`, `c11_total_sequential` (`SeqSched11`) |
+| `prop:df-lower-bound` | as written in corrected form | `df_core`, `df_fixed_action`, `df_verification`, `df_unique_answer`, `df_pac_multi`, `df_outsider`, `df_bern_ordering`, `df_bernoulli_hardest`; counterexamples `df_outsider_false`, `kinf_two_sided_false` (`FinalDFLB`) |
+| `thm:joint-lower-bound` | as written, (a) for arbitrary observation laws | `censored_hybrid_kl_general`, `joint_lower_bound_a`, `joint_lower_bound_a_ennreal`, `censored_hybrid_kl_gaussian` (`FinalJLB`); `joint_lower_bound_addressBox` (`FinalGrow`) |
+| `prop:hybrid-growing-safety` | (a), (b) as written in corrected form | `REBlin`, `hybrid_anytime_valid`, `hybrid_anytime_valid_explicit`, `three_events`, `fallback_anytime_valid` (`FinalHybrid`) |
+| `thm:observable-completeness-v12` | as written | `GrowWrapper.soundAt`, `grow_wrapper_terminates_valid`, `grow_wrapper_delta_correct`, `v12_reserve_procedure` (`FinalST`) |
+| `prop:structural-intersection-risk` | (1) for every cell | `commuting_exchange_intersection_all` (`FinalST`) |
+| `thm:growing-separation`, `thm:growing-finite-sample` | as written for the algorithm as printed (no cooldown, no budget) | `PStep`, `printedCDJoint_cost`, `printedCDJoint_anytime_sound`, `printedCDJoint_prune_gap`; run `exRun_cost_printed` (`FinalGrow`) |
+| `thm:discovery-lower-bound`, `thm:main-growing` | as written, one binary-tree family for (a) and (b) | `main_growing_tree`, `certAlg_sound_regret` (`FinalGrow`) |
+| `prop:panel-confidence` | as written, conditional noise form, recording errors | `panel_radius_whp_condExp`, `gauss_panel_radius_whp`, `panel_radius_recording_whp` (`FinalV13`) |
+| `thm:panel-complete` | as written at run level | `panel_complete_gate`, `panel_run_complete`, `panel_run_model` (`FinalV13`) |
+| `v13-b-termination` | as written in contract form, apart from the finite-work clause | `v13_b_contract`, `v13_b_delta_complete_gate`, `v13_b_run_complete`, `v13_b_run_ridge` (`FinalV13`) |
+| `thm:df-lcv-se-safety`, `thm:c9-completion` | worked instances; conditional form of the C9 bounds | `df_lcv_se_instance`, `planner_instance`, `c9_completion_conditional` (`FinalDF`) |
+| `lem:df-log-enclosure` | as written, executable step-counted routine | `logEncl`, `logEncl_spec`, `logEncl_unit` (`FinalDF`) |
+| `thm:adaptive-smooth-cd` | κ → ∞ remark | `smooth_lse_tendsto`, `smooth_lse_recovers_lma` (`FinalDF`) |
+
+Shared machinery (`GenKL.lean`): an adaptive sampling-and-stopping procedure against arbitrary arm laws
+(`Proc`, `law`, `expObs`, `probStop`); the chain rule `klDiv_law_le` and the transport inequalities
+`transport_finite`, `transport_stopped`, `transport_stopped_delta` (no absolute continuity or integrability
+assumed; only uncensored pulls count); `bklE`; for laws on [0,1], `bklE_mean_le_klDiv` and the quantities
+`KinfUp`, `KinfUpS`, `KinfDown`, `KinfDownS` with their one-sided comparison to kl and the limit lemmas.
+
+### 6.2 What is still not proved
+
+**Small items (easy or medium; none changes a result)**
+1. `thm:c13-complete` for the sequential run: export the epoch tail, the bound on the expected number of epochs and the pathwise return clause (they hold at table level).
+2. Random initial cost N_init in the sequential theorems; `eq:c12-work`, `eq:c13-work`.
+3. `prop:df-lower-bound`: the outsider-only bound in the clipped case when no outsider is δ₁ (then trivially true); a PAC procedure that actually samples, as a non-degenerate instance (medium).
+4. `thm:joint-lower-bound`(a): a boundary that may depend on the history (the Lean boundary must contain every node whose reply differs); a δ-correct instance with measurements.
+5. `prop:hybrid-growing-safety`: a width lemma for the proved interval (the corrected rate); validity with the code's interval (medium); a non-degenerate adaptive instance.
+6. `v13-b-termination`: the run-level sample bound with the realised rank; `thm:panel-complete` and `v13-b-termination`: an instance with real noise and a legal adaptive run (medium).
+7. `thm:observable-completeness-v12`: instances for the reserve rule and with noise; `thm:c11-total`: an explicit returned-action output and a planner lemma for planners that use earlier validation data.
+8. Independent review of `SeqSched11.lean`.
+
+**Needs a cost or computation model** (unchanged): operation counts `O(MkN^k)` and `O(𝓛+m)`; validated
+quadrature enclosures; the finite-work and rational-arithmetic contracts of `v13-b-termination`; "NP-hard",
+"polynomial-time", "decidable" in `thm:minmax-complete`.
+
+**Not formalisable as stated** (unchanged): the covering-number clause of `thm:lipschitz-impossibility`(a);
+the group-sparse "analogous closed form"; claims about code files; a few qualitative sentences.
+
+### 6.3 Further manuscript issues found in these passes
+
+18. **`eq:c11-order` is false as printed at K = 1** (δ = ε = 1: the bracket is 0, a pilot call costs at least 2 observations). Needs K ≥ 2 or "1 +". `thm:c11-total` also needs ε ≤ 1 and a bound on δ (the cost bound is false for large δ).
+19. **`prop:df-lower-bound` needs 0 < ε < 1.** At ε = 1 the lower bounds are false (T_DF = ∞ on an instance where stopping at once is PAC). It also relies on every terminal lying in some support.
+20. **`prop:df-lower-bound`(b), refinements of issues 1–2.** The outsider-only bound fails exactly when max_S μ_y + ε > 1 and some outsider is δ₁ (now a Lean counterexample, `df_outsider_false`). The final Bernoulli ordering is true as printed; only the proof step KL_inf⁺ ≥ kl is false (`kinf_two_sided_false`) and needs the monotonicity argument instead.
+21. **`prop:hybrid-growing-safety`: `R^{EB+lin}` is undefined.** Definition formalised (`REBlin`), read from `run_hybrid_growing_campaign`: for outside sinks v, ū(v) = min(per-terminal upper limit, linear upper limit) for terminals and min(U_max, linear upper limit) for frontier nodes; for inside terminals y, l̲(y) = max(per-terminal lower limit, linear lower limit); R^{EB+lin}(a) = [max_v ū(v) − max_y l̲(y)]₊; R^hyb = min(R̂^grow, R^{EB+lin}).
+22. **`prop:hybrid-growing-safety`: the per-terminal intervals cannot be empirical-Bernstein under Gaussian noise** (that bound needs bounded observations). Lean proves validity with an anytime sub-Gaussian mixture interval. The code's interval, the minimum of a sub-Gaussian and an empirical-Bernstein radius, is not the one proved; a reviewer judged it practically harmless but unjustified at exactly level δ/4, and noted that the code's union bound uses an arm count that is not a proved bound.
+23. **`prop:hybrid-growing-safety`: the rate claim O(1/√N_z) is false** for any anytime-valid interval; the correct order is √(log N_z / N_z).
+24. **`thm:joint-lower-bound`: "cuts" are used without definition.** Definition formalised (`RespectsCuts`): for a pair (v, C), almost surely v expanded implies some u ∈ C expanded.
+25. **`thm:growing-finite-sample`: the pseudo-code does not say which terminal the safeguarded contrast uses**; Lean takes the terminal of T_t(b_t) with the largest optimistic value and proves it is a global optimistic maximiser at measurement steps.
+26. **`thm:observable-completeness-v12`, `prop:hybrid-growing-safety`: terminals are assumed to have no outgoing edges**, which the graph definition does not impose.
+27. **`thm:c11-total`, sequential form: the planner's proposal must depend only on observations already made** (earlier attempts and the current pilots); "all available history" should be stated as such.
+28. **`prop:panel-confidence`: integrability of e^{uᵀη_t} is used** (a technicality; under the manuscript's reading the bound implies it).
+
+Results proved in corrected form after these passes, in addition to the list at the end of 5.3:
+`prop:df-lower-bound` (issues 1, 2, 19, 20), `prop:hybrid-growing-safety` (issues 21–23), `thm:c11-total`
+(issue 18), `thm:joint-lower-bound` (issue 24).
 
 ## 4. Not done yet
 - `JointRootCert/Manuscript.lean` and `lean/README.md` still index the 62 old results; the new ones are listed only here.
