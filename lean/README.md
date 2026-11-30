@@ -2,7 +2,7 @@
 
 Machine-checked Lean 4 / [Mathlib](https://github.com/leanprover-community/mathlib4) formalization of **Certify the Decision, Not the Outcome: Bayesian Experimental Design on Search Graphs** ([`manuscript/dag_cert_manuscript.pdf`](../manuscript/dag_cert_manuscript.pdf), 257 pages, Appendices A–S).
 
-- **Complete manuscript coverage:** All **149 numbered results** (all **8 main-text theorems & propositions** + all **141 supplementary results** across Appendices A–F and N–R) have **100% of their mathematical content formally proved** (**144 `proved`**, **5 `partial`** strictly on non-mathematical/operation-count clauses, **0 `open`**).
+- **Complete manuscript coverage:** All **146 numbered formal results** (**4 main-text theorems** + **142 supplementary results** across Appendices A–F and N–R, covering all 149 Lean-indexed labels including the 3 aliased main-text labels) have **100% of their mathematical content formally proved** (**141 `proved`**, **5 `partial`** strictly on non-mathematical/operation-count clauses, **0 `open`**).
 - **Scale & cleanliness:** **141 Lean 4 modules** (`177,678` LOC, `6,698` proved theorems and lemmas), zero `sorry`, zero `admit`, zero `native_decide`, zero custom axioms, zero dead/unimported modules, and zero debug commands.
 - **Axiom hygiene:** Every one of the **459 reviewer-index theorems** (`JointRootCert.Manuscript`, `Manuscript2`, `Manuscript3`, `Manuscript4`) is machine-audited by [`scripts/check_axioms.sh`](scripts/check_axioms.sh) to depend strictly on Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`), enforced automatically by [`.github/workflows/lean.yml`](../.github/workflows/lean.yml).
 - **Toolchain:** Lean `v4.36.0` + Mathlib `v4.36.0` (pinned in [`lean-toolchain`](lean-toolchain) and [`lake-manifest.json`](lake-manifest.json)).
@@ -25,7 +25,7 @@ bash scripts/check_axioms.sh # build Manuscript*.lean & audit all 459 index theo
 Although the Lake library keeps a flat module namespace (`JointRootCert.*`) for clean compilation and CI caching, the formalization is conceptually organized into **three distinct layers**:
 
 1. **Layer 1 — General-Purpose Mathlib-Expansion Machinery (13 dedicated modules, `11,565` LOC, `575` lemmas, plus 4 reusable toolkits)** — Domain-independent convex duality, matrix potentials, martingale concentration, chi-square laws, adaptive stopped change-of-measure / nonparametric $\mathrm{KL}_{\inf}$, and verified step-counted data structures that Mathlib currently lacks. Each module supports multiple theorems across the manuscript and is designed as standalone mathematical infrastructure suitable for upstreaming to Mathlib.
-2. **Layer 2 — Joint Root Certification Manuscript Proofs (`JointRootCert/*.lean`)** — Formal proofs of all 8 main-text results and 141 appendix results, built directly on Layer 1.
+2. **Layer 2 — Joint Root Certification Manuscript Proofs (`JointRootCert/*.lean`)** — Formal proofs of all 4 main-text theorems and 142 appendix results, built directly on Layer 1.
 3. **Layer 3 — Reviewer Index & Axiom Audit (`Manuscript.lean`–`Manuscript4.lean`, `scripts/check_axioms.*`)** — A self-contained reviewer entry point restating every manuscript theorem verbatim under its LaTeX label (`thm_bay_main_dual`, `thm_t4_finite_sample`, …) and proving each by applying the corresponding Layer 2 theorem, so Lean itself verifies statement equivalence and axiom hygiene across all 459 declarations.
 
 ```text
@@ -33,7 +33,7 @@ lean/
 ├── JointRootCert.lean                      # Root library entry point (imports all 137 library modules)
 ├── lakefile.toml / lake-manifest.json      # Lake build configuration & pinned Mathlib v4.36.0
 ├── lean-toolchain                          # leanprover/lean4:v4.36.0
-├── RESULTS_INDEX.md                        # Complete 149-row result-by-result table (Apps. A–S)
+├── RESULTS_INDEX.md                        # Complete 146-row result-by-result table (Apps. A–S)
 ├── AUDIT_ROUND3.md                         # Historical 2026-11-29 audit log (28 manuscript issues resolved)
 ├── scripts/
 │   ├── check_axioms.lean                   # `#print axioms` audit over all 459 reviewer-index theorems
@@ -88,7 +88,7 @@ These **13 dedicated modules** (`11,565` LOC, `575` lemmas) plus **4 reusable to
 
 | Module | Key Declarations | Mathematical Content (Absent from Mathlib) | Used By | Thms |
 | :--- | :--- | :--- | :--- | :---: |
-| [`Potential.lean`](JointRootCert/Potential.lean) | `Coercive`, `cauchy_schwarz_matrix`, `Coercive.cauchy_schwarz_inv`, `Coercive.sqrt_qinv_sub_le`, `Coercive.det_rank_one`, `Coercive.rank_one` | Algebra of symmetric $\lambda$-coercive design matrices: invertibility, $V^{-1}$-inner-product Cauchy–Schwarz and triangle inequalities, rank-one matrix determinant lemma $\det(V+\phi\phi^\top)=\det(V)(1+\phi^\top V^{-1}\phi)$, and elliptical-potential stepping. | Thm. 2.2, Thm. B.9, Thm. D.4, Thm. P.10, `SelfNormalized` | 16 |
+| [`Potential.lean`](JointRootCert/Potential.lean) | `Coercive`, `cauchy_schwarz_matrix`, `Coercive.cauchy_schwarz_inv`, `Coercive.sqrt_qinv_sub_le`, `Coercive.det_rank_one`, `Coercive.rank_one` | Algebra of symmetric $\lambda$-coercive design matrices: invertibility, $V^{-1}$-inner-product Cauchy–Schwarz and triangle inequalities, rank-one matrix determinant lemma $\det(V+\phi\phi^\top)=\det(V)(1+\phi^\top V^{-1}\phi)$, and elliptical-potential stepping. | Thm. 2.2, Thm. B.9, Thm. D.5, Thm. P.10, `SelfNormalized` | 16 |
 
 *(Related general matrix-analysis toolkits embedded in manuscript modules: AM–GM log-determinant trace inequalities `det_le_trace_div_pow`, `logdet_le_of_trace_le` in [`Coverage.lean`](JointRootCert/Coverage.lean); Schur block-inverse & Gauss–Markov GLS optimality `schur_block_inverse`, `estimable_iff`, `gls_min_variance` in [`NewST.lean`](JointRootCert/NewST.lean); and generalized $V_0\succeq\lambda I$ orthonormalized potential bounds `exists_sig_orthonormal`, `trace_inv_sig_dsg_le` in [`CloseV13.lean`](JointRootCert/CloseV13.lean).)*
 
@@ -108,7 +108,7 @@ These **13 dedicated modules** (`11,565` LOC, `575` lemmas) plus **4 reusable to
 | Module | Key Declarations | Mathematical Content (Absent from Mathlib) | Used By | Thms |
 | :--- | :--- | :--- | :--- | :---: |
 | [`StoppedProcess.lean`](JointRootCert/StoppedProcess.lean) | `wald_identity`, `stopped_transport_finite`, `stopped_transport` | Adaptive Bernoulli sampling processes with unbounded stopping times, stopped transcript laws, Wald's identity, and the Kaufmann–Cappé–Garivier stopped transportation inequality. | App. N (`lem:active-com`, Bernoulli lower bounds) | 64 |
-| [`GaussianStopped.lean`](JointRootCert/GaussianStopped.lean) | `law_eq_withDensity`, `wald_identity`, `gauss_transport_finite`, `gauss_stopped_transport`, `llrL_tilt` | Measure-theoretic adaptive Gaussian transcript densities (`Measure.withDensity`), stopped Wald identity, and continuous-observation change-of-measure transportation inequality. | Thm. 2.8, App. N (Gaussian & unknown-variance converses) | 84 |
+| [`GaussianStopped.lean`](JointRootCert/GaussianStopped.lean) | `law_eq_withDensity`, `wald_identity`, `gauss_transport_finite`, `gauss_stopped_transport`, `llrL_tilt` | Measure-theoretic adaptive Gaussian transcript densities (`Measure.withDensity`), stopped Wald identity, and continuous-observation change-of-measure transportation inequality. | Thm. 2.3, App. N (Gaussian & unknown-variance converses) | 84 |
 | [`RandomisedCore.lean`](JointRootCert/RandomisedCore.lean) | `bkl_integral_convex`, `bkl_integral_le_of_le`, `mono_limit` | Measure-theoretic seed-averaging lift from deterministic adaptive samplers to arbitrary randomized policies via convexity of binary KL (`bkl`). | All randomized lower bounds in Apps. C, D, N | 6 |
 | [`GenKL.lean`](JointRootCert/GenKL.lean) | `klDiv_law_le`, `transport_finite`, `transport_stopped`, `transport_stopped_delta`, `bklE_mean_le_klDiv`, `KinfUp`, `KinfDown` | **Pure shared machinery** (no manuscript theorems): adaptive transcript KL chain rule and censored stopped change-of-measure inequality for *arbitrary* observation laws (no absolute continuity or integrability assumed), plus Honda–Takemura nonparametric boundary divergences $\mathrm{KL}_{\inf}^\pm$ on $[0,1]$ with one-sided Bernoulli comparisons and limit lemmas. | Thm. D.6 (`thm:joint-lower-bound`), Prop. N.6 (`prop:df-lower-bound`) | 149 |
 
@@ -123,30 +123,30 @@ These **13 dedicated modules** (`11,565` LOC, `575` lemmas) plus **4 reusable to
 
 ---
 
-## Part 2 — Main-Text Theorems & Propositions
+## Part 2 — Main-Text Theorems & Core Section 2 Results
 
-Every theoretical result in Section 2 (*Decision-Aware Experimental Design on Search Graphs*, pp. 4–8) of [`manuscript/dag_cert_manuscript.pdf`](../manuscript/dag_cert_manuscript.pdf) is proved in full and restated verbatim in `JointRootCert.Manuscript` ([`Manuscript.lean`](JointRootCert/Manuscript.lean) and [`Manuscript2.lean`](JointRootCert/Manuscript2.lean)).
+Every theorem stated in Section 2 (*Decision-Aware Experimental Design on Search Graphs*, pp. 3–6) of [`manuscript/dag_cert_manuscript.pdf`](../manuscript/dag_cert_manuscript.pdf)—together with the four companion Section 2 pillar results whose full statements sit in Appendices C.7, D.2, E.1, and F.23—is proved in full and restated verbatim in `JointRootCert.Manuscript` ([`Manuscript.lean`](JointRootCert/Manuscript.lean) and [`Manuscript2.lean`](JointRootCert/Manuscript2.lean)).
 
-### Quick Reference Table (All 8 Main-Text Results)
+### Quick Reference Table (4 Main-Text Theorems + 4 Section 2 Pillar Results)
 
 | Manuscript Result (Page & Label) | Core Statement | Proof Module(s) | Reviewer-Index Theorem(s) |
 | :--- | :--- | :--- | :--- |
-| **Theorem 2.1** (p. 4)<br>`thm:bay-main-dual` | Exact ellipsoidal worst-case regret dual $R_t(a)=[\max_{z\notin S(a)} D_t(z,S(a))]_+$ with sparse optimal witness of size $\le \operatorname{rank}(L_t)+1$. | [`Ellipsoid.lean`](JointRootCert/Ellipsoid.lean), [`Sparse.lean`](JointRootCert/Sparse.lean), [`Minimax.lean`](JointRootCert/Minimax.lean) | [`thm_bay_main_dual`](JointRootCert/Manuscript.lean#L66), [`_value`](JointRootCert/Manuscript.lean#L92), [`_sparse`](JointRootCert/Manuscript.lean#L118) |
-| **Theorem 2.2** (p. 5)<br>`thm:t4-finite-sample` | Finite-sample cost bound $C_\tau \le \frac{16 c_{\max}(1+L_\phi^2/\lambda)\beta_{\tau-1}^2}{\varepsilon^2}\log(\det V_\tau/\lambda^d)$ for safeguarded CD-Joint and $1/\gamma$-scaled credit-gated policies. | [`LiteralF1.lean`](JointRootCert/LiteralF1.lean), [`LiteralG3.lean`](JointRootCert/LiteralG3.lean), [`NewMain.lean`](JointRootCert/NewMain.lean) | [`thm_t4_finite_sample`](JointRootCert/Manuscript.lean#L165), [`_gaussian`](JointRootCert/Manuscript.lean#L245), [`_gate`](JointRootCert/Manuscript.lean#L376) |
-| **Proposition 2.3** (p. 6)<br>`prop:main-mixture-separation` | Under identical exact ellipsoidal stopping, mixture acquisition achieves $\mathbb{E}_0[\tau_{\mathrm{mix}}]=O_\delta(1)$ while singleton acquisition requires $\mathbb{E}_0[\tau_{\mathrm{sing}}]=\Theta_\delta(H\log(eH))$. | [`CloseF4.lean`](JointRootCert/CloseF4.lean), [`NewF4.lean`](JointRootCert/NewF4.lean) | [`prop_main_mixture_separation`](JointRootCert/Manuscript2.lean#L82) |
-| **Proposition 2.4** (p. 6)<br>`prop:main-summed-tails` | Summed-tail bound $q_t(a)\le \min(1, \sum_{z\notin S(a)}\overline\Phi(H_t(z,p_z)))$ under Gaussian contrast marginals, preserving conditional error $\le \delta$ at adaptive stopping times without time union bounds. | [`NewST.lean`](JointRootCert/NewST.lean), [`NewMain.lean`](JointRootCert/NewMain.lean) | [`prop_main_summed_tails`](JointRootCert/Manuscript2.lean#L137), [`_violation`](JointRootCert/Manuscript2.lean#L163), [`_stopping`](JointRootCert/Manuscript2.lean#L180), [`_stopping_cond`](JointRootCert/Manuscript2.lean#L223) |
-| **Theorem 2.5** (p. 7)<br>`thm:main-df-lcv` | Model-independent survivor-elimination validation (`DF-LCV-SE`) guarantees $\Pr_\mu(\tau<\infty,\, r_\mu(\hat a)>\varepsilon)\le \delta$ whenever $\sum_j \alpha_j \le \delta$, with zero outsider Bonferroni split. | [`NewDF.lean`](JointRootCert/NewDF.lean), [`CloseDF.lean`](JointRootCert/CloseDF.lean) | [`thm_main_df_lcv`](JointRootCert/Manuscript2.lean#L262), [`_concrete`](JointRootCert/Manuscript2.lean#L302) |
-| **Theorem 2.6** (p. 7)<br>`thm:main-gap-exact` | Variance-sensitive exact certification ($\varepsilon=0$ included): $\delta$-safety ($\le\delta/15$), almost-sure return, and $\sum_i(s_i/g_i^2 + 1/g_i)\log(\cdots)$ cost uniform in $\varepsilon\le\Gamma_0$, including sequential execution. | [`FinalGap.lean`](JointRootCert/FinalGap.lean), [`SeqSched.lean`](JointRootCert/SeqSched.lean), [`SeqSchedb.lean`](JointRootCert/SeqSchedb.lean), [`SeqSched11.lean`](JointRootCert/SeqSched11.lean) | [`thm_main_gap_exact`](JointRootCert/Manuscript2.lean#L426), [`_bernoulli`](JointRootCert/Manuscript2.lean#L507), [`_sequential`](JointRootCert/Manuscript2.lean#L584), [`_returned`](JointRootCert/Manuscript2.lean#L699) |
-| **Proposition 2.7** (p. 8)<br>`prop:main-frontier-soundness` | Sound shared-frontier regret certificate $r_{\mu^*}(a)\le R_t^{\mathrm{grow}}(a)$ on partially revealed implicit DAGs, with monotonicity under nested canonical expansions. | [`CloseGrow.lean`](JointRootCert/CloseGrow.lean), [`NewGrow.lean`](JointRootCert/NewGrow.lean) | [`prop_main_frontier_soundness`](JointRootCert/Manuscript2.lean#L833), [`_mono`](JointRootCert/Manuscript2.lean#L862), [`_convention`](JointRootCert/Manuscript2.lean#L886) |
-| **Theorem 2.8** (p. 8)<br>`thm:main-growing` | Exponential discovery separation on depth-$D$ shared-tree DAGs: best-outcome identification requires $\ge \frac{1}{2}(2^D(1-\delta)-\delta)$ expected expansions while root certification needs $2$ expansions and $O(1+\sigma^2\log(1/\delta))$ measurements. | [`FinalGrow.lean`](JointRootCert/FinalGrow.lean), [`CloseGrow.lean`](JointRootCert/CloseGrow.lean), [`NewGrow.lean`](JointRootCert/NewGrow.lean) | [`thm_main_growing`](JointRootCert/Manuscript2.lean#L932) |
+| **Theorem 2.1** (Main, p. 3)<br>`thm:bay-main-dual` | Exact ellipsoidal worst-case regret dual $R_t(a)=[\max_{z\notin S(a)} D_t(z,S(a))]_+$ with sparse optimal witness of size $\le \operatorname{rank}(L_t)+1$. | [`Ellipsoid.lean`](JointRootCert/Ellipsoid.lean), [`Sparse.lean`](JointRootCert/Sparse.lean), [`Minimax.lean`](JointRootCert/Minimax.lean) | [`thm_bay_main_dual`](JointRootCert/Manuscript.lean#L66), [`_value`](JointRootCert/Manuscript.lean#L92), [`_sparse`](JointRootCert/Manuscript.lean#L118) |
+| **Theorem 2.2** (Main, p. 4)<br>`thm:t4-finite-sample` | Finite-sample cost bound $C_\tau \le \frac{16 c_{\max}(1+L_\phi^2/\lambda)\beta_{\tau-1}^2}{\varepsilon^2}\log(\det V_\tau/\lambda^d)$ for safeguarded CD-Joint and $1/\gamma$-scaled credit-gated policies. | [`LiteralF1.lean`](JointRootCert/LiteralF1.lean), [`LiteralG3.lean`](JointRootCert/LiteralG3.lean), [`NewMain.lean`](JointRootCert/NewMain.lean) | [`thm_t4_finite_sample`](JointRootCert/Manuscript.lean#L165), [`_gaussian`](JointRootCert/Manuscript.lean#L245), [`_gate`](JointRootCert/Manuscript.lean#L376) |
+| **Theorem 2.3** (Main, p. 5)<br>`thm:main-growing` | Exponential discovery separation on depth-$D$ shared-tree DAGs: best-outcome identification requires $\ge \frac{1}{2}(2^D(1-\delta)-\delta)$ expected expansions while root certification needs $2$ expansions and $O(1+\sigma^2\log(1/\delta))$ measurements. | [`FinalGrow.lean`](JointRootCert/FinalGrow.lean), [`CloseGrow.lean`](JointRootCert/CloseGrow.lean), [`NewGrow.lean`](JointRootCert/NewGrow.lean) | [`thm_main_growing`](JointRootCert/Manuscript2.lean#L932) |
+| **Theorem 2.4** (Main, p. 6)<br>`thm:main-df-lcv` | Model-independent survivor-elimination validation (`DF-LCV-SE`) guarantees $\Pr_\mu(\tau<\infty,\, r_\mu(\hat a)>\varepsilon)\le \delta$ whenever $\sum_j \alpha_j \le \delta$, with zero outsider Bonferroni split. | [`NewDF.lean`](JointRootCert/NewDF.lean), [`CloseDF.lean`](JointRootCert/CloseDF.lean) | [`thm_main_df_lcv`](JointRootCert/Manuscript2.lean#L262), [`_concrete`](JointRootCert/Manuscript2.lean#L302) |
+| **Theorem C.7** (cited §2.2, p. 44)<br>`thm:unbounded-mixture-separation` / `prop:main-mixture-separation` | Under identical exact ellipsoidal stopping, mixture acquisition achieves $\mathbb{E}_0[\tau_{\mathrm{mix}}]=O_\delta(1)$ while singleton acquisition requires $\mathbb{E}_0[\tau_{\mathrm{sing}}]=\Theta_\delta(H\log(eH))$. | [`CloseF4.lean`](JointRootCert/CloseF4.lean), [`NewF4.lean`](JointRootCert/NewF4.lean) | [`prop_main_mixture_separation`](JointRootCert/Manuscript2.lean#L82) |
+| **Theorem D.2** (cited §2.3, p. 48)<br>`thm:growing-cancellation` / `prop:main-frontier-soundness` | Sound shared-frontier regret certificate $r_{\mu^*}(a)\le R_t^{\mathrm{grow}}(a)$ on partially revealed implicit DAGs, with monotonicity under nested canonical expansions. | [`CloseGrow.lean`](JointRootCert/CloseGrow.lean), [`NewGrow.lean`](JointRootCert/NewGrow.lean) | [`prop_main_frontier_soundness`](JointRootCert/Manuscript2.lean#L833), [`_mono`](JointRootCert/Manuscript2.lean#L862), [`_convention`](JointRootCert/Manuscript2.lean#L886) |
+| **Theorem E.1** (cited §2.4, p. 61)<br>`thm:summed-tail-qp` / `prop:main-summed-tails` | Summed-tail bound $q_t(a)\le \min(1, \sum_{z\notin S(a)}\overline\Phi(H_t(z,p_z)))$ under Gaussian contrast marginals, preserving conditional error $\le \delta$ at adaptive stopping times without time union bounds. | [`NewST.lean`](JointRootCert/NewST.lean), [`NewMain.lean`](JointRootCert/NewMain.lean) | [`prop_main_summed_tails`](JointRootCert/Manuscript2.lean#L137), [`_violation`](JointRootCert/Manuscript2.lean#L163), [`_stopping`](JointRootCert/Manuscript2.lean#L180), [`_stopping_cond`](JointRootCert/Manuscript2.lean#L223) |
+| **Theorem F.23** (cited §2.4, p. 90)<br>`thm:main-gap-exact` | Variance-sensitive exact certification ($\varepsilon=0$ included): $\delta$-safety ($\le\delta/15$), almost-sure return, and $\sum_i(s_i/g_i^2 + 1/g_i)\log(\cdots)$ cost uniform in $\varepsilon\le\Gamma_0$, including sequential execution. | [`FinalGap.lean`](JointRootCert/FinalGap.lean), [`SeqSched.lean`](JointRootCert/SeqSched.lean), [`SeqSchedb.lean`](JointRootCert/SeqSchedb.lean), [`SeqSched11.lean`](JointRootCert/SeqSched11.lean) | [`thm_main_gap_exact`](JointRootCert/Manuscript2.lean#L426), [`_bernoulli`](JointRootCert/Manuscript2.lean#L507), [`_sequential`](JointRootCert/Manuscript2.lean#L584), [`_returned`](JointRootCert/Manuscript2.lean#L699) |
 
 ---
 
-### Explicit Lean 4 Statements of the 8 Main-Text Results
+### Explicit Lean 4 Statements of the Main-Text & Section 2 Pillar Theorems
 
 Each snippet below shows the exact Lean 4 theorem name and formal conclusion proved in `JointRootCert.Manuscript` (click the header link for the complete elaborated signature with all universe/typeclass binders).
 
-#### 1. Theorem 2.1 (`thm:bay-main-dual`) — [`Manuscript.lean#L66-L142`](JointRootCert/Manuscript.lean#L66-L142)
+#### 1. Theorem 2.1 (`thm:bay-main-dual`, p. 3) — [`Manuscript.lean#L66-L142`](JointRootCert/Manuscript.lean#L66-L142)
 
 ```lean
 -- Exact minimax certificate equivalence (no rank assumption on L):
@@ -165,7 +165,7 @@ theorem thm_bay_main_dual_sparse ... (hS : S.Nonempty) (hβ : 0 ≤ β) (z : Z) 
         Finset.card {y : ↥S | p y ≠ 0} ≤ Module.finrank ℝ ↥(LinearMap.range L) + 1
 ```
 
-#### 2. Theorem 2.2 (`thm:t4-finite-sample`) — [`Manuscript.lean#L165-L410`](JointRootCert/Manuscript.lean#L165-L410)
+#### 2. Theorem 2.2 (`thm:t4-finite-sample`, p. 4) — [`Manuscript.lean#L165-L410`](JointRootCert/Manuscript.lean#L165-L410)
 
 ```lean
 -- Pathwise termination, cumulative cost bound, and (ε, δ)-correctness for safeguarded CD-Joint:
@@ -183,7 +183,34 @@ theorem thm_t4_finite_sample ...
 ```
 *Companions:* `thm_t4_finite_sample_gaussian` (discharges every measurability, coverage, and `liminf` hypothesis jointly for i.i.d. standard Gaussian noise with fixed tie-breaking) and `thm_t4_finite_sample_gate` (the $1/\gamma$ progress-retention / credit-gate clause).
 
-#### 3. Proposition 2.3 (`prop:main-mixture-separation`) — [`Manuscript2.lean#L82-L113`](JointRootCert/Manuscript2.lean#L82-L113)
+#### 3. Theorem 2.3 (`thm:main-growing`, p. 5) — [`Manuscript2.lean#L932-L1020`](JointRootCert/Manuscript2.lean#L932-L1020)
+
+```lean
+-- Exponential discovery-complexity separation on depth-D shared binary-tree DAGs (2^D hidden leaves):
+theorem thm_main_growing ... (hD : 0 < D) (hε0 : 0 ≤ ε) (hε : ε < 75e-3) (hδ : 0 < δ) (hδ4 : δ ≤ 4) :
+    -- Unique tree parent per hidden leaf, AND:
+    -- (a) Any uniformly (ε, δ)-correct best-outcome policy discovers ≥ 2^D(1 - δ) - δ leaves
+    --     (and performs ≥ half as many distinct expansions) in expectation on the base instance;
+    -- (b) CloseGrow.certAlg performs exactly 2 root expansions and 2n ≤ 4 + (6400/49) σ² log(4/δ)
+    --     measurements, certifies action 0 with probability ≥ 1 - δ on the family,
+    --     and is δ-sound for arbitrary private-terminal means.
+```
+
+#### 4. Theorem 2.4 (`thm:main-df-lcv`, p. 6) — [`Manuscript2.lean#L262-L340`](JointRootCert/Manuscript2.lean#L262-L340)
+
+```lean
+-- Model-independent sequential survivor elimination (zero outsider Bonferroni split):
+theorem thm_main_df_lcv ...
+    (hvalid : ∀ j z B, MeasurableSet[𝒢 j] B → μ (B ∩ (null j z ∩ rej j z)) ≤ ENNReal.ofReal (α j) * μ B)
+    (h0 : ∀ ω, surv 0 ω = (supp (act 0 ω))ᶜ)
+    (hstep : ∀ j ω, surv (j + 1) ω = if act (j + 1) ω = act j ω then {z ∈ surv j ω | ω ∉ rej j z} else (supp (act (j + 1) ω))ᶜ)
+    (hsum : ∑' j, ENNReal.ofReal (α j) ≤ ENNReal.ofReal δ) :
+    μ (⋃ J, {ω | NewDF.Incorrect θ ε (supp (act J ω)) ∧ {z ∈ surv J ω | ω ∉ rej J z} = ∅}) ≤
+      ENNReal.ofReal δ
+```
+*Companion:* `thm_main_df_lcv_concrete` discharges `hvalid` for a predictable per-outsider choice among the Hoeffding, empirical-Bernstein, and linear-tilt KL tests (`thm:df-lcv-bounds`) on fresh bounded $[0,1]$ observation blocks.
+
+#### 5. Theorem C.7 (`thm:unbounded-mixture-separation` / `prop:main-mixture-separation`, cited §2.2, p. 44) — [`Manuscript2.lean#L82-L113`](JointRootCert/Manuscript2.lean#L82-L113)
 
 ```lean
 -- Unbounded mixture vs. singleton separation under identical exact ellipsoidal stopping:
@@ -203,7 +230,23 @@ theorem prop_main_mixture_separation {δ : ℝ} (h0 : 0 < δ) (h1 : δ < 1) :
             ∫⁻ ω, (τd (1 / R) δ q hsingR 0 0 ω : ENNReal) ∂NewF4.μ)
 ```
 
-#### 4. Proposition 2.4 (`prop:main-summed-tails`) — [`Manuscript2.lean#L137-L235`](JointRootCert/Manuscript2.lean#L137-L235)
+#### 6. Theorem D.2 (`thm:growing-cancellation` / `prop:main-frontier-soundness`, cited §2.3, p. 48) — [`Manuscript2.lean#L833-L902`](JointRootCert/Manuscript2.lean#L833-L902)
+
+```lean
+-- Sound shared-frontier regret bound on any revealed prefix P of implicit DAG G:
+theorem prop_main_frontier_soundness ...
+    (hroot : ∀ z ∈ G.term, ∃ a, G.Reach (G.act a) z)
+    (hθ : θs ∈ Θ) (hμ : ∀ z, μ z = ev θs (φ z) + δs z)
+    (hsound : ∀ v, P.sink v → ∀ z ∈ G.Zof v, φ z ∈ Φ v ∧ |δs z| ≤ ξ v) :
+    (NewGrow.trueRegret G μ a hZ hS : EReal) ≤ CloseGrow.growRegretMain P ev Θ φ Φ ξ a
+
+-- Monotonicity under one canonical expansion with nested envelopes:
+theorem prop_main_frontier_soundness_mono ...
+    (hnest : ∀ u, G.edge v u → u ∉ P.Vt → Φ u ⊆ Φ v ∧ ξ u ≤ ξ v) :
+    CloseGrow.growRegretMain (P.expand v hv hnt) ev Θ φ Φ ξ a ≤ CloseGrow.growRegretMain P ev Θ φ Φ ξ a
+```
+
+#### 7. Theorem E.1 (`thm:summed-tail-qp` / `prop:main-summed-tails`, cited §2.4, p. 61) — [`Manuscript2.lean#L137-L235`](JointRootCert/Manuscript2.lean#L137-L235)
 
 ```lean
 -- Decision-local posterior violation bound (only Gaussian marginal of each witness contrast needed):
@@ -221,21 +264,7 @@ theorem prop_main_summed_tails_stopping_cond ... (h : P E ≤ ENNReal.ofReal δ 
     P[E | R] ≤ ENNReal.ofReal δ
 ```
 
-#### 5. Theorem 2.5 (`thm:main-df-lcv`) — [`Manuscript2.lean#L262-L340`](JointRootCert/Manuscript2.lean#L262-L340)
-
-```lean
--- Model-independent sequential survivor elimination (zero outsider Bonferroni split):
-theorem thm_main_df_lcv ...
-    (hvalid : ∀ j z B, MeasurableSet[𝒢 j] B → μ (B ∩ (null j z ∩ rej j z)) ≤ ENNReal.ofReal (α j) * μ B)
-    (h0 : ∀ ω, surv 0 ω = (supp (act 0 ω))ᶜ)
-    (hstep : ∀ j ω, surv (j + 1) ω = if act (j + 1) ω = act j ω then {z ∈ surv j ω | ω ∉ rej j z} else (supp (act (j + 1) ω))ᶜ)
-    (hsum : ∑' j, ENNReal.ofReal (α j) ≤ ENNReal.ofReal δ) :
-    μ (⋃ J, {ω | NewDF.Incorrect θ ε (supp (act J ω)) ∧ {z ∈ surv J ω | ω ∉ rej J z} = ∅}) ≤
-      ENNReal.ofReal δ
-```
-*Companion:* `thm_main_df_lcv_concrete` discharges `hvalid` for a predictable per-outsider choice among the Hoeffding, empirical-Bernstein, and linear-tilt KL tests (`thm:df-lcv-bounds`) on fresh bounded $[0,1]$ observation blocks.
-
-#### 6. Theorem 2.6 (`thm:main-gap-exact`) — [`Manuscript2.lean#L426-L809`](JointRootCert/Manuscript2.lean#L426-L809)
+#### 8. Theorem F.23 (`thm:main-gap-exact`, cited §2.4, p. 90) — [`Manuscript2.lean#L426-L809`](JointRootCert/Manuscript2.lean#L426-L809)
 
 ```lean
 -- Four-clause variance-sensitive exact certification (including ε = 0 and uniform bound for ε ≤ Γ₀):
@@ -253,60 +282,31 @@ theorem thm_main_gap_exact ... (hK2 : 2 ≤ K) (hε : 0 ≤ ε) (hε4 : ε ≤ 1
 ```
 *Companions:* `thm_main_gap_exact_bernoulli` (product Bernoulli space, no observation-contract hypotheses), `thm_main_gap_exact_sequential` / `_driven` / `_streams_sequential` (state-machine sequential execution counting sequential observations), and `thm_main_gap_exact_returned` / `_returned_sequential` (safety directly on the action output by the sequential run).
 
-#### 7. Proposition 2.7 (`prop:main-frontier-soundness`) — [`Manuscript2.lean#L833-L902`](JointRootCert/Manuscript2.lean#L833-L902)
-
-```lean
--- Sound shared-frontier regret bound on any revealed prefix P of implicit DAG G:
-theorem prop_main_frontier_soundness ...
-    (hroot : ∀ z ∈ G.term, ∃ a, G.Reach (G.act a) z)
-    (hθ : θs ∈ Θ) (hμ : ∀ z, μ z = ev θs (φ z) + δs z)
-    (hsound : ∀ v, P.sink v → ∀ z ∈ G.Zof v, φ z ∈ Φ v ∧ |δs z| ≤ ξ v) :
-    (NewGrow.trueRegret G μ a hZ hS : EReal) ≤ CloseGrow.growRegretMain P ev Θ φ Φ ξ a
-
--- Monotonicity under one canonical expansion with nested envelopes:
-theorem prop_main_frontier_soundness_mono ...
-    (hnest : ∀ u, G.edge v u → u ∉ P.Vt → Φ u ⊆ Φ v ∧ ξ u ≤ ξ v) :
-    CloseGrow.growRegretMain (P.expand v hv hnt) ev Θ φ Φ ξ a ≤ CloseGrow.growRegretMain P ev Θ φ Φ ξ a
-```
-
-#### 8. Theorem 2.8 (`thm:main-growing`) — [`Manuscript2.lean#L932-L1020`](JointRootCert/Manuscript2.lean#L932-L1020)
-
-```lean
--- Exponential discovery-complexity separation on depth-D shared binary-tree DAGs (2^D hidden leaves):
-theorem thm_main_growing ... (hD : 0 < D) (hε0 : 0 ≤ ε) (hε : ε < 75e-3) (hδ : 0 < δ) (hδ4 : δ ≤ 4) :
-    -- Unique tree parent per hidden leaf, AND:
-    -- (a) Any uniformly (ε, δ)-correct best-outcome policy discovers ≥ 2^D(1 - δ) - δ leaves
-    --     (and performs ≥ half as many distinct expansions) in expectation on the base instance;
-    -- (b) CloseGrow.certAlg performs exactly 2 root expansions and 2n ≤ 4 + (6400/49) σ² log(4/δ)
-    --     measurements, certifies action 0 with probability ≥ 1 - δ on the family,
-    --     and is δ-sound for arbitrary private-terminal means.
-```
-
 ---
 
 ## Part 3 — Supplementary Appendices Coverage (Appendices A–S)
 
-All **141 supplementary numbered results** live in the 11 theory appendices (Appendices A–F and N–R; Appendices G–M and S are experimental/benchmark appendices with 0 formal theorem environments). See **[`RESULTS_INDEX.md`](RESULTS_INDEX.md)** for the complete 149-row theorem-by-theorem mapping in exact manuscript order.
+All **142 supplementary numbered results** live in the 11 theory appendices (Appendices A–F and N–R; Appendices G–M and S are experimental/benchmark appendices with 0 formal theorem environments). See **[`RESULTS_INDEX.md`](RESULTS_INDEX.md)** for the complete 146-row theorem-by-theorem mapping in exact manuscript order.
 
 | Appendix | Title | Results | Status | Primary Lean Modules |
 | :--- | :--- | :---: | :--- | :--- |
-| **Main Text** | Decision-Aware Experimental Design on Search Graphs (§2, pp. 4–8) | **8** | 8 proved | `Ellipsoid`, `Sparse`, `LiteralF1/G3`, `CloseF4`, `NewST`, `NewDF/CloseDF`, `FinalGap/SeqSched*`, `CloseGrow/FinalGrow` |
-| **App. A** | Mathematical Foundations of Joint Root Certification (pp. 25–27) | **5** | 5 proved | `JointSet`, `Rectangular`, `FeatureHull`, `NewMain`, `LiteralABC` |
-| **App. B** | Decision-Directed Experimental Design (pp. 28–39) | **10** | 10 proved | `ActiveWidth`, `ActiveBounds`, `Restart`, `Assembly`, `Completions2`, `NewMA`, `CloseMA`, `FinalDF` |
-| **App. C** | Mixture Witnesses and Acquisition Complexity (pp. 40–47) | **8** | 7 proved, 1 partial | `NewMA`, `NewF4`, `CloseF4` |
-| **App. D** | Decision-Directed Discovery in Growing Search Graphs (pp. 48–60) | **9** | 9 proved | `NewGrow`, `CloseGrow`, `FinalGrow`, `FinalJLB`, `FinalHybrid`, `CloseST`, `FinalST` |
-| **App. E** | Decision-Local Statistical Certification (pp. 61–70) | **9** | 8 proved, 1 partial | `SelfNormalized`, `Coverage`, `EmpiricalBernstein`, `NewST`, `NewDF`, `CloseDF`, `FinalDF` |
-| **App. F** | Instance-Dependent Certification Complexity (pp. 71–96) | **29** | 29 proved | `NewDFb`, `NewC10`, `CloseC10`, `NewC12`, `CloseC12`, `CloseGap`, `FinalC11`, `FinalGap`, `SeqSched*` |
+| **Main Text** | Decision-Aware Experimental Design on Search Graphs (§2, pp. 3–6) | **4** | 4 proved | `Ellipsoid`, `Sparse`, `LiteralF1/G3`, `FinalGrow`, `NewDF/CloseDF` |
+| **App. A** | Mathematical Foundations of Joint Root Certification (pp. 22–25) | **5** | 5 proved | `JointSet`, `Rectangular`, `FeatureHull`, `NewMain`, `LiteralABC` |
+| **App. B** | Decision-Directed Experimental Design (pp. 26–38) | **10** | 10 proved | `ActiveWidth`, `ActiveBounds`, `Restart`, `Assembly`, `Completions2`, `NewMA`, `CloseMA`, `FinalDF` |
+| **App. C** | Mixture Witnesses and Acquisition Complexity (pp. 39–46) | **8** | 7 proved, 1 partial | `NewMA`, `NewF4`, `CloseF4` |
+| **App. D** | Decision-Directed Discovery in Growing Search Graphs (pp. 47–59) | **9** | 9 proved | `NewGrow`, `CloseGrow`, `FinalGrow`, `FinalJLB`, `FinalHybrid`, `CloseST`, `FinalST` |
+| **App. E** | Decision-Local Statistical Certification (pp. 60–69) | **9** | 8 proved, 1 partial | `SelfNormalized`, `Coverage`, `EmpiricalBernstein`, `NewST`, `NewDF`, `CloseDF`, `FinalDF` |
+| **App. F** | Instance-Dependent Certification Complexity (pp. 70–95) | **30** | 30 proved | `NewDFb`, `NewC10`, `CloseC10`, `NewC12`, `CloseC12`, `CloseGap`, `FinalC11`, `FinalGap`, `SeqSched*` |
 | **App. N** | Information-Theoretic Limits and Optimal Allocation (pp. 175–203) | **24** | 24 proved | `BernoulliInfo/Limit/Upper`, `GaussianInfo/Finite/Upper/Tracking`, `UnknownVariance*`, `Discovery`, `GenKL`, `FinalDFLB`, `Randomised*` |
 | **App. O** | Certification Along Prescribed Search Trajectories (pp. 204–221) | **19** | 19 proved | `PassiveRetirement`, `RootPUCT`, `RecursivePUCT`, `MonitorWork`, `UCTWork`, `FunnelUCT`, `ParityGrid`, `CoreCovers` |
 | **App. P** | Structural and Intrinsic-Information Certificates (pp. 222–240) | **19** | 16 proved, 3 partial | `NewST`, `CloseST`, `FinalST`, `NewV13b`, `NewV13e`, `CloseV13`, `FinalV13` |
 | **App. Q** | Extensions and Scope Boundaries (pp. 241–244) | **2** | 2 proved | `NewGrow`, `NewMain` |
 | **App. R** | Computational Algorithms and Numerical Certification (pp. 245–249) | **7** | 7 proved | `Representation`, `CostModel`, `CostEngines`, `HeapImpl`, `DagRetire`, `RunMerge`, `EngineFinal`, `RetireFinal`, `DualCoverFinal` |
-| **Total** | **Main Text + All Appendices** | **149** | **144 proved, 5 partial, 0 open** | **141 modules (`177,678` LOC, `6,698` lemmas, `459` index theorems)** |
+| **Total** | **Main Text + All Appendices** | **146** | **141 proved, 5 partial, 0 open** | **141 modules (`177,678` LOC, `6,698` lemmas, `459` index theorems)** |
 
 ### Scope of the 5 `partial` Results (Zero Open Mathematics)
 
-All mathematical claims across all 149 results are proved. The 5 results marked `partial` omit strictly non-mathematical, qualitative, or machine-model clauses:
+All mathematical claims across all 146 numbered results are proved. The 5 results marked `partial` omit strictly non-mathematical, qualitative, or machine-model clauses:
 
 1. **`prop:f5-production-audit` (App. C):** Both the $\Omega(R^2)$ terminal-only lower bound and the positive-probability safeguard discrepancy are proved in full; only the prose claims about Python source files (`dagcert/acquisition.py`, `dagcert/adaptive_ma.py`) cannot be formalized in Lean.
 2. **`thm:projected-score-nuisance` (App. E):** Part (a) (projected-score coverage and exact support) and the formal identities of (b) (nuisance floor, Schur block inverse, $\delta/2+\delta/2$ hybrid union) are proved; only qualitative prose remarks in (b) and a code reference are omitted.

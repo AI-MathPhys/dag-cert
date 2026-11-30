@@ -12,7 +12,7 @@ Official Python library (`dagcert` v2.0.0), complete experimental suite (`experi
 > **Certify the Decision, Not the Outcome: Bayesian Experimental Design on Search Graphs**  
 > Aurélien Pélissier
 
-- **Manuscript (257 pp., 34 figures, 109 tables, Appendices A–S):** [`manuscript/dag_cert_manuscript.pdf`](https://github.com/AI-MathPhys/dag-cert/blob/main/manuscript/dag_cert_manuscript.pdf) (LaTeX source: [`manuscript/dag_cert_manuscript.tex`](https://github.com/AI-MathPhys/dag-cert/blob/main/manuscript/dag_cert_manuscript.tex); standalone LaTeX repo: [`Aurelien-Pelissier/dag-uct-latex`](https://github.com/Aurelien-Pelissier/dag-uct-latex)).
+- **Manuscript (257 pp., 34 figures, 108 tables, Appendices A–S):** [`manuscript/dag_cert_manuscript.pdf`](https://github.com/AI-MathPhys/dag-cert/blob/main/manuscript/dag_cert_manuscript.pdf) (LaTeX source: [`manuscript/dag_cert_manuscript.tex`](https://github.com/AI-MathPhys/dag-cert/blob/main/manuscript/dag_cert_manuscript.tex); standalone LaTeX repo: [`Aurelien-Pelissier/dag-uct-latex`](https://github.com/Aurelien-Pelissier/dag-uct-latex)).
 - **Complete artifact-to-paper map:** [`REPRODUCIBILITY.md`](https://github.com/AI-MathPhys/dag-cert/blob/main/REPRODUCIBILITY.md) maps every main panel, supplementary figure (Figures 1–33), and table to its executable script under `experiment/` and SHA-256-verified archive under `results/` (**100% coverage, zero missing experiments**).
 - **Lean 4 formalization:** Complete machine-checked proofs of the manuscript's theoretical statements and reusable Mathlib extensions are provided in [`lean/`](https://github.com/AI-MathPhys/dag-cert/blob/main/lean/README.md).
 
@@ -32,10 +32,10 @@ Many sequential decision spaces—combinatorial protein engineering, agentic wor
   <img src="https://raw.githubusercontent.com/AI-MathPhys/dag-cert/main/figures/fig1_joint_root_certification_framework.png" width="98%" alt="Joint Root Certification framework overview"/>
 </p>
 
-1. **Exact Decision Geometry (§2.2, App. A):** Evaluating all outcomes under one common parameter cancels shared continuations from root regret. Over a correlated Gaussian or fixed-feature ellipsoid, worst-case decision regret admits an exact sparse conic minimax dual supported on at most $\operatorname{rank}(L_t)+1$ retained witnesses (Theorem 2.1).
-2. **What to Measure? (§2.3, Apps. B–C):** **CD-Joint** and credit-gated **Adaptive LMA-CD** (Algorithm 1) target active outside–inside contrasts—canceling nuisance directions via witness mixtures (Proposition 2.3), exploiting informative low-valued proxies, and banking relative contrast progress ($\gamma = 0.75$) for witness discovery while guaranteeing a finite-sample cost bound within $1/\gamma$ of exact CD-Joint (Theorem 2.2).
-3. **Where to Explore? (§2.5, Apps. D, P):** In large implicit DAGs that cannot be enumerated upfront, **shared-frontier cancellation** (Proposition 2.7) discards entire unexplored subtrees reachable from a candidate root. **Growing CD-Joint** and zero-tuning **Joint-Cost CD-Joint** unify graph expansion and noisy measurement, achieving an exponential $O(1)$ vs. $\Omega(2^D)$ discovery separation over outcome identification (Theorem 2.8).
-4. **When to Stop? (§2.4, Apps. E–F):** Decision-local **Summed Tails** ($Q_t(a) = \sum_{z \notin S(a)} \overline\Phi(H_t(z, p_z)) \le \delta$, Proposition 2.4) with homogeneous-QP witness mixtures (plus online **LOO-Spike** calibration) accelerates stopping by $6\times$–$160\times$ under well-specified models, while **DF-LCV-SE** (Theorem 2.5) and variance-sensitive exact certification (Theorem 2.6) decouple GP-guided design from statistical validity by validating frozen contrasts on fresh bounded $[0,1]$ observations with zero outsider Bonferroni penalty.
+1. **Exact Decision Geometry (§2.1, App. A):** Evaluating all outcomes under one common parameter cancels shared continuations from root regret. Over a correlated Gaussian or fixed-feature ellipsoid, worst-case decision regret admits an exact sparse conic minimax dual supported on at most $\operatorname{rank}(L_t)+1$ retained witnesses (Theorem 2.1).
+2. **What to Measure? (§2.2, Apps. B–C):** **CD-Joint** and credit-gated **Adaptive LMA-CD** (Algorithm 1) target active outside–inside contrasts—canceling nuisance directions via witness mixtures (Theorem C.7), exploiting informative low-valued proxies, and banking relative contrast progress ($\gamma = 0.75$) for witness discovery while guaranteeing a finite-sample cost bound within $1/\gamma$ of exact CD-Joint (Theorem 2.2).
+3. **Where to Explore? (§2.3, Apps. D, P):** In large implicit DAGs that cannot be enumerated upfront, **shared-frontier cancellation** (Theorem D.2) discards entire unexplored subtrees reachable from a candidate root. **Growing CD-Joint** and zero-tuning **Joint-Cost CD-Joint** unify graph expansion and noisy measurement, achieving an exponential $O(1)$ vs. $\Omega(2^D)$ discovery separation over outcome identification (Theorem 2.3).
+4. **When to Stop? (§2.4, Apps. E–F):** Decision-local **Summed Tails** ($Q_t(a) = \sum_{z \notin S(a)} \overline\Phi(H_t(z, p_z)) \le \delta$, Theorem E.1) with homogeneous-QP witness mixtures (plus online **LOO-Spike** calibration) accelerates stopping by $6\times$–$160\times$ under well-specified models, while **DF-LCV-SE** (Theorem 2.4) and variance-sensitive exact certification (Theorem F.23) decouple GP-guided design from statistical validity by validating frozen contrasts on fresh bounded $[0,1]$ observations with zero outsider Bonferroni penalty.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/AI-MathPhys/dag-cert/main/figures/fig2_unified_results.png" width="98%" alt="Unified experimental results across synthetic graphs, proteins, agentic workflows, and SameGame"/>
@@ -102,9 +102,9 @@ kernel = 0.04 * np.exp(-np.abs(idx[:, None] - idx[None, :]) / 2.5) + 0.005 * np.
 
 for policy, stopping in (
     ("adaptive_lma_cd", "credible_ellipsoid"),         # Rank-corrected sqrt(chi2_{r, 1-delta})
-    ("tail_coupled_lma_cd", "summed_tails"),           # Decision-local summed tails (Prop. 2.4)
+    ("tail_coupled_lma_cd", "summed_tails"),           # Decision-local summed tails (Thm. E.1)
     ("tail_coupled_lma_cd", "loo_calibrated_summed_tails"),  # Online LOO-Spike calibration
-    ("tail_coupled_lma_cd", "df_lcv_se"),              # Model-independent fresh [0,1] validation (Thm. 2.5)
+    ("tail_coupled_lma_cd", "df_lcv_se"),              # Model-independent fresh [0,1] validation (Thm. 2.4)
 ):
     rng = np.random.default_rng(2026)
     obs = (
@@ -118,7 +118,7 @@ for policy, stopping in (
     )
     print(f"{stopping:28s} | cert={res.certified} | action={res.action} | evals={res.steps}")
 
-# 3. Implicit growing DAG discovery with shared-frontier cancellation (Theorem 2.8)
+# 3. Implicit growing DAG discovery with shared-frontier cancellation (Theorem 2.3)
 implicit = SharedPlateauSeparationDAG(depth=10)
 res_grow = run_growing_campaign(implicit, policy="growing_cd_joint", epsilon=0.05, delta=0.05, seed=7)
 print(f"Growing CD-Joint: action={res_grow.recommended_root}, expansions={res_grow.n_expansions} / {implicit.total_leaf_count} hidden leaves")
@@ -159,11 +159,11 @@ Runnable examples in [`examples/`](https://github.com/AI-MathPhys/dag-cert/tree/
 
 | Manuscript Evidence | Headline Result | Suite Key(s) |
 |---|---|---|
-| §3.2, Fig. 2a/d/e; App. H | **Matched ellipsoidal BED (`n=1,000`):** `Adaptive LMA-CD` (**2,018** evals, 100%) and `CD-Joint` (**2,336**, 100%) beat `Correlated KG` (**4,953**, 97.5%) and generic BO (`GP-UCB/TS/EI`, 0%); `18.4×` Bernoulli overlap reduction on identical TA-UCT traces; **293×** terminal-only mixture separation over singletons at fixed $\varepsilon=0.25$ | `v15_synth`, `v18_adapt`, `exp1`, `v35_psep` |
-| §3.3, Fig. 2b; Apps. H.7, J | **Measured GB1 (50 templates, `n=1,000`) & TmTrpB (21 templates, `n=1,050`):** under full $\sqrt{\chi^2_{r,0.95}}$ ellipsoid (`0` false certs), TmTrpB `Adaptive LMA-CD` **3,318** & `CD-Joint` **3,631** (100%) vs. `KG` **9,375** (85.7%); GB1 `CD-Joint` **23,314** (19.4%) & fresh-dual `Adaptive LMA-CD` **23,902** (13.2%) vs. `KG` 0%. Under `Summed Tails` on GB1 (`100%` cert), fresh `Adaptive LMA-CD` stops in **931** assays (`4.0%` err, **2.42×** vs. `CD-Joint`) | `v15_prot`, `v18_adapt`, `v39_gb1lma`, `v24_protloc` |
-| §3.4, Fig. 2c; App. K | **Agentic Workflows (WorFBench `n=1,000`):** `GP-OS/GP-Root-Info` (**1,012/1,014**), `Adaptive LMA-CD` (**1,181**, 655k tok), `CD-Joint` (**1,754**) vs. `KG` (**3,564**); live uncached Qwen3-0.6B certifies **36/36** campaigns in median **24** evals | `v15_worf`, `v18_adapt`, `v11_2` |
-| §3.5, Table 1, Fig. 2f–g; Apps. I, L | **Localized & Distribution-Free Certification:** `Summed Tails` cuts cost **6×–160×** under matched GP (`0–2%` conditional error); model-independent **`DF-LCV-SE`** achieves **0 false certificates** across all measured cohorts while cutting assays **1.37×–3.36×** vs. `DF-OS` (**4.9×–8.1×** of the exact nonparametric `[0,1]` Honda–Takemura KL verification lower bound vs. `11.2×–19.1×` for `DF-OS`); online `LOO-Spike` calibration tames TmTrpB errors to $\le 4.8\%$ while exposing unvisited-peak limits | `v23_loc`, `v32_dflcv`, `v33_pareto`, `v37_dflb`, `v38_loocal` |
-| §3.6, Fig. 2h–i; App. M | **Growing Implicit DAGs & Policy-Independent SameGame Certification:** **35 vs. 2,071** expansions at depth 12 ($O(1)$ vs. $\Omega(2^D)$); **4.80×** fewer assays on 10-site proteins ($|Z^*|=2.41\times 10^9$); **450-board matched-trajectory SameGame ablation (`v40`, `0/827,468` dominance violations, `1,033/1,033` BFS checks, `0/4,050` FC):** switching only the monitor (`Marg.-DAG -> Joint-DAG`) lifts held-out certification by **+34.0 to +42.3 pp (2.47×–2.72×)** across `PW-UCT`, `Best-First B&B`, and `Growing CD-Joint`, reaching **6.34×–10.66×** in overlap quartile $Q_4$ | `v16_*`, `v19_jcost`, `v20_real`, `v40_sgcert`, `v34_icomp`, `v36_sinter` |
+| §3.1, Fig. 2a/d/e; App. H | **Matched ellipsoidal BED (`n=1,000`):** `Adaptive LMA-CD` (**2,018** evals, 100%) and `CD-Joint` (**2,336**, 100%) beat `Correlated KG` (**4,953**, 97.5%) and generic BO (`GP-UCB/TS/EI`, 0%); `18.4×` Bernoulli overlap reduction on identical TA-UCT traces; **293×** terminal-only mixture separation over singletons at fixed $\varepsilon=0.25$ | `v15_synth`, `v18_adapt`, `exp1`, `v35_psep` |
+| §3.2, Fig. 2b; Apps. H.7, J | **Measured GB1 (50 templates, `n=1,000`) & TmTrpB (21 templates, `n=1,050`):** under full $\sqrt{\chi^2_{r,0.95}}$ ellipsoid (`0` false certs), TmTrpB `Adaptive LMA-CD` **3,318** & `CD-Joint` **3,631** (100%) vs. `KG` **9,375** (85.7%); GB1 `CD-Joint` **23,314** (19.4%) & fresh-dual `Adaptive LMA-CD` **23,902** (13.2%) vs. `KG` 0%. Under `Summed Tails` on GB1 (`100%` cert), fresh `Adaptive LMA-CD` stops in **931** assays (`4.0%` err, **2.42×** vs. `CD-Joint`) | `v15_prot`, `v18_adapt`, `v39_gb1lma`, `v24_protloc` |
+| §3.3, Fig. 2c; App. K | **Agentic Workflows (WorFBench `n=1,000`):** `GP-OS/GP-Root-Info` (**1,012/1,014**), `Adaptive LMA-CD` (**1,181**, 655k tok), `CD-Joint` (**1,754**) vs. `KG` (**3,564**); live uncached Qwen3-0.6B certifies **36/36** campaigns in median **24** evals | `v15_worf`, `v18_adapt`, `v11_2` |
+| §3.4, Table 1, Fig. 2f–g; Apps. I, L | **Localized & Distribution-Free Certification:** `Summed Tails` cuts cost **6×–160×** under matched GP (`0–2%` conditional error); model-independent **`DF-LCV-SE`** achieves **0 false certificates** across all measured cohorts while cutting assays **1.37×–3.36×** vs. `DF-OS` (**4.9×–8.1×** of the exact nonparametric `[0,1]` Honda–Takemura KL verification lower bound vs. `11.2×–19.1×` for `DF-OS`); online `LOO-Spike` calibration tames TmTrpB errors to $\le 4.8\%$ while exposing unvisited-peak limits | `v23_loc`, `v32_dflcv`, `v33_pareto`, `v37_dflb`, `v38_loocal` |
+| §3.5, Fig. 2h–i; App. M | **Growing Implicit DAGs & Policy-Independent SameGame Certification:** **35 vs. 2,071** expansions at depth 12 ($O(1)$ vs. $\Omega(2^D)$); **4.80×** fewer assays on 10-site proteins ($|Z^*|=2.41\times 10^9$); **450-board matched-trajectory SameGame ablation (`v40`, `0/827,468` dominance violations, `1,033/1,033` BFS checks, `0/4,050` FC):** switching only the monitor (`Marg.-DAG -> Joint-DAG`) lifts held-out certification by **+34.0 to +42.3 pp (2.47×–2.72×)** across `PW-UCT`, `Best-First B&B`, and `Growing CD-Joint`, reaching **6.34×–10.66×** in overlap quartile $Q_4$ | `v16_*`, `v19_jcost`, `v20_real`, `v40_sgcert`, `v34_icomp`, `v36_sinter` |
 | Apps. Q–S | **Compute & Scope Boundaries:** Native C++17 B&B gives **31×–82×** end-to-end speedup; zero-shared-code oracle audit passes **5/5** checks; adversarial MIN–MAX opposing-mixture certification yields up to **169×** speedup (`0/18,795` FC) | `v10_1`, `v11_3`, `v28_minmax` |
 
 ---
@@ -222,7 +222,7 @@ python experiment/run_all.py summaries --only v14
 python experiment/run_all.py benchmark --domain cross_domain --only v37_dflb
 ```
 
-- **Reproducing Manuscript Results:** See [`REPRODUCIBILITY.md`](https://github.com/AI-MathPhys/dag-cert/blob/main/REPRODUCIBILITY.md) for the complete figure-by-figure and suite-by-suite mapping across all 34 figures, 109 tables, and Appendices A–S.
+- **Reproducing Manuscript Results:** See [`REPRODUCIBILITY.md`](https://github.com/AI-MathPhys/dag-cert/blob/main/REPRODUCIBILITY.md) for the complete figure-by-figure and suite-by-suite mapping across all 34 figures, 108 tables, and Appendices A–S.
 - **Lean 4 Formalization:** Complete machine-checked proofs and standalone Mathlib extensions live in [`lean/`](https://github.com/AI-MathPhys/dag-cert/blob/main/lean/README.md).
 
 ---

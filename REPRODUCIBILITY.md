@@ -1,6 +1,6 @@
 # Reproducibility Guide & Complete Artifact Map
 
-This document maps **every figure (Graphical Abstract + Figures 1–33)** and **every experimental suite (passive-UCT `v1` + 76 suites `v2`–`v40`)** of **Certify the Decision, Not the Outcome: Bayesian Experimental Design on Search Graphs** ([`manuscript/dag_cert_manuscript.pdf`](manuscript/dag_cert_manuscript.pdf), 257 pages, 109 tables, Appendices A–S) to its executable script under `experiment/`, its SHA-256-verified archive under `results/`, and its reproduction command via `experiment/run_all.py`.
+This document maps **every figure (Graphical Abstract + Figures 1–33)** and **every experimental suite (passive-UCT `v1` + 76 suites `v2`–`v40`)** of **Certify the Decision, Not the Outcome: Bayesian Experimental Design on Search Graphs** ([`manuscript/dag_cert_manuscript.pdf`](manuscript/dag_cert_manuscript.pdf), 257 pages, 108 tables, Appendices A–S) to its executable script under `experiment/`, its SHA-256-verified archive under `results/`, and its reproduction command via `experiment/run_all.py`.
 
 **Coverage status: 100% complete — zero missing experiments, logs, figures, or verification manifests.**
 
@@ -10,17 +10,17 @@ This document maps **every figure (Graphical Abstract + Figures 1–33)** and **
 
 | Section / Appendix | Title | Pages |
 |---|---|---:|
-| **Main Paper** | Introduction (§1), Framework (§2), Experiments (§3), Outlook (§4), Statements & References | 1–24 |
-| *Part I* — **App. A** | Mathematical Foundations of Joint Root Certification | 25–27 |
-| *Part I* — **App. B** | Decision-Directed Experimental Design | 28–39 |
-| *Part I* — **App. C** | Mixture Witnesses and Acquisition Complexity | 40–47 |
-| *Part I* — **App. D** | Decision-Directed Discovery in Growing Search Graphs | 48–60 |
-| *Part I* — **App. E** | Decision-Local Statistical Certification | 61–70 |
-| *Part I* — **App. F** | Instance-Dependent Certification Complexity | 71–96 |
-| *Part II* — **App. G** | Experimental Protocols and Evaluation Methodology | 97–98 |
-| *Part II* — **App. H** | Controlled Experiments on Decision Geometry and Acquisition (`v12`, `v15_synth`, `v17`, `v17b`, `v18`, `v21`, `v27`, `v29`, `v35`, `v39`, `exp1`, `e0`–`e2`, `v8_3`, `exp5`–`exp11`, `v8_6`) | 99–123 |
-| *Part II* — **App. I** | Interactions Between Acquisition and Stopping (`v23`, `v24`, `v33`) | 124–130 |
-| *Part II* — **App. J** | Certification on Measured Protein Fitness Landscapes (`v13`, `v14`, `v15_prot`, `v11_1`, `v8_1`, `e3`, `exp12`–`exp15`) | 131–141 |
+| **Main Paper** | Introduction (§1), Framework (§2), Experiments (§3), Outlook (§4), Statements & References | 1–21 |
+| *Part I* — **App. A** | Mathematical Foundations of Joint Root Certification | 22–25 |
+| *Part I* — **App. B** | Decision-Directed Experimental Design | 26–38 |
+| *Part I* — **App. C** | Mixture Witnesses and Acquisition Complexity | 39–46 |
+| *Part I* — **App. D** | Decision-Directed Discovery in Growing Search Graphs | 47–59 |
+| *Part I* — **App. E** | Decision-Local Statistical Certification | 60–69 |
+| *Part I* — **App. F** | Instance-Dependent Certification Complexity | 70–95 |
+| *Part II* — **App. G** | Experimental Protocols and Evaluation Methodology | 96–97 |
+| *Part II* — **App. H** | Controlled Experiments on Decision Geometry and Acquisition (`v12`, `v15_synth`, `v17`, `v17b`, `v18`, `v21`, `v27`, `v29`, `v35`, `v39`, `exp1`, `e0`–`e2`, `v8_3`, `exp5`–`exp11`, `v8_6`) | 98–122 |
+| *Part II* — **App. I** | Interactions Between Acquisition and Stopping (`v23`, `v24`, `v33`) | 123–129 |
+| *Part II* — **App. J** | Certification on Measured Protein Fitness Landscapes (`v13`, `v14`, `v15_prot`, `v11_1`, `v8_1`, `e3`, `exp12`–`exp15`) | 130–141 |
 | *Part II* — **App. K** | Agentic Workflow Optimization (`v15_worf`, `v11_2`, `v10_3`, `v8_5`, `e4`) | 142–146 |
 | *Part II* — **App. L** | Reliable Certification Under Model Misspecification (`e5`, `v8_1`, `v10_2`, `v32`, `v37`, `v38`) | 147–154 |
 | *Part II* — **App. M** | Decision-Directed Discovery in Large Search Spaces (`v16`, `v19`, `v20`, `v22`, `v25`, `v26`, `v30`, `v31`, `v34`, `v36`, `v40`) | 155–174 |
@@ -62,34 +62,34 @@ python experiment/run_all.py figures     # Regenerate all 31 data-driven manuscr
 |---|---:|---|---|
 | **Graphical Abstract** | 1 | `decision_vs_outcome_graphical_abstract.pdf` | Conceptual overview (Section 1) |
 | **Fig. 1** | 4 | `fig1_joint_root_certification_framework.pdf` | Framework schematic (Section 2, worked example in `examples/quickstart_cd_joint.py`) |
-| **Fig. 2** | 10 | `fig2_unified_results.pdf` | Panel-by-panel verified archives:<br>**(a)** Synthetic 8-method ellipsoid + DF (`v15_synth`, `v18_adapt`, `v32_dflcv`)<br>**(b)** GB1-50 & TmTrpB-21 8-method ellipsoid + DF (`v15_prot`, `v18_adapt`, `v39_gb1lma`, `v32_dflcv`)<br>**(c)** WorFBench 8-method ellipsoid + DF (`v15_worf`, `v18_adapt`, `v32_dflcv`)<br>**(d)** Structural overlap Bernoulli ratio (`exp1`)<br>**(e)** Terminal-only mixture separation & TmTrpB ablation (`v35_psep`, `v17_phaseb`)<br>**(f)** Decision-local summed tails vs. full ellipsoid (`v23_loc`)<br>**(g)** Exact `[0,1]` DF KL verification reference (`v37_dflb`, `v32_dflcv`)<br>**(h)** Expanding DAG shared-subtree separation (`v16_scale`)<br>**(i)** Policy-independent 450-board SameGame certification (`v40_sgcert`) |
+| **Fig. 2** | 7 | `fig2_unified_results.pdf` | Panel-by-panel verified archives:<br>**(a)** Synthetic 8-method ellipsoid + DF (`v15_synth`, `v18_adapt`, `v32_dflcv`)<br>**(b)** GB1-50 & TmTrpB-21 8-method ellipsoid + DF (`v15_prot`, `v18_adapt`, `v39_gb1lma`, `v32_dflcv`)<br>**(c)** WorFBench 8-method ellipsoid + DF (`v15_worf`, `v18_adapt`, `v32_dflcv`)<br>**(d)** Structural overlap Bernoulli ratio (`exp1`)<br>**(e)** Terminal-only mixture separation & TmTrpB ablation (`v35_psep`, `v17_phaseb`)<br>**(f)** Decision-local summed tails vs. full ellipsoid (`v23_loc`)<br>**(g)** Exact `[0,1]` DF KL verification reference (`v37_dflb`, `v32_dflcv`)<br>**(h)** Expanding DAG shared-subtree separation (`v16_scale`)<br>**(i)** Policy-independent 450-board SameGame certification (`v40_sgcert`) |
 
 ### Supplementary Data Figures (All 31 regenerated by `python experiment/run_all.py figures`)
 
 | Manuscript Figure | Page | File (`figures/`) | Backing Suite Key(s) |
 |---|---:|---|---|
-| **Fig. 3** (App. H) | 99 | `fig2_main_results.pdf` | `exp1`, `e0`, `v14`, `v13` |
-| **Fig. 4** (App. H.1) | 100 | `fig4_overlap_mechanism.pdf` | `exp1`, `exp8` |
-| **Fig. 5** (App. H.3) | 103 | `fig5_correlation_factorial.pdf` | `v8_3` |
-| **Fig. 6** (App. H.4) | 105 | `fig6_overlap_crossover.pdf` | `exp8` |
-| **Fig. 7** (App. H.4) | 106 | `fig7_inside_witness.pdf` | `exp10`, `exp11` |
-| **Fig. 8** (App. H.5) | 110 | `fig3_acquisition_and_latency.pdf` | `v12` |
-| **Fig. 9** (App. H.6) | 115 | `supp_margin_aware_cd_joint.pdf` | `v17_phaseb`, `v17b_phaseb` |
-| **Fig. 10** (App. H.7) | 118 | `supp_gb1_adaptive_lma_and_8method_curves.pdf` | `v15_synth`, `v15_prot`, `v15_worf`, `v18_adapt`, `v24_protloc`, `v39_gb1lma` |
-| **Fig. 11** (App. H.8) | 119 | `supp_adaptive_and_mixtures.pdf` | `v18_adapt`, `v21_mix` |
-| **Fig. 12** (App. H.9–H.10) | 121 | `supp_nuisance_and_mixture_separation.pdf` | `v27_nuis`, `v29_mixsep` |
-| **Fig. 13** (App. I.1) | 127 | `supp_localized_stopping_and_proteins.pdf` | `v23_loc`, `v24_protloc` |
-| **Fig. 14** (App. I.2) | 129 | `supp_unified_pareto_reliability.pdf` | `v33_pareto` |
-| **Fig. 15** (App. J.3) | 133 | `supp_protein_credibility_audit.pdf` | `v14` |
-| **Fig. 16** (App. J.3) | 135 | `supp_7method_cross_domain.pdf` | `v15_synth`, `v15_prot`, `v15_worf` |
-| **Fig. 17** (App. K.4) | 145 | `supp_live_workflow_validation.pdf` | `v11_2` |
+| **Fig. 3** (App. H) | 98 | `fig2_main_results.pdf` | `exp1`, `e0`, `v14`, `v13` |
+| **Fig. 4** (App. H.1) | 99 | `fig4_overlap_mechanism.pdf` | `exp1`, `exp8` |
+| **Fig. 5** (App. H.3) | 102 | `fig5_correlation_factorial.pdf` | `v8_3` |
+| **Fig. 6** (App. H.4) | 104 | `fig6_overlap_crossover.pdf` | `exp8` |
+| **Fig. 7** (App. H.4) | 105 | `fig7_inside_witness.pdf` | `exp10`, `exp11` |
+| **Fig. 8** (App. H.5) | 109 | `fig3_acquisition_and_latency.pdf` | `v12` |
+| **Fig. 9** (App. H.6) | 114 | `supp_margin_aware_cd_joint.pdf` | `v17_phaseb`, `v17b_phaseb` |
+| **Fig. 10** (App. H.7) | 117 | `supp_gb1_adaptive_lma_and_8method_curves.pdf` | `v15_synth`, `v15_prot`, `v15_worf`, `v18_adapt`, `v24_protloc`, `v39_gb1lma` |
+| **Fig. 11** (App. H.8) | 118 | `supp_adaptive_and_mixtures.pdf` | `v18_adapt`, `v21_mix` |
+| **Fig. 12** (App. H.9–H.10) | 120 | `supp_nuisance_and_mixture_separation.pdf` | `v27_nuis`, `v29_mixsep` |
+| **Fig. 13** (App. I.1) | 126 | `supp_localized_stopping_and_proteins.pdf` | `v23_loc`, `v24_protloc` |
+| **Fig. 14** (App. I.2) | 128 | `supp_unified_pareto_reliability.pdf` | `v33_pareto` |
+| **Fig. 15** (App. J.3) | 132 | `supp_protein_credibility_audit.pdf` | `v14` |
+| **Fig. 16** (App. J.3) | 134 | `supp_7method_cross_domain.pdf` | `v15_synth`, `v15_prot`, `v15_worf` |
+| **Fig. 17** (App. K.4) | 146 | `supp_live_workflow_validation.pdf` | `v11_2` |
 | **Fig. 18** (App. L.1) | 149 | `supp_protein_calibration_robustness.pdf` | `v8_1` |
 | **Fig. 19** (App. L.3) | 151 | `supp_df_localized_validation.pdf` | `v32_dflcv` |
 | **Fig. 20** (App. L.4–L.5) | 154 | `supp_df_lower_bound_and_loo_calib.pdf` | `v37_dflb`, `v38_loocal` |
 | **Fig. 21** (App. M.1) | 158 | `supp_growing_dag_benchmarks.pdf` | `v16_scale`, `v16_prot`, `v16_mve` |
 | **Fig. 22** (App. M.1) | 159 | `supp_growing_real_and_stress.pdf` | `v16_real_prot` |
 | **Fig. 23** (App. M.3) | 162 | `supp_real_implicit_search.pdf` | `v20_real` |
-| **Fig. 24** (App. M.4) | 164 | `supp_samegame_policy_indep_cert.pdf` | `v40_sgcert` |
+| **Fig. 24** (App. M.4) | 165 | `supp_samegame_policy_indep_cert.pdf` | `v40_sgcert` |
 | **Fig. 25** (App. M.2, M.5) | 167 | `supp_joint_cost_and_robustness.pdf` | `v19_jcost`, `v22_rob` |
 | **Fig. 26** (App. M.6–M.7) | 169 | `supp_lipschitz_and_discovery_oracle.pdf` | `v25_lip`, `v26_lp` |
 | **Fig. 27** (App. M.8–M.9) | 171 | `supp_completeness_and_symbolic_exchange.pdf` | `v30_guard`, `v31_symex` |
