@@ -1,7 +1,8 @@
 # Certify the Decision, Not the Outcome: Bayesian Experimental Design on Search Graphs (`dagcert`)
 
 [![PyPI](https://img.shields.io/pypi/v/dagcert.svg)](https://pypi.org/project/dagcert/)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24672266.svg)](https://doi.org/10.5281/zenodo.24672266)
+[![Preprint DOI](https://img.shields.io/badge/Preprint%20DOI-10.5281%2Fzenodo.24672266-blue.svg)](https://doi.org/10.5281/zenodo.24672266)
+[![Software DOI](https://img.shields.io/badge/Software%20DOI-10.5281%2Fzenodo.24672341-blue.svg)](https://doi.org/10.5281/zenodo.24672341)
 [![CI](https://github.com/AI-MathPhys/dag-cert/actions/workflows/ci.yml/badge.svg)](https://github.com/AI-MathPhys/dag-cert/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/AI-MathPhys/dag-cert/blob/main/LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://github.com/AI-MathPhys/dag-cert/blob/main/pyproject.toml)
@@ -11,7 +12,7 @@
 Official Python library (`dagcert` v2.0.0), complete experimental suite (`experiment/`, 76 SHA-256-verified suites across 4 domains), bundled benchmark datasets, verified run archives (`results/`), Lean 4 formalizations (`lean/`), and manuscript figures (`figures/`) accompanying:
 
 > **Certify the Decision, Not the Outcome: Bayesian Experimental Design on Search Graphs**  
-> Aurélien Pélissier · Zenodo Preprint: [`10.5281/zenodo.24672266`](https://doi.org/10.5281/zenodo.24672266)
+> Aurélien Pélissier · Preprint DOI: [`10.5281/zenodo.24672266`](https://doi.org/10.5281/zenodo.24672266) · Software v2.0.0 DOI: [`10.5281/zenodo.24672341`](https://doi.org/10.5281/zenodo.24672341)
 
 - **Manuscript (257 pp., 34 figures, 108 tables, Appendices A–S):** [Zenodo Preprint (DOI: `10.5281/zenodo.24672266`)](https://doi.org/10.5281/zenodo.24672266) · local PDF [`manuscript/dag_cert_manuscript.pdf`](https://github.com/AI-MathPhys/dag-cert/blob/main/manuscript/dag_cert_manuscript.pdf) (LaTeX source: [`manuscript/dag_cert_manuscript.tex`](https://github.com/AI-MathPhys/dag-cert/blob/main/manuscript/dag_cert_manuscript.tex); standalone LaTeX repo: [`Aurelien-Pelissier/dag-uct-latex`](https://github.com/Aurelien-Pelissier/dag-uct-latex)).
 - **Complete artifact-to-paper map:** [`REPRODUCIBILITY.md`](https://github.com/AI-MathPhys/dag-cert/blob/main/REPRODUCIBILITY.md) maps every main panel, supplementary figure (Figures 1–33), and table to its executable script under `experiment/` and SHA-256-verified archive under `results/` (**100% coverage, zero missing experiments**).
@@ -230,6 +231,8 @@ python experiment/run_all.py benchmark --domain cross_domain --only v37_dflb
 
 ## Citation
 
+If you use `dagcert` or reproduce results from this repository, please cite the preprint (and optionally the archived software release):
+
 ```bibtex
 @misc{pelissier2026dagcert,
   title     = {Certify the Decision, Not the Outcome: Bayesian Experimental Design on Search Graphs},
@@ -238,6 +241,16 @@ python experiment/run_all.py benchmark --domain cross_domain --only v37_dflb
   publisher = {Zenodo},
   doi       = {10.5281/zenodo.24672266},
   url       = {https://doi.org/10.5281/zenodo.24672266}
+}
+
+@software{pelissier2026dagcert_software,
+  title     = {Certify the Decision, Not the Outcome: Bayesian Experimental Design on Search Graphs (dagcert v2.0.0)},
+  author    = {P{\'e}lissier, Aur{\'e}lien},
+  version   = {v2.0.0},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.24672341},
+  url       = {https://doi.org/10.5281/zenodo.24672341}
 }
 ```
 

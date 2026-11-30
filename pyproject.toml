@@ -74,6 +74,7 @@ Homepage = "https://github.com/AI-MathPhys/dag-cert"
 Repository = "https://github.com/AI-MathPhys/dag-cert"
 Issues = "https://github.com/AI-MathPhys/dag-cert/issues"
 Preprint = "https://doi.org/10.5281/zenodo.24672266"
+"Software DOI" = "https://doi.org/10.5281/zenodo.24672341"
 Paper = "https://github.com/AI-MathPhys/dag-cert/blob/main/manuscript/dag_cert_manuscript.pdf"
 Reproducibility = "https://github.com/AI-MathPhys/dag-cert/blob/main/REPRODUCIBILITY.md"
 
