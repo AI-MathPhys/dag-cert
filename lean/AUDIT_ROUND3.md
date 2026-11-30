@@ -1,5 +1,7 @@
 # Audit round 3 (2026-11-29): the 87 new manuscript results
 
+> **Note (2026-11-30):** This file preserves the historical Round-3 audit log against the 2026-11-29 working draft. All mathematical corrections and implicit hypotheses catalogued in Sections 3, 5.3, and 6.3 were incorporated into the finalized 257-page manuscript (`manuscript/dag_cert_manuscript.{tex,pdf}`, Appendices A–S) on 2026-11-30. For the current synchronized status of all 149 results, see [`README.md`](README.md) and [`RESULTS_INDEX.md`](RESULTS_INDEX.md).
+
 Audited against the working copy of `manuscript/dag_cert_manuscript.tex` of 2026-11-29 (149 numbered
 results: the 62 indexed in `JointRootCert/Manuscript.lean` plus 87 new ones, one of them an unlabeled
 corollary). Ten agents formalised one block each in `JointRootCert/New*.lean`; five independent reviewers

@@ -81,7 +81,7 @@ def _overlap_axis(ax) -> None:
 
 
 # ----------------------------------------------------------------------------
-# Appendix I.1 (Figure 15) and Appendix Figures 3-33
+# Appendix H (Figure 3) and Appendix Figures 3-33
 # ----------------------------------------------------------------------------
 def _draw_mechanism_panels(ax, bx) -> None:
     """Panels (d)-(e) of Figure 2: structural overlap and the low-value proxy."""
